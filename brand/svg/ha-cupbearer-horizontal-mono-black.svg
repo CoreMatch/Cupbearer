@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3480" height="740" viewBox="0 0 3480 740" role="img" aria-label="Armorial Cupbearer">
 <title>Armorial Cupbearer horizontal lockup</title>
-<g id="ha-cupbearer-symbol-layer" transform="translate(-172 -140)">
+<g id="ha-cupbearer-symbol-layer" transform="translate(-174 -128)">
 <g id="ha-cupbearer-symbol" fill="none" stroke="#16181C" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
   <path id="ha-cupbearer-spout" d="M 720 180 H 580 A 60 60 0 0 0 520 240 V 280"/>
-  <path id="ha-cupbearer-level" d="M 210 840 H 790"/>
 </g>
+<path id="ha-cupbearer-level" d="M 180 780 H 820 V 860 H 180 Z" fill="#16181C"/>
 <path id="ha-cupbearer-drop" d="M 520 360 C 580 440 640 500 640 600 A 120 120 0 1 1 400 600 C 400 500 460 440 520 360 Z" fill="#16181C"/>
 </g>
-<g id="ha-cupbearer-wordmark-layer" transform="translate(846 424)">
+<g id="ha-cupbearer-wordmark-layer" transform="translate(842 424)">
 <g id="ha-cupbearer-wordmark" fill="none" stroke="#16181C" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
   <path d="M 200 0 C 100 0 0 60 0 140 C 0 220 100 280 200 280" transform="translate(0 0)"/>
   <path d="M 0 0 V 180 A 100 100 0 0 0 200 180 V 0" transform="translate(300 0)"/>

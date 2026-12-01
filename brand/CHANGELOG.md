@@ -4,6 +4,15 @@ All notable changes to the Armorial Cupbearer brand assets are recorded here.
 Version numbers follow `MAJOR.MINOR.PATCH` as defined in
 `design/brand/LOGO-SPEC-20261202.md`.
 
+## 1.0.1 — 2026-12-02
+
+- 32px legibility fix: the 64 U round-capped receiving line is replaced by a
+  640 × 80 U filled receiving bar (x 180–820, y 780–860). The bar keeps the
+  "landing surface" visible at 32px instead of thinning to a near-hairline.
+- Symbol ink bbox becomes 640 × 712 U; horizontal baseline alignment and the
+  800 U live area are preserved. The 32px pixel adaptation is updated to
+  x=6, y=25, w=20, h=3.
+
 ## 1.0.0 — 2026-12-02
 
 - Initial identity: “受控倾注：一次一滴，稳稳落地”.

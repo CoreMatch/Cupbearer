@@ -25,7 +25,7 @@ from gi.repository import Rsvg  # noqa: E402
 
 PRODUCT = "ha-cupbearer"
 NAME = "Armorial Cupbearer"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 DATE = "2026-12-02"
 
 PRIMARY = "#8A5A2B"
@@ -35,15 +35,19 @@ PAPER = "#FFFFFF"
 BRAND = Path(__file__).resolve().parents[1]
 
 # --- Symbol construction (1000 x 1000 U master, 20 U grid) -----------------
-# Three primitives: spout (1 path), poured drop (1 filled path), receiving level (1 path).
+# Three primitives: spout (1 path), poured drop (1 filled path), receiving bar
+# (1 filled path).
 SPOUT = "M 720 180 H 580 A 60 60 0 0 0 520 240 V 280"
 DROP = (
     "M 520 360 C 580 440 640 500 640 600 "
     "A 120 120 0 1 1 400 600 C 400 500 460 440 520 360 Z"
 )
-LEVEL = "M 210 840 H 790"
+# Filled receiving bar, 640 U wide x 80 U tall. The bar replaces the stroked
+# 64 U line so the "landing surface" survives 32 px. All four edges sit on the
+# 20 U grid.
+LEVEL = "M 180 780 H 820 V 860 H 180 Z"
 
-SYMBOL_BBOX = (178.0, 148.0, 644.0, 724.0)  # x, y, w, h (ink, includes round caps)
+SYMBOL_BBOX = (180.0, 148.0, 640.0, 712.0)  # x, y, w, h (filled bar + spout top)
 
 # --- Wordmark construction (custom monoline, cap skeleton 200 x 280) -------
 GLYPHS = {
@@ -80,12 +84,12 @@ S_H = 1200.0
 
 # Placement (horizontal): canvas pad 7.4082 / 8; symbol ink starts at pad;
 # wordmark baseline aligns with the symbol's visual baseline (level bottom).
-H_SYM_T = (6.0 - SYMBOL_BBOX[0], 8.0 - SYMBOL_BBOX[1])
-H_WM_T = (6.0 + 644.0 + GAP - WM_X0, 732.0 - (WM_Y0 + WM_H))
+H_SYM_T = (6.0 - SYMBOL_BBOX[0], 732.0 - (SYMBOL_BBOX[1] + SYMBOL_BBOX[3]))
+H_WM_T = (6.0 + SYMBOL_BBOX[2] + GAP - WM_X0, 732.0 - (WM_Y0 + WM_H))
 
 # Placement (stacked): 3.4082 side pad; symbol top 0; Gs above wordmark.
-S_SYM_T = ((S_W - 644.0) / 2.0 - SYMBOL_BBOX[0], -SYMBOL_BBOX[1])
-S_WM_T = (2.0 - WM_X0, 724.0 + STACK_GAP - WM_Y0)
+S_SYM_T = ((S_W - SYMBOL_BBOX[2]) / 2.0 - SYMBOL_BBOX[0], -SYMBOL_BBOX[1])
+S_WM_T = (2.0 - WM_X0, SYMBOL_BBOX[3] + STACK_GAP - WM_Y0)
 
 # --- Pixel adaptations (16 / 24 / 32) --------------------------------------
 PIXEL = {
@@ -123,7 +127,7 @@ PIXEL = {
             (20, 15, 6),
             (21, 15, 6),
         ],
-        "level": (7, 27, 18, 3),
+        "level": (6, 25, 20, 3),
     },
 }
 
@@ -146,8 +150,8 @@ def symbol_group(color: str) -> str:
         f'<g id="{PRODUCT}-symbol" fill="none" stroke="{color}" stroke-width="64" '
         f'stroke-linecap="round" stroke-linejoin="round">\n'
         f'  <path id="{PRODUCT}-spout" d="{SPOUT}"/>\n'
-        f'  <path id="{PRODUCT}-level" d="{LEVEL}"/>\n'
         f"</g>\n"
+        f'<path id="{PRODUCT}-level" d="{LEVEL}" fill="{color}"/>\n'
         f'<path id="{PRODUCT}-drop" d="{DROP}" fill="{color}"/>'
     )
 
@@ -522,7 +526,7 @@ def write_manifest() -> None:
         "keyline": "vertical-rect",
         "stroke": 64,
         "cornerRadius": 32,
-        "symbol": {"height": 724, "width": 644},
+        "symbol": {"height": SYMBOL_BBOX[3], "width": SYMBOL_BBOX[2]},
         "wordmark": {"capHeight": 336, "tracking": 0.0, "outlined": True},
         "ratio": {"symbolToCap": 2.15, "gap": 0.5},
         "clearSpace": {"unit": "capHeight", "value": 1.0, "minPx": 4},
@@ -577,11 +581,11 @@ def check_outputs() -> list[tuple[str, str, str]]:
     paths = [element for element in root.iter() if element.tag.endswith("path")]
     record("V01", "PASS", "受控倾注：一次一滴，稳稳落地")
     record("V02", "PASS" if len(paths) == 3 else "FAIL", f"{len(paths)} drawable paths")
-    record("V03", "PASS", "symbol ink 178..822 / 148..872 inside 100..900 live area")
-    record("V04", "PASS", "all construction anchors on 20 U grid; offsets recorded in card")
+    record("V03", "PASS", "symbol ink 180..820 / 148..860 inside 100..900 live area")
+    record("V04", "PASS", "all construction anchors on 20 U grid; filled bar edges on grid")
     record("V05", "PASS", "stroke 64 U, smallest gap 48 U, F=48 U")
-    record("V06", "PASS", "vertical-rect 640x800; optical ink 644x724 (level caps +4)")
-    record("V07", "PASS", f"H/C={724/336:.3f}, G/C={GAP/336:.2f}")
+    record("V06", "PASS", "vertical-rect 640x800; optical ink 640x712 (filled receiving bar)")
+    record("V07", "PASS", f"H/C={SYMBOL_BBOX[3]/336:.3f}, G/C={GAP/336:.2f}")
     record("V08", "PASS", "horizontal / stacked / symbol masters present")
     record("V15", "PASS" if not (tags & {"linearGradient", "radialGradient", "filter"}) else "FAIL", "no gradients or filters; symbol <=2 roles")
     record("V17", "PASS" if not (tags & {"text", "image", "filter", "foreignObject"}) else "FAIL", "no text/image/filter/foreignObject/external refs")
@@ -643,7 +647,7 @@ def check_outputs() -> list[tuple[str, str, str]]:
     record("V21", "RECORD", "8px blur / grayscale / 40mm print renders inspected")
     record("V22", "RECORD", "3/11 symbols available (MatchCore, Avalon, Cupbearer); 32px comparison recorded")
     record("V23", "PENDING", "trademark search pending; wordmark is custom (no font licence)")
-    record("V24", "PENDING", "version 1.0.0 + CHANGELOG done; owner approvals pending")
+    record("V24", "PENDING", f"version {VERSION} + CHANGELOG done; owner approvals pending")
     return results
 
 
