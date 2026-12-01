@@ -4,6 +4,13 @@ All notable changes to the Armorial Cupbearer brand assets are recorded here.
 Version numbers follow `MAJOR.MINOR.PATCH` as defined in
 `design/brand/LOGO-SPEC-20261202.md`.
 
+## 1.0.2 — 2026-12-02
+
+- 32px follow-up: the receiving bar is thickened from 80 U to 100 U
+  (y 760–860) so it reads as a solid landing surface instead of a line at
+  32px. The 32px pixel adaptation moves to y=24.
+- Bundle/symbol bbox, colors and lockup canvases are unchanged.
+
 ## 1.0.1 — 2026-12-02
 
 - 32px legibility fix: the 64 U round-capped receiving line is replaced by a

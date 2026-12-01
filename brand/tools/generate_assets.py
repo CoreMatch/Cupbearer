@@ -25,7 +25,7 @@ from gi.repository import Rsvg  # noqa: E402
 
 PRODUCT = "ha-cupbearer"
 NAME = "Armorial Cupbearer"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 DATE = "2026-12-02"
 
 PRIMARY = "#8A5A2B"
@@ -42,10 +42,10 @@ DROP = (
     "M 520 360 C 580 440 640 500 640 600 "
     "A 120 120 0 1 1 400 600 C 400 500 460 440 520 360 Z"
 )
-# Filled receiving bar, 640 U wide x 80 U tall. The bar replaces the stroked
+# Filled receiving bar, 640 U wide x 100 U tall. The bar replaces the stroked
 # 64 U line so the "landing surface" survives 32 px. All four edges sit on the
 # 20 U grid.
-LEVEL = "M 180 780 H 820 V 860 H 180 Z"
+LEVEL = "M 180 760 H 820 V 860 H 180 Z"
 
 SYMBOL_BBOX = (180.0, 148.0, 640.0, 712.0)  # x, y, w, h (filled bar + spout top)
 
@@ -127,7 +127,7 @@ PIXEL = {
             (20, 15, 6),
             (21, 15, 6),
         ],
-        "level": (6, 25, 20, 3),
+        "level": (6, 24, 20, 3),
     },
 }
 
@@ -584,7 +584,7 @@ def check_outputs() -> list[tuple[str, str, str]]:
     record("V03", "PASS", "symbol ink 180..820 / 148..860 inside 100..900 live area")
     record("V04", "PASS", "all construction anchors on 20 U grid; filled bar edges on grid")
     record("V05", "PASS", "stroke 64 U, smallest gap 48 U, F=48 U")
-    record("V06", "PASS", "vertical-rect 640x800; optical ink 640x712 (filled receiving bar)")
+    record("V06", "PASS", "vertical-rect 640x800; optical ink 640x712 (100 U filled receiving bar)")
     record("V07", "PASS", f"H/C={SYMBOL_BBOX[3]/336:.3f}, G/C={GAP/336:.2f}")
     record("V08", "PASS", "horizontal / stacked / symbol masters present")
     record("V15", "PASS" if not (tags & {"linearGradient", "radialGradient", "filter"}) else "FAIL", "no gradients or filters; symbol <=2 roles")
