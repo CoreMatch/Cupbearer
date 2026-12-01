@@ -41,11 +41,9 @@ Verified serving behavior:
 
 ## Consequences (including recorded drift)
 
-- **README drift.** The `README.md` "API skeleton"
-  (`README.md:L76-L81 fp=cb23be80 ~ API skeleton`) lists only `/healthz`, `/api/v1/healthz`,
-  `/api/v1/manifest`, `/api/v1/artifacts/:service/*filepath` and omits
-  `/api/v1/projects`. The contract lists it; the README does not. Recorded
-  as-is.
+- **README no longer lists routes.** The current README describes value and
+  boundary only; HA-Contract is the sole endpoint reference. The old
+  "API skeleton omits `/api/v1/projects`" drift no longer applies.
 - A malformed `manifest.json` surfaces as HTTP 500 with the validation error
   in the body (`internal/server/handlers.go::GetManifest`), which is the
   contract's "reject or fail to serve an invalid manifest" behavior.

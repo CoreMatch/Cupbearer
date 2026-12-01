@@ -23,8 +23,8 @@ Record the verified shape:
   - `server.listen: ":2770"`
   - `storage.artifacts_root: "./data/artifacts"`
   - `manifest.path: "./data/manifest.json"`
-- **No sample service config is shipped.** The README quick start describes
-  the auto-generated defaults instead (`README.md:L62-L74 fp=cac45034 ~ Quick start`);
+- **No sample service config is shipped.** The defaults are generated from
+  code (`internal/models/config.go::DefaultConfig`) on first start;
   `examples/manifest.v1.json` is a manifest sample, not a service config.
 - **Migration framework at version "1" with an empty chain.**
   `ConfigVersion = "1"` (`internal/config/migrations.go::ConfigVersion`);
