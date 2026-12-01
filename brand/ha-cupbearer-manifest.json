@@ -1,0 +1,387 @@
+{
+  "id": "ha-cupbearer",
+  "name": "Armorial Cupbearer",
+  "version": "1.0.0",
+  "updated": "2026-12-02",
+  "canonicalPath": "maintanance/HA-Cupbearer/brand",
+  "canvas": 1000,
+  "grid": 20,
+  "liveArea": 800,
+  "keyline": "vertical-rect",
+  "stroke": 64,
+  "cornerRadius": 32,
+  "symbol": {
+    "height": 724,
+    "width": 644
+  },
+  "wordmark": {
+    "capHeight": 336,
+    "tracking": 0.0,
+    "outlined": true
+  },
+  "ratio": {
+    "symbolToCap": 2.15,
+    "gap": 0.5
+  },
+  "clearSpace": {
+    "unit": "capHeight",
+    "value": 1.0,
+    "minPx": 4
+  },
+  "minSize": {
+    "horizontal": 160,
+    "horizontalSmall": 96,
+    "stacked": 64,
+    "symbol": 24,
+    "favicon": 16
+  },
+  "colors": {
+    "primary": "#8A5A2B",
+    "ink": "#16181C",
+    "paper": "#FFFFFF",
+    "accent": null
+  },
+  "variants": [
+    "primary-color",
+    "mono-black",
+    "reverse-white"
+  ],
+  "files": [
+    {
+      "path": "master/ha-cupbearer-horizontal-master.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "master",
+      "size": null,
+      "sha256": "162fa923fefd93b21d706722bebcc8b56090e3cc863612f71329b6c5d211a035"
+    },
+    {
+      "path": "master/ha-cupbearer-stacked-master.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "master",
+      "size": null,
+      "sha256": "3576dd9a89da3c34147c335dbcf8422eba45048753343f6b8b13b836c3922ef0"
+    },
+    {
+      "path": "master/ha-cupbearer-symbol-master.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "master",
+      "size": null,
+      "sha256": "2304f0517f59ed80f3ef285aa2842e32b0a1e1baca2f170a785df9d101855efa"
+    },
+    {
+      "path": "svg/ha-cupbearer-horizontal-mono-black.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "71bd7bdb718e80b146b114875482df37eed17211b6d49b90e78878f21e985e2f"
+    },
+    {
+      "path": "svg/ha-cupbearer-horizontal-primary-color.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "485b86047606676ff7a842680c51c0d651ff7ed9fa6d46a6503b6d6d81892ce9"
+    },
+    {
+      "path": "svg/ha-cupbearer-horizontal-reverse-white.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "d1e0c23a3021e11821efd03814bf678475655441acb4f181c98c68d90e72cdd3"
+    },
+    {
+      "path": "svg/ha-cupbearer-stacked-mono-black.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "7492a76b174d47ade39e82e16ecf6760111d722661ca7cd37f9a9820e2a69cef"
+    },
+    {
+      "path": "svg/ha-cupbearer-stacked-primary-color.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "b2c0ff85ca3861b7e32cbf88dfd64c0419b85fb6a405946ec1315c5975cf7264"
+    },
+    {
+      "path": "svg/ha-cupbearer-stacked-reverse-white.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "fdedf77d7fdcda1cce08470799b3fc540dfe42f5b5492c9df5c54b5775c0f080"
+    },
+    {
+      "path": "svg/ha-cupbearer-symbol-mono-black.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "cb577b28ca0a6ebe84d45d1c162213c7485ee9a04eec9b8fa6ceb076ad3fe08c"
+    },
+    {
+      "path": "svg/ha-cupbearer-symbol-primary-color.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "223d7cee88ad0672d59b4e9bbc8791cf19b982404ba0e91eb8496b253501cd7f"
+    },
+    {
+      "path": "svg/ha-cupbearer-symbol-reverse-white.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "ff81fc407489ab021360ea1c0d0cb1f8af33c243287065d20986207ede336a67"
+    },
+    {
+      "path": "png/ha-cupbearer-horizontal-primary-color-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 1280,
+      "sha256": "9bfe869522980756fb27fff0d3b935ebbd048072ac0bc5046f90e444baf04350"
+    },
+    {
+      "path": "png/ha-cupbearer-horizontal-primary-color-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 160,
+      "sha256": "883953f46250ebcbce4447977d5b73c6800d6a10578fc54a140db24cd77c44c1"
+    },
+    {
+      "path": "png/ha-cupbearer-horizontal-primary-color-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 320,
+      "sha256": "11a59337aaec6ed5fe2319e3c2bc86c4d938d4aeccaad91e9c0fdbb006527530"
+    },
+    {
+      "path": "png/ha-cupbearer-horizontal-primary-color-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 640,
+      "sha256": "b5f94be43a60251f534698b3c388096d626d2739202480174eddc09f0c0c9c9c"
+    },
+    {
+      "path": "png/ha-cupbearer-horizontal-primary-color-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 96,
+      "sha256": "2fb9c768c1f3193e3cbe2646b1c879e37dfe55fe75e1077ec44874d2abebff64"
+    },
+    {
+      "path": "png/ha-cupbearer-stacked-primary-color-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 192,
+      "sha256": "f0aae5b98a615e649d0e217c9e9267168d2a0fd6cb9a3ee9278428d0597b8815"
+    },
+    {
+      "path": "png/ha-cupbearer-stacked-primary-color-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 384,
+      "sha256": "1911a2656ca2305f4d0a069b52e15c9f6357e26fbd56ad549d56ef908850faf1"
+    },
+    {
+      "path": "png/ha-cupbearer-stacked-primary-color-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 64,
+      "sha256": "1bef0fe7b1fbab6140ae5e4cc40e409f462086a43ca61b909ce6a25c8582182f"
+    },
+    {
+      "path": "png/ha-cupbearer-stacked-primary-color-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 768,
+      "sha256": "ecce3b420f00cbd033edf16317058e79656e0c31a67ec6aacfed7272ea8fc978"
+    },
+    {
+      "path": "png/ha-cupbearer-stacked-primary-color-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 96,
+      "sha256": "c6d4fe268e8ce9eca7162a6bf57e95199793d41ebea29875357922622a47578c"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 1024,
+      "sha256": "c3902825ecb78a0b6f7e1508731c2fc78d4c2fae702ce29ec132abb6d5ad2c03"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 128,
+      "sha256": "aeca1b95c847de64aa4828453cd9862bdbb226d88621136b9c69e1be19e32d75"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 16,
+      "sha256": "29c10afdfceb8811f6bbf9c4bf90243750dceedc6a7b92144987e9957d148b3c"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-24.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 24,
+      "sha256": "14b3b42a4503d24bbc97c0dbf10d29d6c98bbc1a845747fc3a0990273e0412d6"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 256,
+      "sha256": "3c54d83e1d115e7204105b119e38c210159b1484c0f7601325896e62b2c185fc"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 32,
+      "sha256": "dacb94d970c1b7d4525d35d9f30f65438922b174a44e01ad7f9cadc3dd587ddc"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 48,
+      "sha256": "6667c9a8a87a59c7bb4f5a75543c410e52bca28ac8925ab412ddab3754975c60"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 512,
+      "sha256": "ba65bf5759102687f174355909bc289a553b3f7d5f3436419bae88d61158ba5d"
+    },
+    {
+      "path": "png/ha-cupbearer-symbol-primary-color-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 64,
+      "sha256": "cf28f4b6c7fcbdbf39a8abfb5ab746f3610cc7601dc6ec75ab3ada52e8261553"
+    },
+    {
+      "path": "favicon/favicon.ico",
+      "type": "ico",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": "16/32/48",
+      "sha256": "3a99e2b4cf1dd709803dd0b05ae91bf3ed66e49b4b238da49047a36aa09c3c9b"
+    },
+    {
+      "path": "favicon/ha-cupbearer-appicon-180.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 180,
+      "sha256": "0c3ea9243fb3527c5ff581fb8fe31cb7c672f46c71a2c16004f5b051ff6c1c1e"
+    },
+    {
+      "path": "favicon/ha-cupbearer-maskable-192.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 192,
+      "sha256": "d0021bbdc153bd7c79902c3edf28112d7a22e6be73f8272ead0e6354d59ac88d"
+    },
+    {
+      "path": "favicon/ha-cupbearer-maskable-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 512,
+      "sha256": "f57d4a970f48d47764a9465d1b3786329d1f3b560c6afaca17c5eadfecd361a3"
+    },
+    {
+      "path": "print/ha-cupbearer-horizontal-primary-color.eps",
+      "type": "eps",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "8be0391b604e099a1302d294ed7f2f93d7d37bf4e63d25503401dade8059535e"
+    },
+    {
+      "path": "print/ha-cupbearer-horizontal-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "61df83a4586636b4f7391a4b7b40776a7a1d5d535b4bade23a41230a89cd00ec"
+    },
+    {
+      "path": "print/ha-cupbearer-symbol-primary-color.eps",
+      "type": "eps",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "8f1bfce96cf1c875007ea011174888b7aa3d1f8fc0466cff565f5a3aa56ded29"
+    },
+    {
+      "path": "print/ha-cupbearer-symbol-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "632f3caf3dc6ec6fbadf0f7dabb5bc306e3bd146ccee0541ccc12e77aebdb78b"
+    }
+  ],
+  "deprecated": false,
+  "owners": {
+    "product": "Armorial Cupbearer",
+    "design": "Logo construction session (2026-12-02)",
+    "brand": "Armorial brand owner (pending)",
+    "legal": "Pending trademark and font review"
+  },
+  "approvals": [
+    {
+      "date": "2026-12-02",
+      "role": "design",
+      "result": "submitted"
+    },
+    {
+      "date": "2026-12-02",
+      "role": "brand",
+      "result": "pending-owner-review"
+    },
+    {
+      "date": "2026-12-02",
+      "role": "legal",
+      "result": "pending-trademark-search"
+    }
+  ]
+}

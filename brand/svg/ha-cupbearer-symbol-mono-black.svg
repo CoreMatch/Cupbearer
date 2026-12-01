@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Armorial Cupbearer">
+<title>Armorial Cupbearer symbol</title>
+<g id="ha-cupbearer-symbol" fill="none" stroke="#16181C" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+  <path id="ha-cupbearer-spout" d="M 720 180 H 580 A 60 60 0 0 0 520 240 V 280"/>
+  <path id="ha-cupbearer-level" d="M 210 840 H 790"/>
+</g>
+<path id="ha-cupbearer-drop" d="M 520 360 C 580 440 640 500 640 600 A 120 120 0 1 1 400 600 C 400 500 460 440 520 360 Z" fill="#16181C"/>
+</svg>
