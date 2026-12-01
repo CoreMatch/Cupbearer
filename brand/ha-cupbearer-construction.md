@@ -111,8 +111,8 @@
 
 | 项 | 值 |
 | --- | --- |
-| 横版最小 | 160px 宽 / 40mm 宽（C≈15.0px） |
-| 横版小尺寸端（B 层） | 96px 宽 / 30mm 宽（C≈9.0px） |
+| 横版最小 | 160px 宽 / 40mm 宽（C≈15.4px） |
+| 横版小尺寸端（B 层） | 96px 宽 / 30mm 宽（C≈9.3px） |
 | 竖版最小 | 64px 宽 / 25mm 宽（C≈8.1px） |
 | 符号最小 | 24px 高 / 10mm 高 |
 | favicon | 16px；ICO 16/32/48；apple-touch 180；maskable 192/512 |
@@ -198,7 +198,7 @@ python3 brand/tools/generate_assets.py
 | V08 三种锁版 | PASS | `master/` 与 `svg/` 均有 horizontal / stacked / symbol |
 | V09 响应式 | PASS | 已渲染 160/120/96/72/64/48/32/24/16px；各宽度使用对应锁版，无硬缩 |
 | V10 留白 | PASS | X=C=336U；1X 常规、0.5X 紧凑且 ≥4px、2X 大型；文件按 §4.2 紧贴墨迹，使用方施加留白 |
-| V11 最小尺寸 | PASS | 横版 160（C≈15.0px）、B 层 96（C≈9.0px）、竖版 64（C≈8.1px）、符号 24、favicon 16 |
+| V11 最小尺寸 | PASS | 横版 160（C≈15.4px）、B 层 96（C≈9.3px）、竖版 64（C≈8.1px）、符号 24、favicon 16 |
 | V12 像素适配 | PASS | 16/24/32 独立重绘，整数坐标，无发丝线；笔画 2–3px |
 | V13 单色 | PASS | `mono-black` 在 24px 下轮廓完整，不依赖颜色 |
 | V14 反白 | PASS | `reverse-white` 单独定色，不是自动反相；深底 24px 笔画/负形完整 |
