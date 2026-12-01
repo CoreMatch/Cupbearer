@@ -1,7 +1,7 @@
 {
   "id": "ha-cupbearer",
   "name": "Armorial Cupbearer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "updated": "2026-12-02",
   "canonicalPath": "maintanance/HA-Cupbearer/brand",
   "canvas": 1000,
@@ -269,7 +269,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 32,
-      "sha256": "f30efed1344453a3f338d46cd6addb8e569bb2bbfbb35c2f07cb1c8b8109a775"
+      "sha256": "6785ad770acdf187f270ba80b867dbdb87800038e45897612500ec6be0658f5d"
     },
     {
       "path": "png/ha-cupbearer-symbol-primary-color-48.png",
@@ -301,7 +301,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": "16/32/48",
-      "sha256": "2bcf197bb96de6084fe5bf7a1735fa1fecca2e4e9f80ab7984f93d65772255ea"
+      "sha256": "b6c95e1a7d8065e00c5a88eb44fea6f6b5aac76b3ad4b75224e78b57df3e4aec"
     },
     {
       "path": "favicon/ha-cupbearer-appicon-180.png",
@@ -309,7 +309,7 @@
       "lockup": "symbol",
       "variant": "reverse-white",
       "size": 180,
-      "sha256": "e21e5eab7b67ca9a54106c5ac8d5c6f76557be9c5cb0b0bf385ee7a5c21c0a9d"
+      "sha256": "6d3f3ac2a68bd8a8984a7c41614460daca52144b3706916a20ae7b05a2185892"
     },
     {
       "path": "favicon/ha-cupbearer-maskable-192.png",
@@ -317,7 +317,7 @@
       "lockup": "symbol",
       "variant": "reverse-white",
       "size": 192,
-      "sha256": "afedbe63dd69998c9e79afac9d5c22e7008c7d9064c0fa416d16c19ff2d85d76"
+      "sha256": "20bbca080354886ad1c3f5be7e2f879932c7c049593177655f5727fb63642da4"
     },
     {
       "path": "favicon/ha-cupbearer-maskable-512.png",
@@ -325,7 +325,7 @@
       "lockup": "symbol",
       "variant": "reverse-white",
       "size": 512,
-      "sha256": "be18452aa1950db18a3a82f4357203019745d599a8c0f0298c60ac9d1a8d3a0b"
+      "sha256": "9c2697a2fee685db8dc13c7166a8af35101cf36b3d0383ac396493a3305bf62f"
     },
     {
       "path": "print/ha-cupbearer-horizontal-primary-color.eps",
@@ -333,7 +333,7 @@
       "lockup": "horizontal",
       "variant": "primary-color",
       "size": null,
-      "sha256": "53bbc95531ef287e27afa790ad765572df0bf655ac96205ccdb0b6f7c071bcb9"
+      "sha256": "5d7044a4553800a5b8b99cb69ab94f5a3a743b40e660126cfac79e3200a546e1"
     },
     {
       "path": "print/ha-cupbearer-horizontal-primary-color.pdf",
@@ -341,7 +341,7 @@
       "lockup": "horizontal",
       "variant": "primary-color",
       "size": null,
-      "sha256": "0fd9fced395cf47c6db8ee630fefc4ef614db8ff7a173d3cd2a86a8c8c006735"
+      "sha256": "a4d2890acf8e758606ca85980b5324643cb6eb595e1ac7594479aa52634c94b9"
     },
     {
       "path": "print/ha-cupbearer-symbol-primary-color.eps",
@@ -349,7 +349,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": null,
-      "sha256": "b14e969473e6d531dc83e31dab388e83e3fd79c504862f0c974cb0c6c52c12b8"
+      "sha256": "9e37cbe6f22b9b4608cd910d112c73a88be5dba70bb1fbb5e1ee3accd6f74893"
     },
     {
       "path": "print/ha-cupbearer-symbol-primary-color.pdf",
@@ -357,7 +357,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": null,
-      "sha256": "f8c900c5e9134df8e895bdeab62c7b8db17d289a8b1b0e8549e7f07710dd1a7e"
+      "sha256": "23e43b012765b0dfddd2bf8eae2b5c0cebedf2737367da761064f034f3c5af2f"
     }
   ],
   "deprecated": false,
