@@ -568,6 +568,56 @@ func TestMirrorRefusedWriteSurface(t *testing.T) {
 	}
 }
 
+func registerDownstream(t *testing.T, parentURL, adminToken, name string, channels ...string) model.RegisterNodeResponse {
+	t.Helper()
+	resp, body := doJSON(t, http.MethodPost, parentURL+"/v1/admin/nodes", adminToken, model.RegisterNodeRequest{Name: name, Channels: channels})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("register %s on %s: %d %s", name, parentURL, resp.StatusCode, body)
+	}
+	var node model.RegisterNodeResponse
+	if err := json.Unmarshal(body, &node); err != nil {
+		t.Fatal(err)
+	}
+	return node
+}
+
+func TestSyncBlobRequiresAuthorizedVersion(t *testing.T) {
+	f := newRootFixture(t)
+	registerProject(t, f, "demo")
+	release, ci := []byte("public artifact"), []byte("private artifact")
+	releaseDigest := uploadBlob(t, f, "author-tok", release)
+	ciDigest := uploadBlob(t, f, "ci-tok", ci)
+	if resp, body := publish(t, f, "ci-tok", "demo", "ci", "1", ciDigest, int64(len(ci)), model.Provenance{}); resp.StatusCode != http.StatusOK {
+		t.Fatalf("publish CI: %d %s", resp.StatusCode, body)
+	}
+	if resp, body := publish(t, f, "author-tok", "demo", "release", "1", releaseDigest, int64(len(release)), model.Provenance{}); resp.StatusCode != http.StatusOK {
+		t.Fatalf("publish release: %d %s", resp.StatusCode, body)
+	}
+	node := registerDownstream(t, f.url, "admin-tok", "release-only", "release")
+	key, err := signing.DecodePrivateKey(node.PrivateKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cl := client.New(f.url).WithNodeIdentity(node.NodeID, key)
+	ref := model.VersionRef{Project: "demo", Channel: "ci", Version: "1"}
+	if _, _, err := cl.FetchBlob(t.Context(), ref, ciDigest); err == nil || !strings.Contains(err.Error(), "-> 401") {
+		t.Fatalf("expected unauthorized CI download, got %v", err)
+	}
+	ref.Channel = "release"
+	if _, _, err := cl.FetchBlob(t.Context(), ref, ciDigest); err == nil || !strings.Contains(err.Error(), "-> 404") {
+		t.Fatalf("expected unreferenced digest to be denied, got %v", err)
+	}
+	body, _, err := cl.FetchBlob(t.Context(), ref, releaseDigest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Close()
+	data, err := io.ReadAll(body)
+	if err != nil || !bytes.Equal(data, release) {
+		t.Fatalf("release bytes: %q, %v", data, err)
+	}
+}
+
 func TestPublishRetryWithoutSocket(t *testing.T) {
 	f := newRoot(t)
 	router := server.NewRouter(f.srv)

@@ -204,12 +204,13 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	// --- 6. 字节抓取：优先落盘（D4），失败显式记录 ---
 	maxBytes := cfg.EffectiveMaxArtifactBytes()
 	for _, m := range applied {
+		ref := model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}
 		for _, res := range m.Resources {
 			if st.HasBlob(res.Digest) {
 				sum.BlobsPresent++
 				continue
 			}
-			body, _, err := cl.FetchBlob(ctx, res.Digest)
+			body, _, err := cl.FetchBlob(ctx, ref, res.Digest)
 			if err != nil {
 				sum.BlobFailures = append(sum.BlobFailures,
 					fmt.Sprintf("%s/%s/%s %s: fetch: %v", m.Project, m.Channel, m.Version, res.Digest, err))

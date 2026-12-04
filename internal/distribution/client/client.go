@@ -2,7 +2,7 @@
 // 命令行子命令共用。节点身份请求按约定签名：
 //
 //	X-Grail-Node-Id / X-Grail-Timestamp / X-Grail-Signature
-//	签名消息 = nodeID "\n" timestamp "\n" METHOD "\n" path（不含 query）
+//	签名消息 = nodeID "\n" timestamp "\n" METHOD "\n" request URI
 //	时间窗口 ±300s（与生态内既有约定一致）
 package client
 
@@ -70,11 +70,14 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	if c.NodeKey != nil && c.NodeID != "" {
 		ts := strconv.FormatInt(time.Now().Unix(), 10)
-		msg := c.NodeID + "\n" + ts + "\n" + method + "\n" + path
+		msg := c.NodeID + "\n" + ts + "\n" + method + "\n" + req.URL.RequestURI()
 		sig := ed25519.Sign(c.NodeKey, []byte(msg))
 		req.Header.Set("X-Grail-Node-Id", c.NodeID)
 		req.Header.Set("X-Grail-Timestamp", ts)
 		req.Header.Set("X-Grail-Signature", base64.StdEncoding.EncodeToString(sig))
+		httpClient := *c.HTTP
+		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		return httpClient.Do(req)
 	} else if c.Bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Bearer)
 	}
@@ -152,8 +155,13 @@ func (c *Client) SyncChanges(ctx context.Context, since string) (*model.SyncChan
 }
 
 // FetchBlob 以节点身份拉取内容寻址字节（调用方负责校验 digest）。
-func (c *Client) FetchBlob(ctx context.Context, digest string) (io.ReadCloser, int64, error) {
-	resp, err := c.Do(ctx, http.MethodGet, "/v1/blobs/"+digest, nil, nil, nil)
+func (c *Client) FetchBlob(ctx context.Context, ref model.VersionRef, digest string) (io.ReadCloser, int64, error) {
+	query := url.Values{
+		"project": {ref.Project},
+		"channel": {ref.Channel},
+		"version": {ref.Version},
+	}
+	resp, err := c.Do(ctx, http.MethodGet, "/v1/blobs/"+digest, query, nil, nil)
 	if err != nil {
 		return nil, 0, err
 	}

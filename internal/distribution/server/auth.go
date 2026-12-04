@@ -3,7 +3,7 @@
 //   - 读身份（"谁能看"）：release 在公开节点匿名可读；ci/candidate
 //     需读凭据或节点身份。
 //   - 节点身份（"谁能在下级建镜像"）：登记过密钥对的下游节点，
-//     请求按 nodeID|timestamp|method|path 签名，窗口 ±300s。
+//     请求按 nodeID|timestamp|method|request URI 签名，窗口 ±300s。
 //
 // 两套身份不可合并：持读凭据不获得同步权，持节点身份不自动扩大读范围
 // （节点可同步的渠道在登记时声明）。
@@ -142,7 +142,7 @@ func (s *Server) verifyNodeIdentity(c *gin.Context, channel string) (info *model
 	if err != nil {
 		return nil, false
 	}
-	msg := id + "\n" + tsStr + "\n" + c.Request.Method + "\n" + c.Request.URL.Path
+	msg := id + "\n" + tsStr + "\n" + c.Request.Method + "\n" + c.Request.URL.RequestURI()
 	sig, err := base64.StdEncoding.DecodeString(sigB64)
 	if err != nil || !ed25519.Verify(pub, []byte(msg), sig) {
 		return nil, false

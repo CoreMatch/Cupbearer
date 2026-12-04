@@ -3,6 +3,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -293,12 +294,28 @@ func (s *Server) handleCanonical(c *gin.Context) {
 
 // handleBlobGet 以节点身份提供内容寻址字节（镜像同步用）。
 func (s *Server) handleBlobGet(c *gin.Context) {
-	if !s.requireNode(c, "") {
+	project, channel, version := c.Query("project"), c.Query("channel"), c.Query("version")
+	if !projectNameRe.MatchString(project) || !store.ValidChannel(channel) || !store.VersionRe.MatchString(version) {
+		abort(c, http.StatusBadRequest, "project, channel and version are required")
+		return
+	}
+	if !s.requireNode(c, channel) {
 		return
 	}
 	digest := c.Param("digest")
 	if !store.DigestRe.MatchString(digest) {
 		abort(c, http.StatusNotFound, "malformed digest")
+		return
+	}
+	rec, err := s.store.GetVersion(project, channel, version)
+	if err != nil {
+		abort(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if rec == nil || !slices.ContainsFunc(rec.Manifest.Resources, func(res model.Resource) bool {
+		return res.Digest == digest
+	}) {
+		abort(c, http.StatusNotFound, "blob not referenced by this version")
 		return
 	}
 	if !s.store.HasBlob(digest) {
