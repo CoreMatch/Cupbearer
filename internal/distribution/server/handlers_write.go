@@ -1,5 +1,5 @@
-// 写侧处理函数：字节上传、发布、yank/宽限期维护、镜像同步、原站管理。
-// 发布与维护面只在原站（镜像一律 403）。
+// 写侧处理函数：字节上传、发布、yank/宽限期维护、镜像同步、节点管理。
+// 发布、项目密钥管理和版本维护只在原站开放。
 package server
 
 import (
@@ -563,7 +563,7 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// --- 原站管理 ---
+// --- 项目和下游节点管理 ---
 
 func (s *Server) handleAdminRegisterProject(c *gin.Context) {
 	if !s.requireOrigin(c) || !s.requireAdmin(c) {
@@ -619,7 +619,7 @@ func (s *Server) handleAdminRegisterProject(c *gin.Context) {
 }
 
 func (s *Server) handleAdminRegisterNode(c *gin.Context) {
-	if !s.requireOrigin(c) || !s.requireAdmin(c) {
+	if !s.requireAdmin(c) {
 		return
 	}
 	var req model.RegisterNodeRequest
@@ -627,7 +627,20 @@ func (s *Server) handleAdminRegisterNode(c *gin.Context) {
 		abort(c, http.StatusBadRequest, "node name must match "+projectNameRe.String())
 		return
 	}
-	if existing, _ := s.store.GetNode(req.Name); existing != nil {
+	for _, channel := range req.Channels {
+		if !store.ValidChannel(channel) {
+			abort(c, http.StatusBadRequest, "unknown channel: "+channel)
+			return
+		}
+	}
+	s.nodesMu.Lock()
+	defer s.nodesMu.Unlock()
+	existing, err := s.store.GetNode(req.Name)
+	if err != nil {
+		abort(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if existing != nil {
 		abort(c, http.StatusConflict, "node already registered: "+req.Name)
 		return
 	}
@@ -656,7 +669,7 @@ func (s *Server) handleAdminRegisterNode(c *gin.Context) {
 }
 
 func (s *Server) handleAdminListNodes(c *gin.Context) {
-	if !s.requireOrigin(c) || !s.requireAdmin(c) {
+	if !s.requireAdmin(c) {
 		return
 	}
 	nodes, err := s.store.ListNodes()
@@ -668,12 +681,19 @@ func (s *Server) handleAdminListNodes(c *gin.Context) {
 }
 
 func (s *Server) handleAdminDeleteNode(c *gin.Context) {
-	if !s.requireOrigin(c) || !s.requireAdmin(c) {
+	if !s.requireAdmin(c) {
 		return
 	}
-	if err := s.store.DeleteNode(c.Param("node")); err != nil {
+	id := c.Param("node")
+	if !projectNameRe.MatchString(id) {
+		abort(c, http.StatusBadRequest, "invalid node name")
+		return
+	}
+	s.nodesMu.Lock()
+	defer s.nodesMu.Unlock()
+	if err := s.store.DeleteNode(id); err != nil {
 		abort(c, http.StatusNotFound, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"revoked": c.Param("node")})
+	c.JSON(http.StatusOK, gin.H{"revoked": id})
 }

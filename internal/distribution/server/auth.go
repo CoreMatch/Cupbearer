@@ -75,7 +75,7 @@ func (s *Server) requireAdmin(c *gin.Context) bool {
 	return true
 }
 
-// requireOrigin 要求本节点是原站（发布/管理/维护面只在原站）。
+// requireOrigin 将发布、项目密钥管理和版本维护限制在原站。
 func (s *Server) requireOrigin(c *gin.Context) bool {
 	if s.cfg.Node.Role != "root" {
 		abort(c, http.StatusForbidden, "this node is a mirror: publish/maintenance is served by the origin")
@@ -123,7 +123,7 @@ func (s *Server) verifyNodeIdentity(c *gin.Context, channel string) (info *model
 	id := c.GetHeader("X-Grail-Node-Id")
 	tsStr := c.GetHeader("X-Grail-Timestamp")
 	sigB64 := c.GetHeader("X-Grail-Signature")
-	if id == "" || tsStr == "" || sigB64 == "" {
+	if !projectNameRe.MatchString(id) || tsStr == "" || sigB64 == "" {
 		return nil, false
 	}
 	ts, err := strconv.ParseInt(tsStr, 10, 64)

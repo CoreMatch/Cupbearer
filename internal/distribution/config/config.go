@@ -138,7 +138,8 @@ type TokenEntry struct {
 // Credentials 是节点凭据（0600，绝不进仓库）。
 //
 // root 节点：AdminToken + RootPrivateKey + ProjectPrivateKeys；
-// mirror 节点：NodeID + NodePrivateKey + RootPublicKey（信任锚）；
+// mirror 节点：NodeID + NodePrivateKey + RootPublicKey（信任锚），
+// 可选独立 AdminToken 管理直接下游；
 // 读/发布令牌按需。
 type Credentials struct {
 	AdminToken         string            `json:"admin_token,omitempty"`

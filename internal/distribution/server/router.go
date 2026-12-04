@@ -54,7 +54,7 @@ func NewRouter(s *Server) *gin.Engine {
 	// --- 镜像同步（节点身份） ---
 	r.GET("/v1/sync/changes", s.handleSyncChanges)
 
-	// --- 原站管理 ---
+	// --- 原站项目管理、各节点的直接下游管理 ---
 	r.POST("/v1/admin/projects", s.handleAdminRegisterProject)
 	r.POST("/v1/admin/nodes", s.handleAdminRegisterNode)
 	r.GET("/v1/admin/nodes", s.handleAdminListNodes)

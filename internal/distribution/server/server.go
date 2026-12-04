@@ -25,6 +25,7 @@ type Server struct {
 	store     *store.Store
 
 	publishMu sync.Mutex
+	nodesMu   sync.Mutex
 	mu        sync.Mutex
 	keyring   *model.KeyringPayload
 	states    *model.StatesPayload

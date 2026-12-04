@@ -520,7 +520,7 @@ func TestMirrorSync(t *testing.T) {
 	}
 }
 
-// TestMirrorRefusedWriteSurface 覆盖：镜像不承载发布/管理面（403）。
+// Mirrors manage their direct downstreams while publication stays on the origin.
 func TestMirrorRefusedWriteSurface(t *testing.T) {
 	f := newRootFixture(t)
 	registerProject(t, f, "demo")
@@ -537,7 +537,7 @@ func TestMirrorRefusedWriteSurface(t *testing.T) {
 		Node:   config.NodeConfig{Role: "mirror", Public: true, DataDir: mirrorDir},
 		Mirror: config.MirrorConfig{UpstreamBaseURL: f.url},
 	}
-	mirrorSrv, err := server.New(mirrorCfg, &config.Credentials{}, "", mirrorStore)
+	mirrorSrv, err := server.New(mirrorCfg, &config.Credentials{AdminToken: "mirror-admin"}, "", mirrorStore)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -550,6 +550,21 @@ func TestMirrorRefusedWriteSurface(t *testing.T) {
 	resp, _ = doJSON(t, http.MethodPost, mirrorURL+"/v1/admin/projects", "admin-tok", map[string]string{"name": "x"})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("admin on mirror must be 403, got %d", resp.StatusCode)
+	}
+
+	path := mirrorURL + "/v1/admin/nodes"
+	child := model.RegisterNodeRequest{Name: "child", Channels: []string{"release"}}
+	if resp, _ := doJSON(t, http.MethodPost, path, "admin-tok", child); resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("origin admin token must not authorize mirror registration: %d", resp.StatusCode)
+	}
+	if resp, body := doJSON(t, http.MethodPost, path, "mirror-admin", child); resp.StatusCode != http.StatusOK {
+		t.Fatalf("register mirror child: %d %s", resp.StatusCode, body)
+	}
+	if resp, body := doJSON(t, http.MethodGet, path, "mirror-admin", nil); resp.StatusCode != http.StatusOK || !bytes.Contains(body, []byte(`"child"`)) {
+		t.Fatalf("list mirror children: %d %s", resp.StatusCode, body)
+	}
+	if resp, body := doJSON(t, http.MethodDelete, path+"/child", "mirror-admin", nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("revoke mirror child: %d %s", resp.StatusCode, body)
 	}
 }
 
