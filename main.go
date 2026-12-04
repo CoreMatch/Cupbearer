@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
@@ -13,6 +15,7 @@ import (
 
 	"HA-Cupbearer/internal/bootstrap"
 	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/distribution"
 	"HA-Cupbearer/internal/docker"
 	"HA-Cupbearer/internal/mvmanager"
 	"HA-Cupbearer/internal/orchestrator"
@@ -20,6 +23,24 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if len(os.Args) > 1 && os.Args[1] == "distribution" {
+		if err := distribution.Run(ctx, os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	distributionConfig := flag.String("distribution-config", "", "enable artifact distribution with this node configuration")
+	distributionCredentials := flag.String("distribution-credentials", "credentials.json", "artifact distribution credentials")
+	flag.Parse()
+	distributionDone := make(chan error, 1)
+	if *distributionConfig != "" {
+		go func() {
+			distributionDone <- distribution.Run(ctx, []string{"server", "--config", *distributionConfig, "--credentials", *distributionCredentials})
+		}()
+	}
+
 	cfg, err := config.Load("config.yaml")
 	if err != nil {
 		log.Fatalf("load config: %v", err)
@@ -82,18 +103,28 @@ func main() {
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
 	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的 MV。
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	srv := &http.Server{Addr: cfg.Server.Listen, Handler: router}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("run server: %v", err)
 		}
 	}()
-	<-ctx.Done()
+	var distributionErr error
+	select {
+	case distributionErr = <-distributionDone:
+		stop()
+	case <-ctx.Done():
+		if *distributionConfig != "" {
+			distributionErr = <-distributionDone
+		}
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+	if distributionErr != nil {
+		mv.Stop()
+		log.Fatalf("distribution server: %v", distributionErr)
+	}
 	log.Printf("Armorial Cupbearer stopped")
 }
 
