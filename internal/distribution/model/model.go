@@ -150,6 +150,7 @@ type ResolveResponse struct {
 // 发布；Removed 是物理移除通知。
 type SyncChanges struct {
 	Cursor    string       `json:"cursor"`
+	Tier      int          `json:"tier"`
 	Keyring   *Envelope    `json:"keyring,omitempty"`
 	States    *Envelope    `json:"states,omitempty"`
 	Manifests []Envelope   `json:"manifests"`

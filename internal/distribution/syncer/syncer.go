@@ -16,6 +16,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"time"
@@ -88,6 +89,9 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	changes, err := cl.SyncChanges(ctx, readCursor(cfg.Node.DataDir))
 	if err != nil {
 		return nil, fmt.Errorf("fetch sync changes: %w", err)
+	}
+	if changes.Tier < 0 || changes.Tier == math.MaxInt {
+		return nil, fmt.Errorf("upstream mirror tier is unavailable: %d", changes.Tier)
 	}
 
 	sum := &Summary{}
@@ -253,6 +257,23 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	// --- 7. 游标与孤儿字节 ---
 	if sum.Removed > 0 {
 		if err := gcOrphanBlobs(st, records); err != nil {
+			return nil, err
+		}
+	}
+	meta, err := st.NodeMeta()
+	if err != nil {
+		return nil, err
+	}
+	if meta.Tier != changes.Tier+1 {
+		meta.Tier = changes.Tier + 1
+		meta.Role = "mirror"
+		if meta.Name == "" {
+			meta.Name = creds.NodeID
+		}
+		if meta.Created == "" {
+			meta.Created = time.Now().UTC().Format(time.RFC3339)
+		}
+		if err := st.SetNodeMeta(meta); err != nil {
 			return nil, err
 		}
 	}

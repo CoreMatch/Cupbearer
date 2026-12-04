@@ -55,6 +55,7 @@ type NodeMeta struct {
 	Role    string `json:"role"` // root | mirror
 	Name    string `json:"name"`
 	Created string `json:"created"`
+	Tier    int    `json:"tier,omitempty"`
 }
 
 // VersionRecord 是一个版本的完整本地记录：

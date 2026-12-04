@@ -71,12 +71,16 @@ func New(cfg *config.Config, creds *config.Credentials, credsPath string, st *st
 // Store 暴露底层存储（测试用）。
 func (s *Server) Store() *store.Store { return s.store }
 
-// Tier 报告节点层级：原站 0，镜像 1（多层拓扑下每层只知自己与上级）。
+// Tier reports the node's distance from the origin, or -1 before a mirror syncs.
 func (s *Server) Tier() int {
 	if s.cfg.Node.Role == "root" {
 		return 0
 	}
-	return 1
+	meta, err := s.store.NodeMeta()
+	if err != nil || meta.Tier < 1 {
+		return -1
+	}
+	return meta.Tier
 }
 
 func nowUTC() string { return time.Now().UTC().Format(time.RFC3339) }

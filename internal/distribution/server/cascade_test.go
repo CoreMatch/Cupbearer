@@ -114,6 +114,9 @@ func TestMirrorCascade(t *testing.T) {
 	if sum := sibling.sync(t); sum.BlobsFetched != 1 {
 		t.Fatalf("sibling should pull from the same upstream: %+v", sum)
 	}
+	if resp, body := doJSON(t, http.MethodGet, c.url+"/healthz", "", nil); resp.StatusCode != http.StatusOK || !bytes.Contains(body, []byte(`"tier":3`)) {
+		t.Fatalf("leaf health should report its actual tier: %d %s", resp.StatusCode, body)
+	}
 	path := c.url + "/demo/release/1/linux-amd64"
 	if resp, body := doJSON(t, http.MethodGet, path, "", nil); resp.StatusCode != http.StatusOK || resp.Request.URL.Host != "c.test" || !bytes.Equal(body, payload) {
 		t.Fatalf("leaf should serve verified local bytes: %d %q", resp.StatusCode, body)

@@ -558,6 +558,7 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 
 	out := model.SyncChanges{
 		Cursor:    cursor,
+		Tier:      s.Tier(),
 		Keyring:   s.store.Keyring(),
 		States:    s.store.States(),
 		Manifests: manifests,
