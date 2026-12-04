@@ -135,7 +135,6 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	}
 
 	// --- 3. 版本清单：项目密钥验签后入库 ---
-	var applied []*model.VersionManifest
 	for i := range changes.Manifests {
 		env := &changes.Manifests[i]
 		var probe model.VersionManifest
@@ -154,6 +153,9 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		if err := signing.VerifyEnvelope(env, pub, &m); err != nil {
 			return nil, fmt.Errorf("manifest signature %s/%s/%s: %w", m.Project, m.Channel, m.Version, err)
 		}
+		if !store.ValidChannel(m.Channel) || !store.VersionRe.MatchString(m.Version) {
+			return nil, fmt.Errorf("invalid manifest reference: %s/%s/%s", m.Project, m.Channel, m.Version)
+		}
 
 		policy := cfg.ChannelPolicyOf(m.Channel)
 		switch policy.Policy {
@@ -169,22 +171,24 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		if err != nil {
 			return nil, err
 		}
-		if existing != nil && existing.Manifest.Seq == m.Seq {
-			continue // 已有同版本，幂等跳过
+		if existing == nil || existing.Manifest.Seq != m.Seq {
+			rec := &store.VersionRecord{Envelope: env, Manifest: &m}
+			if err := st.PutVersion(m.Project, m.Channel, m.Version, rec); err != nil {
+				return nil, err
+			}
+			sum.Applied++
 		}
-		rec := &store.VersionRecord{Envelope: env, Manifest: &m}
-		if err := st.PutVersion(m.Project, m.Channel, m.Version, rec); err != nil {
-			return nil, err
-		}
+		// Append is idempotent and repairs a retry after PutVersion succeeded alone.
 		if _, err := st.AppendJournal("publish", model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}); err != nil {
 			return nil, err
 		}
-		applied = append(applied, &m)
-		sum.Applied++
 	}
 
 	// --- 4. 移除通知 ---
 	for _, ref := range changes.Removed {
+		if _, ok := localKeyring.Projects[ref.Project]; !ok || !store.ValidChannel(ref.Channel) || !store.VersionRe.MatchString(ref.Version) {
+			return nil, fmt.Errorf("invalid removal reference: %s/%s/%s", ref.Project, ref.Channel, ref.Version)
+		}
 		if err := st.DeleteVersion(ref.Project, ref.Channel, ref.Version); err != nil {
 			return nil, err
 		}
@@ -195,19 +199,38 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	}
 
 	// --- 5. 状态收敛：按状态文档对齐本地版本的 yank/宽限标记 ---
+	records, err := st.AllVersions()
+	if err != nil {
+		return nil, err
+	}
 	if localStates != nil {
-		if err := applyStates(st, localStates); err != nil {
+		if err := applyStates(st, localStates, records); err != nil {
 			return nil, err
 		}
 	}
 
-	// --- 6. 字节抓取：优先落盘（D4），失败显式记录 ---
+	// A parent may advertise a verified manifest before it finishes downloading
+	// its bytes. Recheck missing blobs even after the metadata cursor has advanced.
 	maxBytes := cfg.EffectiveMaxArtifactBytes()
-	for _, m := range applied {
+	seen := make(map[string]bool)
+	for _, rec := range records {
+		m := rec.Manifest
 		ref := model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}
 		for _, res := range m.Resources {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if seen[res.Digest] {
+				continue
+			}
+			seen[res.Digest] = true
 			if st.HasBlob(res.Digest) {
 				sum.BlobsPresent++
+				continue
+			}
+			if res.Size > maxBytes {
+				sum.BlobFailures = append(sum.BlobFailures,
+					fmt.Sprintf("%s/%s/%s %s: %v", m.Project, m.Channel, m.Version, res.Digest, store.ErrSizeCap))
 				continue
 			}
 			body, _, err := cl.FetchBlob(ctx, ref, res.Digest)
@@ -228,15 +251,15 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	}
 
 	// --- 7. 游标与孤儿字节 ---
+	if sum.Removed > 0 {
+		if err := gcOrphanBlobs(st, records); err != nil {
+			return nil, err
+		}
+	}
 	if err := writeCursor(cfg.Node.DataDir, changes.Cursor); err != nil {
 		return nil, err
 	}
 	sum.Cursor = changes.Cursor
-	if sum.Removed > 0 {
-		if err := gcOrphanBlobs(st); err != nil {
-			return nil, err
-		}
-	}
 	return sum, nil
 }
 
@@ -281,7 +304,7 @@ func parseStates(st *store.Store) *model.StatesPayload {
 }
 
 // applyStates 把状态文档收敛到本地版本记录（未列入即清除标记）。
-func applyStates(s *store.Store, sp *model.StatesPayload) error {
+func applyStates(s *store.Store, sp *model.StatesPayload, records []*store.VersionRecord) error {
 	yanked := make(map[model.VersionRef]model.StateEntry)
 	for _, e := range sp.Yanked {
 		yanked[model.VersionRef{Project: e.Project, Channel: e.Channel, Version: e.Version}] = e
@@ -291,11 +314,7 @@ func applyStates(s *store.Store, sp *model.StatesPayload) error {
 		grace[model.VersionRef{Project: e.Project, Channel: e.Channel, Version: e.Version}] = e
 	}
 
-	all, err := s.AllVersions()
-	if err != nil {
-		return err
-	}
-	for _, rec := range all {
+	for _, rec := range records {
 		ref := model.VersionRef{Project: rec.Manifest.Project, Channel: rec.Manifest.Channel, Version: rec.Manifest.Version}
 		next := rec.State
 		if e, ok := yanked[ref]; ok {
@@ -334,13 +353,9 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-func gcOrphanBlobs(st *store.Store) error {
-	all, err := st.AllVersions()
-	if err != nil {
-		return err
-	}
+func gcOrphanBlobs(st *store.Store, records []*store.VersionRecord) error {
 	referenced := make(map[string]bool)
-	for _, rec := range all {
+	for _, rec := range records {
 		for _, res := range rec.Manifest.Resources {
 			referenced[res.Digest] = true
 		}
