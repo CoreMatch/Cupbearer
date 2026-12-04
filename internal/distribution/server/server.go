@@ -26,6 +26,7 @@ type Server struct {
 
 	publishMu sync.Mutex
 	nodesMu   sync.Mutex
+	lastPoll  map[string]time.Time // guarded by nodesMu
 	mu        sync.Mutex
 	keyring   *model.KeyringPayload
 	states    *model.StatesPayload

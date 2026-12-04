@@ -117,6 +117,29 @@ func (s *Server) requireNode(c *gin.Context, channel string) bool {
 	return true
 }
 
+// allowSyncPoll budgets metadata requests per authenticated downstream.
+func (s *Server) allowSyncPoll(c *gin.Context, id string) bool {
+	interval := int64(s.cfg.Node.Limits.SyncMinIntervalSeconds)
+	if interval == 0 {
+		return true
+	}
+	s.nodesMu.Lock()
+	defer s.nodesMu.Unlock()
+	now := time.Now()
+	if last, ok := s.lastPoll[id]; ok {
+		if elapsed := int64(now.Sub(last) / time.Second); elapsed < interval {
+			c.Header("Retry-After", strconv.FormatInt(interval-elapsed, 10))
+			abort(c, http.StatusTooManyRequests, "sync polling too frequently")
+			return false
+		}
+	}
+	if s.lastPoll == nil {
+		s.lastPoll = make(map[string]time.Time)
+	}
+	s.lastPoll[id] = now
+	return true
+}
+
 // verifyNodeIdentity 验证节点签名并核对渠道权限；失败返回 ok=false
 // （调用方决定是否已回 401——此处不重复写响应）。
 func (s *Server) verifyNodeIdentity(c *gin.Context, channel string) (info *model.NodeInfo, ok bool) {

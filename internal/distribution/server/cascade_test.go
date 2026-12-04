@@ -62,6 +62,25 @@ func (m *mirrorFixture) sync(t *testing.T) *syncer.Summary {
 	return sum
 }
 
+func TestDownstreamPollLimit(t *testing.T) {
+	f := newRootFixture(t)
+	relay := newDownstream(t, f, f.url, "admin-tok", "relay")
+	relay.cfg.Node.Limits.SyncMinIntervalSeconds = 60
+	relay.sync(t)
+	a := newDownstream(t, f, relay.url, relay.creds.AdminToken, "a")
+	b := newDownstream(t, f, relay.url, relay.creds.AdminToken, "b")
+	a.sync(t)
+	resp, err := a.cl.Do(t.Context(), http.MethodGet, "/v1/sync/changes", nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusTooManyRequests || resp.Header.Get("Retry-After") == "" {
+		t.Fatalf("expected 429 with Retry-After, got %d %v", resp.StatusCode, resp.Header)
+	}
+	b.sync(t)
+}
+
 func TestMirrorCascade(t *testing.T) {
 	f := newRootFixture(t)
 	registerProject(t, f, "demo")

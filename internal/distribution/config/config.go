@@ -41,6 +41,8 @@ type NodeConfig struct {
 type Limits struct {
 	// MaxArtifactBytes 为单产物大小上限；0 = 用默认值 1 GiB。
 	MaxArtifactBytes int64 `yaml:"max_artifact_bytes"`
+	// SyncMinIntervalSeconds limits metadata polling per authenticated downstream. Zero disables it.
+	SyncMinIntervalSeconds int `yaml:"sync_min_interval_seconds,omitempty"`
 }
 
 // MirrorConfig 仅 mirror 角色使用。
@@ -93,6 +95,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Node.DataDir == "" {
 		return fmt.Errorf("node.data_dir is required")
+	}
+	if c.Node.Limits.SyncMinIntervalSeconds < 0 {
+		return fmt.Errorf("node.limits.sync_min_interval_seconds must be non-negative")
 	}
 	if c.Node.Role == "mirror" {
 		if c.Mirror.UpstreamBaseURL == "" {

@@ -520,6 +520,9 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 		abort(c, http.StatusUnauthorized, "registered node identity required")
 		return
 	}
+	if !s.allowSyncPoll(c, info.NodeID) {
+		return
+	}
 	var since int64
 	if q := c.Query("since"); q != "" {
 		if v, err := strconv.ParseInt(q, 10, 64); err == nil {
@@ -695,5 +698,6 @@ func (s *Server) handleAdminDeleteNode(c *gin.Context) {
 		abort(c, http.StatusNotFound, err.Error())
 		return
 	}
+	delete(s.lastPoll, id)
 	c.JSON(http.StatusOK, gin.H{"revoked": id})
 }
