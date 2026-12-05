@@ -53,14 +53,13 @@ func hashFileOnDisk(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// guardRequestID 拼出幂等请求号：同一次运行对同一项目只对应一个请求，
-// 插件据此在重试时返回缓存结果而不是二次重启。
+// guardRequestID 为同一项目的每个重启步骤生成稳定的幂等请求号。
 func guardRequestID(runID, project string) string {
 	id := runID + "/" + project
 	if len(id) <= guardRequestIDMax {
 		return id
 	}
-	return id[:guardRequestIDMax]
+	return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(id)))
 }
 
 // clampSeconds 取整到秒并截进 [min,max]；d<=0 返回 0（表示交给插件默认值）。

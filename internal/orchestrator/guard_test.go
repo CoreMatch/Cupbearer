@@ -239,6 +239,29 @@ func TestRestartBaremetalRoutesByChannel(t *testing.T) {
 	}
 }
 
+func TestAutoRollbackUsesItsOwnGuardRequestID(t *testing.T) {
+	m, _, sha := guardTestManifest(t)
+	o := &Orchestrator{cfg: &models.Config{}}
+	o.cfg.Orchestration.PanelGuard.Enabled = true
+	var calls *[]string
+	o.guard, calls = newStubGuard(t, nil)
+	eff := o.effective(m)
+	ctx := context.Background()
+
+	if _, err := o.restartBaremetal(ctx, "run-1", m, eff, sha); err != nil {
+		t.Fatal(err)
+	}
+	res := &ProjectResult{}
+	o.autoRollback(ctx, "run-1", m, eff, res, readActiveVersion(eff.root))
+	if len(*calls) != 2 {
+		t.Fatalf("expected two guard calls, got %v, result %+v", *calls, res)
+	}
+	if !strings.Contains((*calls)[0], "--request-id run-1/svc ") ||
+		!strings.Contains((*calls)[1], "--request-id run-1/auto-rollback/svc ") {
+		t.Fatalf("unexpected request IDs: %v", *calls)
+	}
+}
+
 func TestRestartViaGuardReportsPluginCode(t *testing.T) {
 	m, _, wantSHA := guardTestManifest(t)
 	o := &Orchestrator{cfg: &models.Config{}}

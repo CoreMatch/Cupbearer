@@ -771,7 +771,7 @@ func (o *Orchestrator) autoRollback(ctx context.Context, runID string, m *manife
 	res.ActiveVersion = target
 	// 回滚重启不带 sha：切链后按 current 指向的在位产物现算，
 	// 面板守卫据此确认起的是回滚目标而不是失败版本。
-	if detail, err := o.restartBaremetal(ctx, runID, m, eff, ""); err != nil {
+	if detail, err := o.restartBaremetal(ctx, runID+"/auto-rollback", m, eff, ""); err != nil {
 		res.Detail += "; auto-rollback restart failed (" + detail + "): " + err.Error()
 		return
 	}
