@@ -183,11 +183,25 @@ type Baremetal struct {
 
 type ProcessSpec struct {
 	// Manager 声明该项目进程归谁管：
-	//   tinyvisor — 编排器可驱动（登记/重启/状态）；
-	//   aapanel   — 宝塔面板管理，编排器只读（foreign）；
+	//   tinyvisor — 编排器直接登记/重启/查状态；
+	//   aapanel   — 宝塔面板管理。声明 baremetal.process.panel 且编排器开启
+	//               panel_guard 时，经 ha_service_guard 守卫插件强校验重启；
+	//               否则只读（foreign）；
 	//   manual    — 人工管理，编排器只读（foreign）。
 	Manager   string        `yaml:"manager" json:"manager"`
 	Tinyvisor TinyvisorSpec `yaml:"tinyvisor" json:"tinyvisor"`
+	// Panel 为 aapanel 路径的面板侧接线：**声明即纳管**。缺省时 manager=aapanel
+	// 保持只读 foreign 语义；写成 `panel: {}` 即按默认值启用守卫重启。
+	Panel *PanelSpec `yaml:"panel,omitempty" json:"panel,omitempty"`
+}
+
+// PanelSpec 描述 aaPanel 面板侧的进程归属，供 ha_service_guard 插件定位项目。
+type PanelSpec struct {
+	// ProjectName 面板「Go 项目」列表里的 project_name；留空时取清单项目名。
+	ProjectName string `yaml:"project_name" json:"project_name"`
+	// StartMode 插件拉起方式：panel（默认，复用面板启动器）| native。
+	// 留空时取编排器 panel_guard.start_mode。
+	StartMode string `yaml:"start_mode" json:"start_mode"`
 }
 
 type TinyvisorSpec struct {
@@ -347,6 +361,23 @@ func (m *Manifest) IsExternal() bool {
 // IsPlugin 报告该清单是否为插件型产物（装进别人进程、无自身健康面）。
 func (m *Manifest) IsPlugin() bool {
 	return m.Kind == "plugin"
+}
+
+// PanelManaged 报告该项目是否走 aaPanel 守卫重启路径：manager=aapanel 且
+// 声明了 baremetal.process.panel（声明即纳管，可经编排覆盖注入）。
+// 为 false 时 aapanel 仍是只读 foreign，编排器绝不触碰其进程。
+func (m *Manifest) PanelManaged() bool {
+	return m.Runtime != "container" &&
+		m.Baremetal.Process.Manager == "aapanel" &&
+		m.Baremetal.Process.Panel != nil
+}
+
+// PanelProjectName 返回守卫插件使用的面板「Go 项目」名（缺省取清单项目名）。
+func (m *Manifest) PanelProjectName() string {
+	if m.Baremetal.Process.Panel != nil && m.Baremetal.Process.Panel.ProjectName != "" {
+		return m.Baremetal.Process.Panel.ProjectName
+	}
+	return m.Project
 }
 
 // LoadFile 读取并解析单个清单文件（不做跨清单校验）。

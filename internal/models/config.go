@@ -67,6 +67,28 @@ type OrchestrationConfig struct {
 	StrictProjectNames bool `yaml:"strict_project_names" json:"strict_project_names"`
 	// Container 为容器运行时的全局参数（仅对 runtime=container 项目生效）。
 	Container ContainerRuntimeConfig `yaml:"container" json:"container"`
+	// PanelGuard 为 aaPanel 守卫插件（ha_service_guard）的调用参数。启用后
+	// manager=aapanel 且清单声明 baremetal.process.panel 的项目不再只读：
+	// 编排器经本机 CLI 强校验重启。零值（enabled=false）保持旧的 foreign 语义。
+	PanelGuard PanelGuardConfig `yaml:"panel_guard" json:"panel_guard"`
+}
+
+// PanelGuardConfig 描述如何调用面板守卫插件。插件只接受 CLI 调用，
+// 编排器与面板必须同机（HTTP 签名模式默认关闭）。
+type PanelGuardConfig struct {
+	Enabled bool `yaml:"enabled" json:"enabled"`
+	// PythonBin 面板自带解释器，留空取 /www/server/panel/pyenv/bin/python。
+	PythonBin string `yaml:"python_bin" json:"python_bin"`
+	// PluginDir 插件安装目录，留空取
+	// /www/server/panel/plugin/ha_service_guard。
+	PluginDir string `yaml:"plugin_dir" json:"plugin_dir"`
+	// ConfigPath 插件自身配置文件（可选，透传 cli.py --config）。
+	ConfigPath string `yaml:"config_path" json:"config_path"`
+	// StartMode 默认拉起方式：panel（默认，复用面板启动器）| native。
+	// 清单里 baremetal.process.panel.start_mode 按项目覆盖。
+	StartMode string `yaml:"start_mode" json:"start_mode"`
+	// TimeoutSeconds 单次 CLI 调用超时；0 取客户端默认（120s）。
+	TimeoutSeconds int `yaml:"timeout_seconds" json:"timeout_seconds"`
 }
 
 // ContainerRuntimeConfig 描述如何连接容器运行时。
@@ -106,6 +128,14 @@ type ProjectOverride struct {
 	ServiceVersion string `yaml:"service_version,omitempty" json:"service_version,omitempty"`
 	// ArtifactLocalPath 覆盖 local_path 产物位置（随版本一起按上下文切换）。
 	ArtifactLocalPath string `yaml:"artifact_local_path,omitempty" json:"artifact_local_path,omitempty"`
+	// PanelManaged 把该项目视为 aaPanel 守卫纳管（配合 Manager: aapanel）：
+	// 等价于在仓库清单里声明 baremetal.process.panel，用于清单不可改或
+	// 部署上下文才确定的场景。false 表示沿用清单声明。
+	PanelManaged bool `yaml:"panel_managed,omitempty" json:"panel_managed,omitempty"`
+	// PanelProject 覆盖面板「Go 项目」名，留空取清单项目名。
+	PanelProject string `yaml:"panel_project,omitempty" json:"panel_project,omitempty"`
+	// PanelStartMode 覆盖守卫拉起方式（panel|native）。
+	PanelStartMode string `yaml:"panel_start_mode,omitempty" json:"panel_start_mode,omitempty"`
 }
 
 func DefaultConfig() *Config {

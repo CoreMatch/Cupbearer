@@ -12,7 +12,8 @@ package orchestrator
 // current 软链形态、workdir、env 文件存在可读、
 // smoke 引用的密钥可在凭据文件解析、目标端口占用（跳过"就是它自己"）、
 // 磁盘空间、local_path 产物本体与校验和旁路、Manifest 声明的依赖可达性、
-// Tinyvisor 可达与 apiKey 有效。
+// Tinyvisor 可达与 apiKey 有效；面板纳管的项目另查守卫插件在位、
+// 面板 Go 项目在位且已被允许、project_exe 指向 <root>/current/<bin>。
 // rollback 模式不查产物与磁盘（不拉新产物），其余相同。
 
 import (
@@ -135,6 +136,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 
 	resolved := make([]*manifest.Manifest, 0, len(scope))
 	needTinyvisor := false
+	needGuard := false
 	needDocker := false
 	for _, name := range scope {
 		m := o.resolveManifest(byProject[name])
@@ -145,6 +147,8 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		}
 		if eff.runtime == "container" {
 			needDocker = true
+		} else if eff.panelProject != "" {
+			needGuard = true
 		} else if eff.manager == "tinyvisor" {
 			needTinyvisor = true
 		}
@@ -152,6 +156,9 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 
 	if needTinyvisor {
 		o.checkTinyvisor(ctx, report)
+	}
+	if needGuard {
+		o.checkPanelGuard(ctx, report)
 	}
 	if needDocker {
 		o.checkDocker(ctx, report)
@@ -179,11 +186,14 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 			o.checkDependencies(ctx, m, byProject, scopeSet, report)
 			continue
 		}
-		if eff.manager != "tinyvisor" {
+		if eff.manager != "tinyvisor" && eff.panelProject == "" {
 			// foreign：编排器只读，没有写入动作可检查。
 			report.add(CheckResult{Project: m.Project, Name: "foreign", OK: true,
 				Detail: fmt.Sprintf("manager=%s: read-only, write-side checks skipped", eff.manager)})
 			continue
+		}
+		if eff.panelProject != "" {
+			o.checkPanelProject(ctx, m, eff, report)
 		}
 		o.checkInstallPaths(ctx, m, eff, mode, report)
 		o.checkEnvFile(m, report)
@@ -502,6 +512,10 @@ func (o *Orchestrator) checkPorts(ctx context.Context, m *manifest.Manifest, eff
 	selfRunning := false
 	if eff.runtime == "container" {
 		if cur, err := o.docker.Inspect(ctx, m.Project); err == nil && cur.Running {
+			selfRunning = true
+		}
+	} else if eff.panelProject != "" {
+		if p, err := o.guard.Lookup(ctx, eff.panelProject); err == nil && p != nil && p.Status == "running" {
 			selfRunning = true
 		}
 	} else if s, err := o.tv.GetByName(ctx, m.Project); err == nil && s.Status == "running" {

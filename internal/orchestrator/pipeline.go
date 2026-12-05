@@ -43,6 +43,21 @@ func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest 
 		clone.Baremetal.Artifact.Source = "local_path"
 		clone.Baremetal.Artifact.LocalPath = ov.ArtifactLocalPath
 	}
+	if ov.PanelManaged || ov.PanelProject != "" || ov.PanelStartMode != "" {
+		// 覆盖注入守卫接线时新建 PanelSpec：清单副本与原清单共享指针，
+		// 就地改会污染进程内的原清单缓存。
+		panel := manifest.PanelSpec{}
+		if m.Baremetal.Process.Panel != nil {
+			panel = *m.Baremetal.Process.Panel
+		}
+		if ov.PanelProject != "" {
+			panel.ProjectName = ov.PanelProject
+		}
+		if ov.PanelStartMode != "" {
+			panel.StartMode = ov.PanelStartMode
+		}
+		clone.Baremetal.Process.Panel = &panel
+	}
 	return &clone
 }
 
@@ -52,6 +67,12 @@ type effective struct {
 	manager    string
 	root       string
 	healthPort int // 0 = 沿用 facts.ports 声明
+	// panelProject 非空表示该项目经 aaPanel 守卫插件重启：需要
+	// orchestration.panel_guard.enabled 且 manager=aapanel 并声明了
+	// baremetal.process.panel（含编排覆盖注入）。
+	panelProject string
+	// panelStartMode 为守卫拉起方式覆盖，留空取 panel_guard.start_mode。
+	panelStartMode string
 }
 
 func (o *Orchestrator) effective(m *manifest.Manifest) effective {
@@ -63,6 +84,11 @@ func (o *Orchestrator) effective(m *manifest.Manifest) effective {
 		runtime: runtime,
 		manager: m.Baremetal.Process.Manager,
 		root:    m.Baremetal.Install.Root,
+	}
+	// 开关未开时保持旧的只读 foreign 语义：清单声明了 panel 也不碰进程。
+	if o.cfg.Orchestration.PanelGuard.Enabled && m.PanelManaged() {
+		eff.panelProject = m.PanelProjectName()
+		eff.panelStartMode = m.Baremetal.Process.Panel.StartMode
 	}
 	if ov, ok := o.cfg.Orchestration.Overrides[m.Project]; ok {
 		eff.healthPort = ov.HealthPort

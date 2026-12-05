@@ -163,8 +163,11 @@ func validateFileUpdateHooks(rep *Report, m *Manifest) {
 	if ctx == "" {
 		ctx = m.SourcePath
 	}
-	if m.Kind != "service" || m.Runtime == "container" || m.Baremetal.Process.Manager != "tinyvisor" {
-		rep.addf("%s: hooks.after_file_update 仅支持 baremetal 且 manager=tinyvisor 的 service 清单", ctx)
+	// 编排器实际重启的项目才可挂文件更新钩子：tinyvisor，或声明了 panel 接线
+	// 的 aapanel（panel 声明在此按存在性判断，manager 可能被部署上下文覆盖）。
+	if m.Kind != "service" || m.Runtime == "container" ||
+		(m.Baremetal.Process.Manager != "tinyvisor" && m.Baremetal.Process.Panel == nil) {
+		rep.addf("%s: hooks.after_file_update 仅支持 baremetal 且由编排器重启（manager=tinyvisor 或声明 baremetal.process.panel）的 service 清单", ctx)
 	}
 	if len(hooks) > 16 {
 		rep.addf("%s: hooks.after_file_update 最多 16 个动作（当前 %d）", ctx, len(hooks))
@@ -531,14 +534,36 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		rep.addf("%s: baremetal.process.tinyvisor.restart_policy 非法（%q）", ctx, tv.RestartPolicy)
 	}
 
+	if p := bm.Process.Panel; p != nil {
+		if bm.Process.Manager != "aapanel" {
+			rep.addwf("%s: baremetal.process.panel 仅在 manager=aapanel 时生效（当前 %q），按冗余声明忽略", ctx, bm.Process.Manager)
+		}
+		switch p.StartMode {
+		case "", "panel", "native":
+		default:
+			rep.addf("%s: baremetal.process.panel.start_mode 非法（%q），支持 panel | native", ctx, p.StartMode)
+		}
+		if strings.ContainsAny(p.ProjectName, "/\\\x00") {
+			rep.addf("%s: baremetal.process.panel.project_name 不能包含路径分隔符", ctx)
+		}
+	}
+
 	inst := bm.Install
-	if bm.Process.Manager == "tinyvisor" {
-		// 编排器实际执行的项目：严格要求。
-		if inst.Root == "" || !strings.HasPrefix(inst.Root, "/") {
+	// 守卫纳管（aapanel + panel 声明）与 tinyvisor 同为编排器实际执行的项目：
+	// 需要具体的 <root>/current/<bin> 作为 expected_exe，执行段不许留 unknown。
+	strict := bm.Process.Manager == "tinyvisor" ||
+		(bm.Process.Manager == "aapanel" && bm.Process.Panel != nil)
+	if strict {
+		// 编排器实际执行的项目：严格要求。留 unknown 会让守卫拿到一个
+		// 不存在的 expected_exe（<root>/current/<bin>），强校验形同虚设，
+		// 所以这里把 unknown 视为未填。
+		if inst.Root == "" || inst.Root == "unknown" {
+			rep.addf("%s: baremetal.install.root 必填，纳管项目不能留 unknown（编排器要靠它拼 <root>/current/<bin>）", ctx)
+		} else if !strings.HasPrefix(inst.Root, "/") {
 			rep.addf("%s: baremetal.install.root 必须为绝对路径", ctx)
 		}
-		if inst.BinaryName == "" {
-			rep.addf("%s: baremetal.install.binary_name 必填（release 目录内的可执行文件名）", ctx)
+		if inst.BinaryName == "" || inst.BinaryName == "unknown" {
+			rep.addf("%s: baremetal.install.binary_name 必填，纳管项目不能留 unknown（release 目录内的可执行文件名）", ctx)
 		} else if !binaryNameRe.MatchString(inst.BinaryName) || strings.Contains(inst.BinaryName, "..") {
 			rep.addf("%s: baremetal.install.binary_name 非法", ctx)
 		}
@@ -569,7 +594,8 @@ func validateBaremetal(rep *Report, m *Manifest) {
 	}
 
 	art := bm.Artifact
-	if bm.Process.Manager != "tinyvisor" {
+	if bm.Process.Manager != "tinyvisor" && !strict {
+		// 只读 foreign（manual / 未纳管 aapanel）：产物段为信息性声明。
 		return
 	}
 	if !validSources[art.Source] {

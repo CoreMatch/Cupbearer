@@ -1,15 +1,18 @@
 // Package orchestrator 是 Cupbearer 的裸金属编排核心。
 //
 // 语义要点：
-//   - 进程生命周期一律经 Tinyvisor（登记/重启/状态），编排器不常驻、
-//     不当守护、不自己拉进程；
+//   - 进程生命周期一律经进程管理器（登记/重启/状态），编排器不常驻、
+//     不当守护、不自己拉进程：Tinyvisor 通道直接登记脚本并重启；aaPanel
+//     通道（panel_guard + baremetal.process.panel）经 ha_service_guard
+//     插件做强校验重启；
 //   - 版本目录 + current 软链：发布 = 落版本目录 → 原子切链 → 重启 →
 //     健康判定；只搬文件不重启不算部署；
 //   - 幂等：版本未变、脚本无漂移且已健康 → 零动作（up-to-date）；
 //   - 失败隔离：单项目失败只连锁其 required 下游，其余分支继续；
 //   - 续跑：重跑即续跑——已健康且版本一致的项目自动零动作；
 //   - 一键回滚：软链切回上一版本 + 重启 + 健康判定；
-//   - manager 非 tinyvisor 的项目一律 foreign：只读、绝不触碰。
+//   - manager 既非 tinyvisor、又未接面板守卫（panel）的项目一律 foreign：
+//     只读、绝不触碰。
 package orchestrator
 
 import (
@@ -30,6 +33,7 @@ import (
 	"HA-Cupbearer/internal/docker"
 	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/models"
+	"HA-Cupbearer/internal/panelguard"
 	"HA-Cupbearer/internal/tinyvisor"
 )
 
@@ -111,6 +115,9 @@ type Orchestrator struct {
 	tv     *tinyvisor.Client
 	docker docker.Driver
 	store  *Store
+	// guard 为面板守卫插件客户端；panel_guard.enabled=false 时为 nil
+	// （所有 aapanel 项目回到只读 foreign 语义）。
+	guard *panelguard.Client
 
 	mu       sync.Mutex
 	current  *Run
@@ -126,13 +133,24 @@ func New(cfg *models.Config, creds *config.Credentials) *Orchestrator {
 	if dockerHost == "" {
 		dockerHost = docker.DetectHost() // DOCKER_HOST → rootless 用户 socket → 系统 socket
 	}
-	return &Orchestrator{
+	o := &Orchestrator{
 		cfg:    cfg,
 		creds:  creds,
 		tv:     tinyvisor.New(cfg.Orchestration.Tinyvisor.URL, creds.TinyvisorAPIKey),
 		docker: docker.NewCLI(dockerHost),
 		store:  NewStore(stateDir),
 	}
+	if cfg.Orchestration.PanelGuard.Enabled {
+		pg := cfg.Orchestration.PanelGuard
+		o.guard = panelguard.New(panelguard.Options{
+			PythonBin:  pg.PythonBin,
+			PluginDir:  pg.PluginDir,
+			ConfigPath: pg.ConfigPath,
+			StartMode:  pg.StartMode,
+			Timeout:    time.Duration(pg.TimeoutSeconds) * time.Second,
+		})
+	}
+	return o
 }
 
 func (o *Orchestrator) importedManifestsDir() string {
@@ -276,7 +294,7 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	}
 	m := o.resolveManifest(rawM)
 	eff := o.effective(m)
-	if eff.runtime != "container" && eff.manager != "tinyvisor" {
+	if eff.runtime != "container" && eff.manager != "tinyvisor" && eff.panelProject == "" {
 		return nil, fmt.Errorf("project %q manager is %q (foreign): rollback refused", project, eff.manager)
 	}
 
@@ -549,7 +567,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 		return res
 	}
 
-	if eff.manager != "tinyvisor" {
+	if eff.manager != "tinyvisor" && eff.panelProject == "" {
 		// foreign：只读不碰。仅附一次被动探测用于状态可见性。
 		res.Outcome = OutcomeForeign
 		if err := o.probeOnce(ctx, m, eff.healthPort); err != nil {
@@ -581,8 +599,8 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 		}
 		res.Steps = append(res.Steps,
 			StepRecord{Name: "symlink", OK: true, Detail: "dry-run: current -> releases/" + dryVersion},
-			StepRecord{Name: "ensure-script", OK: true, Detail: "dry-run: upsert " + m.Project},
-			StepRecord{Name: "restart", OK: true, Detail: "dry-run: restart via tinyvisor"},
+			StepRecord{Name: "ensure-script", OK: true, Detail: dryRunScriptStep(eff, m.Project)},
+			StepRecord{Name: "restart", OK: true, Detail: "dry-run: restart via " + restartChannel(eff)},
 			StepRecord{Name: "health", OK: true, Detail: "dry-run: probe " + mustProbeURL(o, m)},
 		)
 		if len(m.Facts.Smoke) > 0 {
@@ -666,12 +684,18 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	}
 	res.ActiveVersion = deployVersion
 
-	// 3. 脚本：按名幂等登记（内容漂移才写）。
-	scriptDrift, err := o.upsertScript(ctx, m, eff)
-	if !addStep("ensure-script", err, fmt.Sprintf("upsert %s (drift=%v)", m.Project, scriptDrift)) {
-		res.Outcome = OutcomeFailed
-		res.Detail = "tinyvisor script upsert failed"
-		return
+	// 3. 脚本：按名幂等登记（内容漂移才写）。面板守卫通道不登记 Tinyvisor
+	// 脚本——进程由面板的 Go 项目启动器承载，漂移判定改由插件在重启时强校验。
+	var scriptDrift bool
+	if eff.panelProject == "" {
+		scriptDrift, err = o.upsertScript(ctx, m, eff)
+		if !addStep("ensure-script", err, fmt.Sprintf("upsert %s (drift=%v)", m.Project, scriptDrift)) {
+			res.Outcome = OutcomeFailed
+			res.Detail = "tinyvisor script upsert failed"
+			return
+		}
+	} else {
+		addStep("ensure-script", nil, "skipped (panel guard owns the launcher)")
 	}
 
 	// 4. 激活判定：版本未变 + 无漂移 + 已健康 → 幂等零动作。
@@ -685,10 +709,10 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	}
 
 	// 5. 重启（软链变化/脚本漂移/不健康都必须重启——只搬文件不算部署）。
-	if _, err := o.tv.RestartByName(ctx, m.Project); !addStep("restart", err, "restart via tinyvisor") {
+	if detail, rerr := o.restartBaremetal(ctx, run.ID, m, eff, staged.SHA256); !addStep("restart", rerr, detail) {
 		res.Outcome = OutcomeFailed
 		res.Detail = "restart failed"
-		o.autoRollback(ctx, m, eff, res, activeBefore)
+		o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
 		return
 	}
 
@@ -696,7 +720,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	if err := o.probeUntilHealthy(ctx, m, eff.healthPort); !addStep("health", err, "probe until healthy") {
 		res.Outcome = OutcomeFailed
 		res.Detail = "health check failed after restart"
-		o.autoRollback(ctx, m, eff, res, activeBefore)
+		o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
 		return
 	}
 
@@ -707,7 +731,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		if !addStep("smoke", err, fmt.Sprintf("%d smoke check(s)", len(m.Facts.Smoke))) {
 			res.Outcome = OutcomeFailed
 			res.Detail = "smoke verification failed after health"
-			o.autoRollback(ctx, m, eff, res, activeBefore)
+			o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
 			return
 		}
 	}
@@ -718,7 +742,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 }
 
 // autoRollback 健康判定失败时切回上一版本并重启（默认开启）。
-func (o *Orchestrator) autoRollback(ctx context.Context, m *manifest.Manifest, eff effective, res *ProjectResult, activeBefore string) {
+func (o *Orchestrator) autoRollback(ctx context.Context, runID string, m *manifest.Manifest, eff effective, res *ProjectResult, activeBefore string) {
 	if o.runAutoRollbackDisabled() {
 		return
 	}
@@ -745,12 +769,25 @@ func (o *Orchestrator) autoRollback(ctx context.Context, m *manifest.Manifest, e
 		return
 	}
 	res.ActiveVersion = target
-	if _, err := o.tv.RestartByName(ctx, m.Project); err != nil {
-		res.Detail += "; auto-rollback restart failed: " + err.Error()
+	// 回滚重启不带 sha：切链后按 current 指向的在位产物现算，
+	// 面板守卫据此确认起的是回滚目标而不是失败版本。
+	if detail, err := o.restartBaremetal(ctx, runID, m, eff, ""); err != nil {
+		res.Detail += "; auto-rollback restart failed (" + detail + "): " + err.Error()
 		return
 	}
 	res.Detail += fmt.Sprintf("; auto-rolled back to %s", target)
 	res.Steps = append(res.Steps, StepRecord{Name: "auto-rollback", OK: true, Detail: "switched back to " + target})
+}
+
+// currentRunID 取当前运行的编号（守卫请求号的一部分）；无运行上下文时回落。
+func (o *Orchestrator) currentRunID() string {
+	o.mu.Lock()
+	run := o.current
+	o.mu.Unlock()
+	if run == nil || run.ID == "" {
+		return "adhoc"
+	}
+	return run.ID
 }
 
 func (o *Orchestrator) runAutoRollbackDisabled() bool {
@@ -786,7 +823,8 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 	}
 	res.Steps = append(res.Steps, StepRecord{Name: "symlink", OK: true, Detail: fmt.Sprintf("current: %s -> %s", orNone(activeBefore), target)})
 
-	if _, err := o.tv.RestartByName(ctx, m.Project); err != nil {
+	detail, err := o.restartBaremetal(ctx, run.ID, m, eff, "")
+	if err != nil {
 		res.Outcome = OutcomeFailed
 		res.Detail = "restart failed: " + err.Error()
 		res.ActiveVersion = target
@@ -795,7 +833,7 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 		o.finishRollbackRun(run)
 		return
 	}
-	res.Steps = append(res.Steps, StepRecord{Name: "restart", OK: true, Detail: "restart via tinyvisor"})
+	res.Steps = append(res.Steps, StepRecord{Name: "restart", OK: true, Detail: detail})
 
 	if err := o.probeUntilHealthy(ctx, m, eff.healthPort); err != nil {
 		res.Outcome = OutcomeFailed
@@ -850,15 +888,16 @@ func (o *Orchestrator) restartDependent(ctx context.Context, rawDep *manifest.Ma
 	m := o.resolveManifest(rawDep)
 	res := &ProjectResult{Project: m.Project, DeclaredVersion: m.ServiceVersion, StartedAt: time.Now()}
 	eff := o.effective(m)
-	if eff.manager != "tinyvisor" {
+	if eff.manager != "tinyvisor" && eff.panelProject == "" {
 		res.Outcome = OutcomeForeign
 		res.Detail = fmt.Sprintf("manager=%s (read-only): not restarted", eff.manager)
 		res.FinishedAt = time.Now()
 		return res
 	}
-	if _, err := o.tv.RestartByName(ctx, m.Project); err != nil {
+	detail, err := o.restartBaremetal(ctx, o.currentRunID(), m, eff, "")
+	if err != nil {
 		res.Outcome = OutcomeFailed
-		res.Detail = "cascade restart failed: " + err.Error()
+		res.Detail = "cascade restart failed (" + detail + "): " + err.Error()
 		res.FinishedAt = time.Now()
 		return res
 	}
@@ -1027,7 +1066,7 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		} else {
 			view.Manager = eff.manager
 			view.ActiveVersion = readActiveVersion(eff.root)
-			if eff.manager != "tinyvisor" {
+			if eff.manager != "tinyvisor" && eff.panelProject == "" {
 				view.Foreign = true
 			} else if tvScripts != nil {
 				view.TinyvisorState = tvScripts[m.Project]
