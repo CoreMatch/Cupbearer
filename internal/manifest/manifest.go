@@ -243,7 +243,7 @@ type ArtifactSpec struct {
 	// 部署下相对路径足够，且不再把具体机器的绝对布局钉进清单。解析见
 	// (*Manifest).ResolveLocalPath；校验和文件恒为同目录同名 + .sha256。
 	LocalPath string `yaml:"local_path" json:"local_path"`
-	// Grail 是 grail 来源的上游声明（HA-Contract grail.yaml）。
+	// Grail 是 grail 来源的上游声明（MC-Contract grail.yaml）。
 	Grail GrailSpec `yaml:"grail" json:"grail"`
 }
 

@@ -1,5 +1,5 @@
 // Package model 定义 Grail 的全部线上结构（契约形状见
-// HA-Contract docs/api/openapi/grail.yaml）。
+// MC-Contract docs/api/openapi/grail.yaml）。
 //
 // 规范化约定：所有被签名的负载（payload）都通过固定结构体的
 // encoding/json 序列化产生——Go 对 struct 按字段声明顺序、对 map 按

@@ -9,8 +9,8 @@ Accepted (records a known unimplemented item)
 Each manifest artifact carries `sha256` and `size_bytes`. The contract makes
 sha256 the **authoritative content identity** for update detection: consumers
 compare sha256 to decide whether a binary really changed, even when `version`
-stays the same (HA-Contract
-`/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Comparison Semantics)`,
+stays the same (MC-Contract
+`/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Comparison Semantics)`,
 steps 4–5).
 
 ## Decision
@@ -43,7 +43,7 @@ Record what is and is not implemented:
   JSON.
 - **Update detection is entirely a consumer-side duty.** The contract's
   comparison semantics assume some consumer downloads the artifact and
-  verifies sha256. The only known consumer (HA-Services-MaintenanceView)
+  verifies sha256. The only known consumer (Cupbearer-WebUI)
   does **not** download or verify artifacts at all (it only renders the
   download URL), so **no component in the ecosystem verifies artifact
   content against the manifest**. Recorded honestly as an open gap.
@@ -58,6 +58,6 @@ Record what is and is not implemented:
 - `internal/server/handlers.go::GetArtifact` — artifact serving without hashing.
 - Search verification: no `sha256`/`SHA256` usage under `internal/server/`.
 - Contract:
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Field Reference)`
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Field Reference)`
   (`sha256`, `size_bytes`) and
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Comparison Semantics)`.
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Comparison Semantics)`.

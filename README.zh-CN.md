@@ -20,8 +20,8 @@ Armorial Cupbearer 通过以裸金属为先的控制路径交付和部署 Armori
 - [Docker Hub 上的 Armorial Cupbearer](https://hub.docker.com/r/limeight/ha-cupbearer) — 已发布容器镜像
 - [GitHub 上的 Armorial Cupbearer](https://github.com/CoreMatch/Cupbearer) — 规范源码仓库
 - [签名分发与本机 Docker 验收](design/grail-legacy-merge.md) — 原站和镜像配置、部署流程与实测结果
-- [Armorial Cupbearer API 契约](https://github.com/CoreMatch/HA-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — 版本化交付接口
-- [MaintenanceView](https://github.com/CoreMatch/HA-Services-MaintenanceView) — 运维控制台
+- [Armorial Cupbearer API 契约](https://github.com/CoreMatch/MC-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — 版本化交付接口
+- [MaintenanceView](https://github.com/CoreMatch/Cupbearer-WebUI) — 运维控制台
 
 ## 边界
 

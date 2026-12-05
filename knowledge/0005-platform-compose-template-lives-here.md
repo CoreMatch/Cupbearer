@@ -58,7 +58,7 @@ Record the arrangement and its boundary:
   the platform locally must check out the sibling repos too.
 - Port defaults in compose: hrpauth 2778, yggdrasil-api 2770, haskinlib
   2701, haskinproxy 2702, winnerproxy 2777, mca-server 9178 listen on all
-  interfaces; sdkhandler 2704/2705, cupbearer 18080, and maintenance-view
+  interfaces; sdkhandler 2704/2705, cupbearer 2700, and maintenance-view
   2771 are loopback-bound by default (`SDKHANDLER_BIND` / `CUPBEARER_BIND` /
   `MAINTENANCEVIEW_BIND` override the bind address). Maintenance-view was
   unified onto 2771 (its bare-metal production port); the former `18081`

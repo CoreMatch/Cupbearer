@@ -20,8 +20,8 @@ Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-f
 - [Armorial Cupbearer on Docker Hub](https://hub.docker.com/r/limeight/ha-cupbearer) — published container image
 - [Armorial Cupbearer on GitHub](https://github.com/CoreMatch/Cupbearer) — canonical source repository
 - [Signed distribution and local Docker verification](design/grail-legacy-merge.md) — origin and mirror configuration, deployment flow, and observed results (in Chinese)
-- [Armorial Cupbearer API contract](https://github.com/CoreMatch/HA-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — versioned delivery surface
-- [MaintenanceView](https://github.com/CoreMatch/HA-Services-MaintenanceView) — operator console
+- [Armorial Cupbearer API contract](https://github.com/CoreMatch/MC-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — versioned delivery surface
+- [MaintenanceView](https://github.com/CoreMatch/Cupbearer-WebUI) — operator console
 
 ## Boundary
 

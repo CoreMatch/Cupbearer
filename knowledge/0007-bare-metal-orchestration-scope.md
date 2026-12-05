@@ -2,14 +2,21 @@
 
 ## Status
 
-Accepted (records current state)
+Accepted (records current state). Amended 2026-12-06: `manager: aapanel` is no
+longer read-only by definition — the aaPanel guard plugin `ha_service_guard`
+(installed on the panel host at `/www/server/panel/plugin/ha_service_guard`,
+shipped from its own repository) is now a second restart channel, opt-in via
+`orchestration.panel_guard.enabled` plus a per-project
+`baremetal.process.panel` declaration.
 
 ## Context
 
 Cupbearer was a read-only delivery service (0001). Since config v2 it also
-carries an opt-in bare-metal orchestration capability that drives Tinyvisor
-on the target machine: HA-Cupbearer is the orchestrator, Tinyvisor
-is the process manager. No standalone orchestration CLI exists.
+carries an opt-in bare-metal orchestration capability that drives a process
+manager on the target machine: HA-Cupbearer is the orchestrator, and the
+process manager is either **Tinyvisor** (direct registration + restart) or
+**aaPanel** (restart through the `ha_service_guard` panel plugin). No
+standalone orchestration CLI exists.
 
 ## Decision
 
@@ -27,8 +34,12 @@ data dirs, migration mode) from runtime-specific `baremetal` /
 `container` execution blocks; `container.enabled` must be false (frozen for
 the later Docker phase). Loader + validator: `internal/manifest/`
 (schema, dependency existence, dependency cycle, cross-project port
-conflict, enum checks). Foreign projects (`manager != tinyvisor`) may
-record `"unknown"` for informational fields.
+conflict, enum checks). Read-only foreign projects (`manual`, or `aapanel`
+without a `baremetal.process.panel` block) may record `"unknown"` for
+informational fields; guard-managed `aapanel` is held to the same strict
+shape as `tinyvisor` (`install.root` absolute, `install.binary_name` valid,
+artifact source declared) because the guard needs a concrete
+`<root>/current/<bin>` as `expected_exe`.
 
 **Duplicate project names are resolved, not fatal.** Parallel worktrees and
 extra checkouts carry manifest copies into the scan roots; refusing to run
@@ -47,22 +58,42 @@ duplicates to errors for contexts that want fail-fast.
 
 - Deploy pipeline per managed project: artifact (sha256 verified, idempotent
   staging) → `releases/<version>/` → atomic `current` symlink switch →
-  idempotent Tinyvisor script upsert by name → restart via Tinyvisor →
-  HTTP health probe per `facts.health`. A symlink switch without restart is
+  restart through the project's channel → HTTP health probe per `facts.health`
+  → smoke. On the Tinyvisor channel the restart step is preceded by an
+  idempotent script upsert by name. A symlink switch without restart is
   never treated as a deployment.
+- **Two restart channels** (`internal/orchestrator/guard.go::restartBaremetal`):
+  `manager: tinyvisor` → `RestartByName`; `manager: aapanel` **and**
+  `baremetal.process.panel` declared **and** `orchestration.panel_guard.enabled`
+  → the guard plugin CLI over local `exec` (`internal/panelguard/client.go`,
+  Python interpreter + `cli.py` path configurable, 120s default call timeout).
+  Panel projects never get a Tinyvisor script (`ensure-script` reports
+  `skipped (panel guard owns the launcher)`). The request carries
+  `expected_exe = <root>/current/<bin>`, `expected_sha256` (staged artifact on
+  deploy; hashed from disk after a rollback switch), `request_id =
+  <run-id>/<project>` (plugin-side idempotence cache), and the health URL when
+  `facts.health.http` is declared. The plugin's logical failures come back as
+  a non-zero exit **with** a JSON envelope, so the client judges by
+  `status`/`data.code`, never by exit code; codes are surfaced verbatim
+  (`exe_mismatch`, `hash_mismatch`, `pid_ambiguous`, `port_not_owned`, …).
 - Idempotence: version unchanged + script aligned + healthy ⇒ `up-to-date`,
   zero actions, process untouched. Re-running a run is the resume mechanism.
 - Ordering: group order (infra→core→satellite→build→ops→game→edge→web) with
   dependency topological precedence. Failure isolation: a failed project
   only skips its `required` dependents; unrelated branches continue.
-- Rollback: `current` back to the previous release + restart + health probe;
-  `keep_releases` pruning never deletes the active release.
-- `manager: aapanel | manual` projects are **foreign**: status visibility
-  (passive probe) only — never restarted, never overwritten.
+- Rollback: `current` back to the previous release + restart (same channel
+  selection) + health probe; `keep_releases` pruning never deletes the
+  active release. Auto-rollback and cascade restarts use the same router.
+- `manager: aapanel` **without** a `panel` block, and `manager: manual`,
+  remain **foreign**: status visibility (passive probe) only — never
+  restarted, never overwritten. Enabling the guard switch alone does not
+  touch them; per-project `panel` declaration is the opt-in.
 - Deployment-context overrides (`orchestration.overrides.<project>`) may
   adjust manager / install_root / health_port / ports (per-name remap used
   by the preflight port check, for isolated environments where a declared
-  port is already taken) / service_version / artifact_local_path.
+  port is already taken) / service_version / artifact_local_path /
+  panel_managed / panel_project / panel_start_mode. `panel_managed: true`
+  injects the `panel` block when the repo manifest cannot be edited.
   Production contexts apply no overrides.
 
 **Preflight gate.** Deploy and rollback runs are gated by a one-pass
@@ -77,11 +108,17 @@ writability (missing paths probe the nearest existing ancestor),
 blocker — `set -e` would fail), Tinyvisor reachability + apiKey validity
 (`/ping` unauthenticated, script list 401 = invalid key), declared-port
 occupancy via bind test (a port held by the project's own running process
-— Tinyvisor state `running` — is skipped, the pipeline restarts it), disk
+— Tinyvisor state `running`, or the panel project's own `running` status
+through the guard — is skipped, the pipeline restarts it), disk
 space against the artifact size (`internal/artifact/artifact.go::EnsureDiskSpaceFor`;
 unknown size degrades to warning), and declared dependency reachability
 (required + out of scope + unreachable = blocker; required but started by
-this run = warning; optional = warning). Rollback mode skips
+this run = warning; optional = warning). Guard-managed projects add two
+checks (`internal/orchestrator/guard.go`): **panel-guard** (global, once) —
+interpreter + `cli.py` present and `ping` succeeds, otherwise blocker;
+**panel-project** (per project) — the panel Go project exists, is
+allowlisted in the plugin config, and its `project_exe` equals
+`<root>/current/<bin>`; each miss is a blocker naming the path. Rollback mode skips
 artifact/disk checks. `dry_run` passes the same gate (blockers refused)
 and records the report plus planned steps. The passing report is stored
 on the run record (`Run.Preflight`). Read-only surface:
@@ -140,6 +177,19 @@ Deployment pitfalls found by actually running the form (config/data tied
 to the executable dir, first-run stdin prompt, Cascade migrations dir,
 Tinyvisor restart-after-crash) are recorded in `knowledge/0010`.
 
+**aaPanel host context (2026-12-06 ruling).** On the panel-managed machine the
+process supervisor is aaPanel, not Tinyvisor: `orchestration.panel_guard.enabled:
+true` and the affected projects switch to `manager: aapanel`. Because their repo
+manifests still say `manager: tinyvisor`, the switch happens through the
+deployment-context override pair `overrides.<project>.manager: aapanel` **+**
+`overrides.<project>.panel_managed: true` — the manager alone would leave them
+read-only foreign, which is the deliberate fail-safe (a manager flip never
+grants restart authority by itself). Avalon and Cascade qualify for the panel's
+Go-project tab (both are `cmd/` Go binaries), so `project_exe` points at
+`/www/wwwroot/<root>/current/<bin>` and the guard's realpath comparison holds
+across version switches. The plugin only enumerates `project_type == go` rows,
+so JVM/other runtimes cannot join this channel.
+
 **Auth and credentials.** Mutating endpoints (`POST /deploy/run`,
 `POST /deploy/rollback`) require `X-Deploy-Token`; missing/unconfigured
 token ⇒ 503 (fail-closed), wrong token ⇒ 401. Read-only deploy endpoints
@@ -147,7 +197,7 @@ follow the existing unauthenticated read surface (loopback-bound by
 default). All secrets (`tinyvisor_api_key`, `deploy_token`, `github_token`,
 `smoke_secrets`) live only in the local credentials file referenced by
 `orchestration.credentials_path` — never in manifests, config, or the repo.
-The ops panel (HA-Services-MaintenanceView) acts as the operation surface:
+The ops panel (Cupbearer-WebUI) acts as the operation surface:
 it holds the deploy token server-side and forwards it; the browser never
 sees credentials.
 
@@ -162,10 +212,17 @@ assets must follow the hard naming convention
 
 - Cupbearer now has a dual runtime role (delivery + orchestration). The
   orchestration surface is additive; the 0001 GET surface is unchanged.
-- Process lifecycle belongs to Tinyvisor exclusively (name-uniqueness,
-  by-name idempotent upsert, atomic restart were added there for this).
-  The orchestrator never spawns processes, never installs systemd units,
-  and does not run as a daemon.
+- Process lifecycle belongs to the declared manager: Tinyvisor exclusively for
+  `manager: tinyvisor` (name-uniqueness, by-name idempotent upsert, atomic
+  restart were added there for this), aaPanel for guard-managed `aapanel`
+  projects — the orchestrator only ever asks the manager to restart, and the
+  plugin (not Cupbearer) performs stop/start, so it does not need panel
+  credentials. The orchestrator never spawns processes, never installs systemd
+  units, and does not run as a daemon.
+- The guard channel requires same-host execution: it shells out to the panel's
+  Python interpreter and `cli.py` (the plugin's signed HTTP mode stays disabled
+  by default). A host without the plugin installed simply fails the
+  `panel-guard` preflight check; nothing degrades silently.
 - Health probing is the orchestrator's job (Manifest-driven HTTP probes);
   Tinyvisor remains a generic liveness/restart supervisor.
 - The aggregate must validate before any run; a single invalid manifest
@@ -181,6 +238,17 @@ assets must follow the hard naming convention
 - `internal/orchestrator/preflight.go::Preflight` — one-pass graded preflight gate.
 - `internal/orchestrator/smoke.go::runSmoke` — post-deploy smoke verification.
 - `internal/orchestrator/pipeline.go::switchSymlink` — symlink/script/probe mechanics.
+- `internal/orchestrator/guard.go::restartBaremetal` — channel selection,
+  guard request composition, panel preflight checks.
+- `internal/panelguard/client.go` — plugin CLI contract (envelope, failure codes,
+  injectable runner; unit-tested with a stub exec).
+- The `ha_service_guard` plugin on the panel host (`/www/server/panel/plugin/…`)
+  — plugin-side envelope, failure codes and install steps live in that plugin's
+  own repository, deliberately not mirrored here. The contract this repo codes
+  against is pinned by `internal/panelguard` unit tests.
+- `deploy/config/ha-cupbearer.baremetal.example.yaml` — the same-host fleet
+  config shape (`orchestration.panel_guard.enabled` + `overrides.<p>.panel_managed`),
+  parsed and asserted field-by-field on 2026-12-06.
 - `internal/server/handlers_deploy.go::deployAuth` — fail-closed token auth.
 - E2E record 2026-11-08 (local, unprivileged, isolated ports): deploy v1 →
   up-to-date re-run (PID unchanged) → upgrade v2 → rollback to v1 with

@@ -6,7 +6,7 @@
 | 版本 | 1.0.2 |
 | 日期 | 2026-12-02 |
 | 负责人 | 产品：Armorial Cupbearer（待指定） / 设计：本次构造（2026-12-02） / 品牌：待品牌负责人 / 法务：待 |
-| Canonical 路径 | `maintanance/HA-Cupbearer/brand` |
+| Canonical 路径 | `maintanance/Cupbearer/brand` |
 | 规范依据 | `design/brand/LOGO-SPEC-20261202.md` v1.0 |
 
 ## 1. 身份

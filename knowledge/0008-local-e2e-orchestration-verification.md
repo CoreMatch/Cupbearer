@@ -15,7 +15,7 @@ load-bearing evidence is reproduced below).
 ## What was verified
 
 A full deploy → healthy → idempotent re-run → upgrade → rollback cycle against
-a **real project** (HA-Services-MaintenanceView) with **real binaries**, driven
+a **real project** (Cupbearer-WebUI) with **real binaries**, driven
 by the Cupbearer orchestrator through a real Tinyvisor instance:
 
 1. **Deploy v1**: artifact staged (sha256 checked) → `releases/1.0.0/` →
@@ -60,7 +60,7 @@ Representative run records (abridged):
 ## Real binaries vs. local_path placeholders
 
 **Real (verified by content fingerprint).** The deployed payloads were genuine
-HA-Services-MaintenanceView binaries, built by `go build` from two distinct
+Cupbearer-WebUI binaries, built by `go build` from two distinct
 source states of the real repository:
 
 - v1 = commit `5007136` → sha256 `7626101ecc64…`

@@ -1,8 +1,8 @@
 # Anchor drift check for this repository's knowledge/ entries.
 #
-# The checker script is fetched from HA-Contract main on every run:
+# The checker script is fetched from MC-Contract main on every run:
 # the anchor convention and the checker evolve in one canonical place
-# (HA-Contract scripts/check-knowledge-anchors.sh), so no repository
+# (MC-Contract scripts/check-knowledge-anchors.sh), so no repository
 # keeps a local copy — a stale pinned copy would silently stop
 # enforcing newer rules (e.g. content fingerprints).
 #
@@ -10,7 +10,7 @@
 #   - fetch failure (network, 404, rename) or degraded fetch
 #     (empty/truncated/wrong body) aborts the job;
 #   - the checker's self-test runs before the real check, so a broken
-#     script that made it onto HA-Contract main turns every consuming
+#     script that made it onto MC-Contract main turns every consuming
 #     repo red with a clear reason instead of failing open into a
 #     false green. Batch-failing loudly is acceptable; silently
 #     checking nothing is not.
@@ -31,10 +31,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Fetch anchor checker from HA-Contract
+      - name: Fetch anchor checker from MC-Contract
         run: |
           set -euo pipefail
-          base="https://raw.githubusercontent.com/CoreMatch/HA-Contract/main/scripts"
+          base="https://raw.githubusercontent.com/CoreMatch/MC-Contract/main/scripts"
           dest="$RUNNER_TEMP/anchor-check"
           mkdir -p "$dest/tests/anchor-fixture/knowledge/sub"
           # Retry transient network flakes; any persistent failure aborts.

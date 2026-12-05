@@ -108,7 +108,7 @@ every template comment was checked against current code facts.
   [xref] config/config.go:177 (ConfigVersion 15), MatchCoreArena-Server
   [xref] config/config.go:30 (1.9.0), WinnerProxy config/config.go:188 (v2),
   [xref] HASkinLib config/config.go:69 (v7), HA-WebUI-SDKHandler
-  [xref] internal/config/config.go:16 (v4), HA-Services-MaintenanceView
+  [xref] internal/config/config.go:16 (v4), Cupbearer-WebUI
   [xref] internal/config/migrations.go:11 (v1).
 - This repository's own config-version anchor (locally verified):
   internal/config/migrations.go:11 fp=c4d01e70 (v4).

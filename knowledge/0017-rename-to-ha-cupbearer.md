@@ -39,7 +39,7 @@ footnotes.
 | MaintenanceView config section | `deployer:` | `cupbearer:` |
 | MaintenanceView passthrough routes | `/api/deployer/healthz`, `/api/deployer/manifest` | `/api/cupbearer/healthz`, `/api/cupbearer/manifest` |
 | MaintenanceView client package | `internal/deployer` | `internal/cupbearer` |
-| Contract file (HA-Contract) | `docs/api/openapi/ha-services-deployer.yaml` | `docs/api/openapi/ha-cupbearer.yaml` |
+| Contract file (HA-Contract, now MC-Contract) | `docs/api/openapi/ha-services-deployer.yaml` | `docs/api/openapi/ha-cupbearer.yaml` |
 
 ## Compatibility decisions
 
@@ -55,3 +55,19 @@ footnotes.
 - **`deploy` as a verb is untouched.** Endpoint paths (`/api/v1/deploy/*`),
   `deploy_token`, and the `deploy`/`rollback` run types are orchestration
   semantics, not the product name, and stay as they are.
+
+## Post-rename drift on the two rows above (2026-12-06)
+
+This record keeps its 2026-11-12 values; current state differs on two of them:
+
+- **Local workspace dir is now `maintanance/Cupbearer` and the GitHub repository is
+  `CoreMatch/Cupbearer`.** Both were shortened after this rename (the repo went
+  `HA-Services-Deployer` → `HA-Cupbearer` → `Cupbearer`; the old names 301-redirect).
+  The Go module remains `HA-Cupbearer`. Any `[xref]` pointing at
+  `maintanance/HA-Cupbearer/...` is a dangling path — those were rewritten across the
+  ecosystem on 2026-12-06.
+- **The bare-metal plan reverted to `hasd` / `/www/wwwroot/hasd`.** The `hacb`
+  binary name was never deployed (no production deployment of this service
+  exists), and the 2026-12-06 orchestration adoption reused the original
+  `hasd` name and install root. `build/hacb` is a leftover pre-rename artifact
+  and is not a deployment source.

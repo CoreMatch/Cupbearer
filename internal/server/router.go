@@ -40,7 +40,7 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 		// 变更端点经 deployAuth 强制 X-Deploy-Token（fail-closed）。
 		// orch == nil（orchestration.enabled=false）时全部返回 503，
 		// 既有 4 个只读端点不受任何影响。
-		// 组前缀写全路径（不嵌套在 api 下），与 HA-Contract 的
+		// 组前缀写全路径（不嵌套在 api 下），与 MC-Contract 的
 		// 路由级 drift 提取（单层 Group 前缀解析）保持可校验。
 		deploy := router.Group("/api/v1/deploy")
 		{
@@ -59,7 +59,7 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 
 		// 首次运行初始化面（独立于 orchestration.enabled；变更面经
 		// bootstrapAuth 强制 X-Deploy-Token，fail-closed）。组前缀写全路径，
-		// 与 HA-Contract 的路由级 drift 提取（单层 Group 前缀解析）保持可校验。
+		// 与 MC-Contract 的路由级 drift 提取（单层 Group 前缀解析）保持可校验。
 		bootstrapGroup := router.Group("/api/v1/deploy/bootstrap")
 		{
 			bootstrapGroup.GET("/status", handler.GetBootstrapStatus)

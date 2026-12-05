@@ -23,7 +23,7 @@ Version manifest v1 is **not** responsible for:
 Those concerns stay outside the manifest and are handled by consumers or a
 future deployment-init protocol.
 
-> `HA-Services-MaintenanceView` exists in the ecosystem but is a
+> `Cupbearer-WebUI` exists in the ecosystem but is a
 > work-in-progress project and is not covered by this contract.
 
 ## Transport
@@ -140,7 +140,7 @@ A concrete download URL resolves as:
 Example:
 
 ```text
-http://127.0.0.1:18080/api/v1/artifacts/hrpauth/release/linux-amd64/HRPAuth
+http://127.0.0.1:2700/api/v1/artifacts/hrpauth/release/linux-amd64/HRPAuth
 ```
 
 ## Validation Rules

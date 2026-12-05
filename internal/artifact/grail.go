@@ -1,4 +1,4 @@
-// grail 来源：从 Grail 上游解析签名清单并取件（HA-Contract grail.yaml）。
+// grail 来源：从 Grail 上游解析签名清单并取件（MC-Contract grail.yaml）。
 //
 // 验签链（端到端，失败必须显式，禁止降级）：
 //
@@ -27,7 +27,7 @@ import (
 	"HA-Cupbearer/internal/manifest"
 )
 
-// grail 线上结构（与 HA-Contract grail.yaml 对齐；只取 Cupbearer 需要的字段）。
+// grail 线上结构（与 MC-Contract grail.yaml 对齐；只取 Cupbearer 需要的字段）。
 type grailSignature struct {
 	KeyID string `json:"key_id"`
 	Alg   string `json:"alg"`

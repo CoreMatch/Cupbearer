@@ -98,7 +98,8 @@ itself running entirely as uid 1000.
 
 Service: **ha-cupbearer itself** (repo exclusively owned; manifest
 facts pre-existing; `FROM scratch` + static binary, zero registry pulls).
-Form: `runtime: container` via override, port 18080→18096 remap, volume
+Form: `runtime: container` via override, port 18080→18096 remap (18080 was
+the code default at measurement time; the default is now unified on 2700), volume
 `/tmp/ha-e2e/hacbc/data → /data` seeded with config + manifest.json.
 
 1. **Deploy v1.0.0** (run `20261108-101730`): image build → volume dir →

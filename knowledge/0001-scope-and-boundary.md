@@ -7,8 +7,8 @@ Accepted (records current state)
 ## Context
 
 HA-Cupbearer is the backend service for HA service rollout and
-artifact delivery. Its external contract is HA-Contract
-`/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md`.
+artifact delivery. Its external contract is MC-Contract
+`/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md`.
 
 ## Decision
 
@@ -41,16 +41,16 @@ middleware verifies identity).
   repository. Gap recorded as-is; whether an automated publisher is planned
   is *pending author confirmation*.
 - Anyone who can reach the port can list releases and download artifacts;
-  self-hosted deployments must firewall the port (compose default `18080`).
+  self-hosted deployments must firewall the port (default `2700`).
 - Because the manifest is read per request, updating releases is a simple
   file replacement with no restart needed; but an invalid manifest makes
   `GET /api/v1/manifest` and `GET /api/v1/projects` return 500 until fixed
   (`internal/server/handlers.go::GetManifest`, validation in
   `internal/models/manifest.go::Validate`).
-- HA-Services-MaintenanceView is the known consumer of `/api/v1/projects`;
+- Cupbearer-WebUI is the known consumer of `/api/v1/projects`;
   the contract explicitly notes MaintenanceView is work-in-progress and not
   covered by the manifest contract
-  (/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md::Purpose).
+  (/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Purpose).
 
 ## Evidence
 
@@ -59,5 +59,5 @@ middleware verifies identity).
 - `internal/server/handlers.go::loadManifest` — manifest loaded from disk per request; missing file → empty manifest.
 - `README.md:L7-L7 fp=727fa32a` — stated delivery scope.
 - Contract:
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md::Transport`,
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md::Purpose`.
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Transport`,
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Purpose`.

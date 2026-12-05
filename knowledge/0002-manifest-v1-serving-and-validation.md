@@ -7,7 +7,7 @@ Accepted (records current state)
 ## Context
 
 The manifest is the service's reason to exist. Its schema, field semantics,
-comparison rules, and validation rules are contracted in HA-Contract
+comparison rules, and validation rules are contracted in MC-Contract
 `docs/dev/HA-Cupbearer/version-manifest.md`. This entry records how
 the repo implements that contract and where the local docs drift.
 
@@ -25,7 +25,7 @@ Verified serving behavior:
   called in `internal/server/handlers.go::loadManifest`), not an error.
 - `Validate` implements the contract's validation rules 1–8
   (`internal/models/manifest.go::Validate` ↔
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Validation Rules)`):
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Validation Rules)`):
   schema_version==1, unique service names, non-empty version,
   ≥1 artifact per service, unique artifact ids, role in
   {binary, archive, asset}, non-empty file_name, lowercase 64-hex sha256,
@@ -37,12 +37,12 @@ Verified serving behavior:
   (`internal/models/manifest.go::Projects`,
   `internal/server/handlers.go::GetProjects`). This matches the contract's
   description of `/api/v1/projects`
-  (/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md::Transport).
+  (/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Transport).
 
 ## Consequences (including recorded drift)
 
 - **README no longer lists routes.** The current README describes value and
-  boundary only; HA-Contract is the sole endpoint reference. The old
+  boundary only; MC-Contract is the sole endpoint reference. The old
   "API skeleton omits `/api/v1/projects`" drift no longer applies.
 - A malformed `manifest.json` surfaces as HTTP 500 with the validation error
   in the body (`internal/server/handlers.go::GetManifest`), which is the
@@ -61,7 +61,7 @@ Verified serving behavior:
 - `internal/server/router.go::NewRouter` — route table.
 - `examples/manifest.v1.json` — local example.
 - Contract:
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Manifest Shape)`,
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Field Reference)`,
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Validation Rules)`,
-  `/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md::Transport`.
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Manifest Shape)`,
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Field Reference)`,
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md (field: Validation Rules)`,
+  `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Transport`.

@@ -20,7 +20,7 @@ selected deployment path.
 ### Bootstrap layer (`internal/bootstrap/`)
 
 Independent of `orchestration.enabled`; available whenever the Cupbearer runs.
-Contract: HA-Contract `docs/api/openapi/ha-cupbearer.yaml` v1.7.0
+Contract: MC-Contract `docs/api/openapi/ha-cupbearer.yaml` v1.7.0
 (`/api/v1/deploy/bootstrap/*`). Steps, in order:
 
 1. **infra** — MySQL/Redis, standing per selected deployment path
@@ -210,7 +210,7 @@ policy's effect; the run panel shows what happened.
 - `internal/mvmanager/manager.go::Start` — reuse-or-manage decision.
 - `internal/server/handlers_bootstrap.go` — endpoint surface.
 - `deploy/infra.yml` — infra compose (wipe procedure in header comment).
-- HA-Contract `docs/api/openapi/ha-cupbearer.yaml` v1.7.0.
+- MC-Contract `docs/api/openapi/ha-cupbearer.yaml` v1.7.0.
 - E2E transcript: fresh-machine run records under `data/bootstrap/runs/`
   (ids 20261112-0124xx … 20261112-0134xx, including the killed `running`
   record and its successful resume). Conflict E2E (2026-11-12, ephemeral

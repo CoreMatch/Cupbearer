@@ -1,8 +1,8 @@
 // Package server 承载 Grail 节点的全部 HTTP 面。
 //
-// 本文件是 HA-Contract 业务 API 防漂移校验（check-business-api-drift.sh）
+// 本文件是 MC-Contract 业务 API 防漂移校验（check-business-api-drift.sh）
 // 的路由来源文件：全部路由必须在这里注册，且与
-// HA-Contract docs/api/openapi/grail.yaml 保持 METHOD+path 双向一致。
+// MC-Contract docs/api/openapi/grail.yaml 保持 METHOD+path 双向一致。
 //
 // 路由分四族：
 //   - 规范取件 URL（对外唯一取件入口，D10）：GET /{project}/{channel}/{version}/{platform}

@@ -20,7 +20,7 @@ Record the verified shape:
 - **Defaults live in code** — `DefaultConfig()`
   (`internal/models/config.go::DefaultConfig`):
   - `version: "1"`
-  - `server.listen: ":2770"`
+  - `server.listen: ":2700"`
   - `storage.artifacts_root: "./data/artifacts"`
   - `manifest.path: "./data/manifest.json"`
 - **No sample service config is shipped.** The defaults are generated from
@@ -41,16 +41,15 @@ Record the verified shape:
 
 ## Consequences (including recorded drift)
 
-- **Code default port vs deployment port.** Bare `go run .` listens on
-  `:2770`. The platform compose deployment overrides this to `:18080` via the
-  rendered config template (this repo's
-  `deploy/config/ha-cupbearer.yaml.tmpl (field: listen)`,
-  `listen: ":18080"`; `deploy/docker-compose.yml (field: CUPBEARER_PORT)` maps
-  `${CUPBEARER_PORT:-18080}`), and the Dockerfile `EXPOSE 18080`. HA-Contract's
-  download-URL example also uses `18080`
-  (/home/lnb/Desktop/HA/maintanance/HA-Cupbearer/knowledge/0006-version-manifest.md (field: Download URL Resolution)).
-  So `:2770` is only the local-dev default; operators should expect `18080`
-  in composed deployments.
+- **Port is unified on 2700 (2026-12-06 ruling).** The historical split —
+  bare `go run .` on `:2770` versus composed deployments on `:18080` — is
+  gone. `DefaultConfig`, `deploy/config/ha-cupbearer.yaml.tmpl (field: listen)`,
+  `deploy/docker-compose.yml (field: CUPBEARER_PORT)`, the `Dockerfile`
+  `EXPOSE`, and this repo's `deploy-manifest.yaml (field: ports)` all
+  say **2700**. `:2770` belongs to HRPAuth-Yggdrasil-API and is not a
+  Cupbearer port; any document claiming Cupbearer defaults to 2770 or 18080
+  is stale. Operators may still relocate it per deployment context with
+  `server.listen` (config) or `CUPBEARER_PORT` (compose).
 - Relative paths (`./data/...`) resolve against the process working
   directory; the compose deployment mounts a `cupbearer-data` volume at
   `/app/data` with `WORKDIR /app`, so artifacts live at
@@ -69,4 +68,4 @@ Record the verified shape:
   `internal/config/migrations.go::BackupConfigFile`.
 - Deployment: `deploy/config/ha-cupbearer.yaml.tmpl (field: listen)`,
   `deploy/docker-compose.yml (field: CUPBEARER_PORT)` (Cupbearer service
-  block), `Dockerfile:L21 fp=40012d36`.
+  block), `Dockerfile:L21 fp=30fcde32`.

@@ -519,7 +519,7 @@ def write_manifest() -> None:
         "name": NAME,
         "version": VERSION,
         "updated": DATE,
-        "canonicalPath": "maintanance/HA-Cupbearer/brand",
+        "canonicalPath": "maintanance/Cupbearer/brand",
         "canvas": 1000,
         "grid": 20,
         "liveArea": 800,
