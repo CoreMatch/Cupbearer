@@ -28,6 +28,8 @@ const guardRequestIDMax = 128
 const (
 	guardStopTimeoutMax  = 60 * time.Second
 	guardStartTimeoutMax = 120 * time.Second
+	guardStopTimeout     = 15 * time.Second
+	guardCallOverhead    = 5 * time.Second // SIGKILL grace plus CLI startup and result serialization
 )
 
 // panelExePath 返回守卫调用的 expected_exe。面板 Go 项目的 project_exe 指向
@@ -61,20 +63,6 @@ func guardRequestID(runID, project string) string {
 	return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(id)))
 }
 
-// clampSeconds 取整到秒并截进 [min,max]；d<=0 返回 0（表示交给插件默认值）。
-func clampSeconds(d, min, max time.Duration) time.Duration {
-	if d <= 0 {
-		return 0
-	}
-	if s := d.Truncate(time.Second); s < min {
-		return min
-	} else if s > max {
-		return max
-	} else {
-		return s
-	}
-}
-
 // guardRequest 组装一次守卫调用入参。sha256hex 为空时按磁盘上的在位产物现算。
 func (o *Orchestrator) guardRequest(m *manifest.Manifest, eff effective, runID, sha256hex string) (panelguard.Request, error) {
 	var req panelguard.Request
@@ -104,7 +92,11 @@ func (o *Orchestrator) guardRequest(m *manifest.Manifest, eff effective, runID, 
 	}
 	hp := m.Facts.Health.HTTP
 	expect := 0
-	startTimeout := time.Duration(0)
+	maxStartTimeout := min(guardStartTimeoutMax, o.guard.Opt().Timeout-guardStopTimeout-guardCallOverhead)
+	if maxStartTimeout < time.Second {
+		return req, fmt.Errorf("panel guard timeout %s leaves no time to start the service", o.guard.Opt().Timeout)
+	}
+	startTimeout := 20 * time.Second
 	if hp != nil {
 		expect = hp.ExpectStatus
 		if healthURL != "" && expect == 0 {
@@ -112,8 +104,9 @@ func (o *Orchestrator) guardRequest(m *manifest.Manifest, eff effective, runID, 
 		}
 		// 启动等待沿用清单的探测窗口：面板起了进程但服务尚未就绪时，
 		// 插件应等到同一时限为止。
-		startTimeout = clampSeconds(time.Duration(hp.TimeoutSeconds)*time.Second,
-			5*time.Second, guardStartTimeoutMax)
+		if hp.TimeoutSeconds > 0 {
+			startTimeout = max(time.Duration(hp.TimeoutSeconds)*time.Second, 5*time.Second)
+		}
 	}
 
 	return panelguard.Request{
@@ -121,8 +114,8 @@ func (o *Orchestrator) guardRequest(m *manifest.Manifest, eff effective, runID, 
 		ExpectedExe:    exe,
 		ExpectedSha256: sha256hex,
 		RequestID:      guardRequestID(runID, m.Project),
-		StopTimeout:    clampSeconds(15*time.Second, time.Second, guardStopTimeoutMax),
-		StartTimeout:   startTimeout,
+		StopTimeout:    guardStopTimeout,
+		StartTimeout:   min(startTimeout, maxStartTimeout).Truncate(time.Second),
 		HealthURL:      healthURL,
 		HealthExpect:   expect,
 		StartMode:      eff.panelStartMode,

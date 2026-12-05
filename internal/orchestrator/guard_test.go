@@ -161,9 +161,9 @@ func TestGuardRequestComposition(t *testing.T) {
 	if req.HealthURL != "http://127.0.0.1:2778/healthz" || req.HealthExpect != 204 {
 		t.Fatalf("health wiring = %q %d", req.HealthURL, req.HealthExpect)
 	}
-	// 清单里的 400s 探测窗口必须截进插件的 (0,120] 约束。
-	if req.StartTimeout != 120*time.Second {
-		t.Fatalf("StartTimeout = %v, want clamped 120s", req.StartTimeout)
+	// 120s 的 CLI 调用预算要为停机和收尾预留时间。
+	if req.StartTimeout != 100*time.Second {
+		t.Fatalf("StartTimeout = %v, want clamped 100s", req.StartTimeout)
 	}
 	if req.StopTimeout > 60*time.Second || req.StopTimeout <= 0 {
 		t.Fatalf("StopTimeout = %v outside plugin bounds", req.StopTimeout)
