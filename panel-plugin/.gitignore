@@ -1,6 +1,0 @@
-__pycache__/
-*.py[cod]
-dist/
-config.json
-run/
-logs/
