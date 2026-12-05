@@ -13,11 +13,13 @@ runtime: baremetal
 
 facts:
   ports:
-    # deploy/config/ha-cupbearer.yaml.tmpl: server.listen ":18080"。
-    # compose 宿主侧默认 127.0.0.1 绑定（CUPBEARER_BIND，注释：内部下发服务，
+    # 服务默认端口 = 代码默认（internal/models/config.go::DefaultConfig）
+    # :2700；部署模板 deploy/config/ha-cupbearer.yaml.tmpl 与 compose 同值，
+    # 不再有 18080/2770 的分裂（2770 归 HRPAuth-Yggdrasil-API）。
+    # compose 宿主侧默认 127.0.0.1 绑定（CUPBEARER_BIND：内部下发服务，
     # 仅回环；MaintenanceView 经网络访问）。
     - name: http
-      port: 18080
+      port: 2700
       exposure: loopback
   health:
     # internal/server/router.go router.GET("/healthz")；compose healthcheck 同路径
@@ -65,18 +67,21 @@ facts:
 baremetal:
   process:
     manager: aapanel
+    # 有意不声明 panel 接线：本服务的进程归面板单纯托管，编排器从不重启自己
+    # （部署运行中重启会把这次运行一起带走）。升级本服务走面板或手工换二进制。
   install:
-    # 计划值（非既成事实）：本服务尚未在生产部署（PROD-UPGRADE-EXECUTED-20261106
-    # §10-3：127.0.0.1:18080 connection refused，"均为升级前既有状态"）。
-    # 按现有命名习惯（ha→hay→sl→hasp→wp→mca→sdkh→hasmv）预定目录与二进制名；
-    # 首次实际部署时以现场为准。
-    root: /www/wwwroot/hacb
-    binary_name: hacb
+    # 采用值（2026-12-06 定）：安装根与二进制名沿用 hasd，端口 2700；
+    # 此前的 hacb 计划值作废。首次实际部署以现场为准
+    #（PROD-UPGRADE-EXECUTED-20261106 §10-3 记录当时 127.0.0.1:18080 拒连，
+    # 本服务从未在生产部署过）。
+    root: /www/wwwroot/hasd
+    binary_name: hasd
   artifact:
     source: local_path
-    # 未知：仓库 build/ 目录现存的 hasmv 为误置产物（与本仓无关），
-    # 本仓当前无可复现在位产物。
-    local_path: "unknown"
+    # 本机可复现产物：`go build -o build/hasd .`（build/ 已 gitignore），
+    # 同目录 hasd.sha256 旁路随产物一起交付（local_path 硬要求）。
+    # 历史遗留：build/hacb 为改名前的旧产物，不再作为部署源。
+    local_path: build/hasd
 
 container:
   # 容器形态（2026-11-08 起启用；镜像即版本：<project>:<service_version>）。

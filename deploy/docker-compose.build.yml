@@ -61,4 +61,4 @@ services:
   ha-services-maintenance-view:
     image: ha/ha-services-maintenance-view:${VERSION:-latest}
     build:
-      context: ../../../maintanance/HA-Services-MaintenanceView
+      context: ../../Cupbearer-WebUI

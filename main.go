@@ -130,7 +130,7 @@ func main() {
 
 // cupbearerSelfURL 推导 MV 回连本服务的地址（listen 的端口 + 回环主机）。
 func cupbearerSelfURL(listen string) string {
-	port := "18080"
+	port := "2700"
 	if _, p, err := net.SplitHostPort(listen); err == nil {
 		port = p
 	} else if _, err := strconv.Atoi(listen); err == nil {

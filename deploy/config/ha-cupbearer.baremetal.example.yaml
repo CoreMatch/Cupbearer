@@ -1,0 +1,61 @@
+# Cupbearer 裸金属编排运行配置（生产 192.168.2.183 / aaPanel 8.0.8 PRO）
+#
+# 与 deploy/config/ha-cupbearer.yaml.tmpl 的区别：模板面向 compose/容器整平台，
+# 本文件是「编排器与被编排服务同机、进程归面板」这一形态的实机配置样例。
+# 落地路径 = 服务工作目录下的 config.yaml（main.go config.Load("config.yaml")），
+# 权限 0600（credentials_path 指向的文件同理，且都不进仓库）。
+version: "4"
+
+server:
+  # 代码默认 = 本值（internal/models/config.go::DefaultConfig）。
+  # :2770 归 HRPAuth-Yggdrasil-API，不要复用。
+  listen: ":2700"
+
+storage:
+  artifacts_root: "./data/artifacts"
+
+manifest:
+  path: "./data/manifest.json"
+
+orchestration:
+  enabled: true
+
+  # 权威清单来源：编排器扫 <scan_root>/<repo>/deploy-manifest.yaml。
+  # 生产机上各业务仓是否真的检出（还是只把清单导入进来）待现场确认——
+  # 若不做 git 检出，就留空本项，改走面板发现 → 确认导入
+  # （imported_manifests 落 <state_dir>/imported-manifests）。
+  scan_roots: []
+
+  # 运行时部署根：发现器只看直接子目录，每个子目录即一个 install root。
+  # 与全部清单的 baremetal.install.root 对齐（/www/wwwroot/<root>）。
+  deployment_roots:
+    - /www/wwwroot
+
+  state_dir: "./data/deploy"
+  probe_host: "127.0.0.1"
+
+  # 凭据文件（0600，不进仓库）：deploy_token / github_token / grail_read_token。
+  credentials_path: "./data/credentials.yaml"
+
+  # aaPanel 守卫通道：总开关 + 清单声明（baremetal.process.panel）两者齐备，
+  # 编排器才经本机 CLI 强校验重启；只开本项而不声明 panel 的项目仍是只读 foreign。
+  panel_guard:
+    enabled: true
+    python_bin: /www/server/panel/pyenv/bin/python
+    plugin_dir: /www/server/panel/plugin/ha_service_guard
+    config_path: /www/server/panel/plugin/ha_service_guard/config.json
+    # panel = 复用面板启动器（pid 文件/面板状态一致）；
+    # 项目目录不接受 chown -R 时按项目改成 native（清单里覆盖）。
+    start_mode: panel
+    timeout_seconds: 120
+
+  # Avalon / Cascade 的清单声明 manager: tinyvisor，但生产机上进程归面板。
+  # 只在生产上下文这样覆盖；清单本身不动。
+  # panel_managed 是纳管开关——缺了它，manager 覆盖成 aapanel 也不会碰进程。
+  overrides:
+    avalon:
+      manager: aapanel
+      panel_managed: true
+    cascade:
+      manager: aapanel
+      panel_managed: true

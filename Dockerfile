@@ -18,7 +18,7 @@ WORKDIR /app
 COPY --from=builder /out/ha-cupbearer /app/ha-cupbearer
 COPY docker-entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
-EXPOSE 18080
+EXPOSE 2700
 USER app
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/app/ha-cupbearer"]

@@ -2,7 +2,9 @@ data/
 build/
 .trae/
 deploy/docker/hacb
-HA-Contract
+MC-Contract
 deploy/.env
 deploy/secrets/*
 !deploy/secrets/.gitkeep
+__pycache__/
+deploy/.env.bak*

@@ -357,8 +357,14 @@ func TestPanelExePathAndID(t *testing.T) {
 	if got := panelExePath(m, eff); got != filepath.Join(root, "current", "svc") {
 		t.Fatalf("panelExePath = %q", got)
 	}
-	if got := guardRequestID(strings.Repeat("r", 200), "svc"); len(got) > guardRequestIDMax || got == guardRequestID(strings.Repeat("r", 200), "other") {
-		t.Fatalf("request ID must remain bounded and distinct: %q", got)
+	if got := guardRequestID(strings.Repeat("r", 200), "svc"); len(got) > guardRequestIDMax || !strings.HasPrefix(got, "sha256:") {
+		t.Fatalf("long request id must be hashed into the %d-char limit, got %q (len %d)", guardRequestIDMax, got, len(got))
+	}
+	if a, b := guardRequestID(strings.Repeat("r", 200), "svc"), guardRequestID(strings.Repeat("r", 200), "other"); a == b {
+		t.Fatalf("request ID must stay distinct per project: %q", a)
+	}
+	if got := guardRequestID("run-1", "svc"); got != "run-1/svc" {
+		t.Fatalf("short request id = %q, want %q", got, "run-1/svc")
 	}
 	if got := restartChannel(eff); got != "panel guard SvcPanel" {
 		t.Fatalf("restartChannel = %q", got)

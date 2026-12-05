@@ -111,13 +111,13 @@ func EnvForContainer(in *Inputs, secrets map[string]string, facts *InfraFacts) m
 		"MCA_SERVER_PORT":             "9178",
 		"SDKHANDLER_PORT":             "2704",
 		"SDKHANDLER_MAINTENANCE_PORT": "2705",
-		"CUPBEARER_PORT":              "18080",
+		"CUPBEARER_PORT":              "2700",
 		"MAINTENANCEVIEW_PORT":        "2771",
 		"WEBUI_PORT":                  "8080",
 		"WEBUI_BIND":                  "0.0.0.0",
 
 		"SDKHANDLER_TEMPLATE_DIR":     "",
-		"SDKHANDLER_TEMPLATE_GIT_URL": "https://github.com/CoreMatch/HRPAuth-WebUI.git",
+		"SDKHANDLER_TEMPLATE_GIT_URL": "https://github.com/CoreMatch/Armorial-WebUI.git",
 
 		"SMTP_HOST":       in.SMTP.Host,
 		"SMTP_PORT":       strconv.Itoa(in.SMTP.Port),
@@ -144,7 +144,7 @@ func EnvForBaremetal(in *Inputs, secrets map[string]string, service, secretsDirA
 	}
 	internalCupbearer := in.InternalURLs.Cupbearer
 	if internalCupbearer == "" {
-		internalCupbearer = "http://127.0.0.1:18080"
+		internalCupbearer = "http://127.0.0.1:2700"
 	}
 
 	dbName := in.Database.Names.HRPAuth

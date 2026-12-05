@@ -142,7 +142,7 @@ func DefaultConfig() *Config {
 	return &Config{
 		Version: "1",
 		Server: ServerConfig{
-			Listen: ":18080",
+			Listen: ":2700",
 		},
 		Storage: StorageConfig{
 			ArtifactsRoot: "./data/artifacts",
