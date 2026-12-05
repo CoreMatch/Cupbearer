@@ -190,6 +190,8 @@ type PanelProject struct {
 	PidFile      string `json:"pid_file"`
 	Status       string `json:"status"`
 	PidFileState string `json:"pid_file_state"`
+	Code         string `json:"code"`
+	Message      string `json:"message"`
 }
 
 // Runner 抽象一次进程执行，供测试注入桩（不依赖真实面板 Python 环境）。
@@ -274,8 +276,11 @@ func (c *Client) call(ctx context.Context, sub string, args ...string) (*Envelop
 func (c *Client) Ping(ctx context.Context) (*Envelope, error) { return c.call(ctx, "ping") }
 
 // SelfTest 跑插件自检（配置、目录、/proc、面板项目读取、启动器）。
-func (c *Client) SelfTest(ctx context.Context) (*Envelope, error) {
-	return c.call(ctx, "self-test", "--start-mode", c.opt.StartMode)
+func (c *Client) SelfTest(ctx context.Context, startMode string) (*Envelope, error) {
+	if startMode == "" {
+		startMode = c.opt.StartMode
+	}
+	return c.call(ctx, "self-test", "--start-mode", startMode)
 }
 
 // ListProjects 列出面板 Go 项目及其进程状态（含 allowlist 归属）。

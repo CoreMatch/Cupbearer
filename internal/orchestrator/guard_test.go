@@ -326,12 +326,28 @@ func TestCheckPanelGuardUnavailable(t *testing.T) {
 		PluginDir: filepath.Join(dir, "missing-plugin"),
 	})
 	report := &PreflightReport{}
-	o.checkPanelGuard(context.Background(), report)
+	o.checkPanelGuard(context.Background(), report, "panel")
 	if len(report.Results) != 1 || report.Results[0].OK || report.Results[0].Level != LevelBlocker {
 		t.Fatalf("report = %+v", report.Results)
 	}
 	if !strings.Contains(report.Results[0].Detail, "missing-plugin") {
 		t.Fatalf("detail must name the plugin path: %q", report.Results[0].Detail)
+	}
+}
+
+func TestCheckPanelGuardBlocksIncompatibleLauncher(t *testing.T) {
+	o := &Orchestrator{}
+	var calls *[]string
+	o.guard, calls = newStubGuard(t, map[string]string{
+		"self-test": `{"status":false,"msg":"self-test failed","data":{"checks":[{"name":"panel_launcher","ok":false,"detail":"goModel unavailable"}]}}`,
+	})
+	report := &PreflightReport{}
+	o.checkPanelGuard(context.Background(), report, "panel")
+	if len(*calls) != 1 || (*calls)[0] != "self-test --start-mode panel" {
+		t.Fatalf("guard calls = %v", *calls)
+	}
+	if len(report.Blockers) != 1 || !strings.Contains(report.Blockers[0].Detail, "goModel unavailable") {
+		t.Fatalf("report = %+v", report.Results)
 	}
 }
 
@@ -341,8 +357,8 @@ func TestPanelExePathAndID(t *testing.T) {
 	if got := panelExePath(m, eff); got != filepath.Join(root, "current", "svc") {
 		t.Fatalf("panelExePath = %q", got)
 	}
-	if got := guardRequestID(strings.Repeat("r", 200), "svc"); len(got) != guardRequestIDMax {
-		t.Fatalf("request id length = %d, want %d", len(got), guardRequestIDMax)
+	if got := guardRequestID(strings.Repeat("r", 200), "svc"); len(got) > guardRequestIDMax || got == guardRequestID(strings.Repeat("r", 200), "other") {
+		t.Fatalf("request ID must remain bounded and distinct: %q", got)
 	}
 	if got := restartChannel(eff); got != "panel guard SvcPanel" {
 		t.Fatalf("restartChannel = %q", got)

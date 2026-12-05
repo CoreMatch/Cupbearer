@@ -1,5 +1,4 @@
 // 面板守卫通道：aaPanel 管理的裸金属项目经 ha_service_guard 插件重启。
-//
 // 边界与 tinyvisor 通道一致——编排器不自己拉进程，只驱动一个已有的进程
 // 管理器；差别在插件的强校验：重启前后都核对 exe 路径与产物 sha256，
 // 面板项目记录的 project_exe 必须与本次要激活的 <root>/current/<bin> 一致，
@@ -147,22 +146,35 @@ func dryRunScriptStep(eff effective, project string) string {
 	return "dry-run: upsert " + project
 }
 
-// checkPanelGuard 全局一次：插件是否装好、面板环境是否可读。
-// 只读调用（ping），失败按阻断项报——纳管项目的重启通道不存在。
-func (o *Orchestrator) checkPanelGuard(ctx context.Context, report *PreflightReport) {
+// checkPanelGuard 对每种实际使用的启动模式运行守卫自检。
+func (o *Orchestrator) checkPanelGuard(ctx context.Context, report *PreflightReport, startMode string) {
 	if err := o.guard.Available(); err != nil {
 		opt := o.guard.Opt()
 		report.add(CheckResult{Name: "panel-guard", Level: LevelBlocker,
 			Detail: fmt.Sprintf("guard plugin unreachable (%s / %s): %v", opt.PythonBin, opt.PluginDir, err)})
 		return
 	}
-	if _, err := o.guard.Ping(ctx); err != nil {
+	if env, err := o.guard.SelfTest(ctx, startMode); err != nil {
 		report.add(CheckResult{Name: "panel-guard", Level: LevelBlocker,
-			Detail: "guard plugin ping failed: " + guardFailureText(err)})
+			Detail: fmt.Sprintf("guard self-test (%s) failed: %s", startMode, guardSelfTestDetail(env, err))})
 		return
 	}
 	report.add(CheckResult{Name: "panel-guard", OK: true,
-		Detail: "guard plugin reachable: " + o.guard.Opt().PluginDir})
+		Detail: fmt.Sprintf("guard self-test (%s) passed: %s", startMode, o.guard.Opt().PluginDir)})
+}
+
+func guardSelfTestDetail(env *panelguard.Envelope, err error) string {
+	detail := guardFailureText(err)
+	if env != nil {
+		checks, _ := env.Data["checks"].([]interface{})
+		for _, item := range checks {
+			check, _ := item.(map[string]interface{})
+			if ok, valid := check["ok"].(bool); valid && !ok {
+				detail += fmt.Sprintf(", %v: %v", check["name"], check["detail"])
+			}
+		}
+	}
+	return detail
 }
 
 // checkPanelProject 逐项目核对面板侧接线：项目在位、已被守卫允许、
@@ -183,6 +195,11 @@ func (o *Orchestrator) checkPanelProject(ctx context.Context, m *manifest.Manife
 	if !p.Allowlisted {
 		report.add(CheckResult{Project: m.Project, Name: "panel-project", Level: LevelBlocker,
 			Detail: fmt.Sprintf("panel project %q is not allowlisted in the guard plugin config", eff.panelProject)})
+		return
+	}
+	if p.Status == "error" {
+		report.add(CheckResult{Project: m.Project, Name: "panel-project", Level: LevelBlocker,
+			Detail: fmt.Sprintf("guard cannot identify processes for panel project %q: %s (%s)", eff.panelProject, p.Message, p.Code)})
 		return
 	}
 	want := panelExePath(m, eff)

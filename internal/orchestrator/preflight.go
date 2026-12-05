@@ -136,7 +136,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 
 	resolved := make([]*manifest.Manifest, 0, len(scope))
 	needTinyvisor := false
-	needGuard := false
+	guardModes := map[string]bool{}
 	needDocker := false
 	for _, name := range scope {
 		m := o.resolveManifest(byProject[name])
@@ -148,7 +148,11 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		if eff.runtime == "container" {
 			needDocker = true
 		} else if eff.panelProject != "" {
-			needGuard = true
+			startMode := eff.panelStartMode
+			if startMode == "" {
+				startMode = o.guard.Opt().StartMode
+			}
+			guardModes[startMode] = true
 		} else if eff.manager == "tinyvisor" {
 			needTinyvisor = true
 		}
@@ -157,8 +161,13 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 	if needTinyvisor {
 		o.checkTinyvisor(ctx, report)
 	}
-	if needGuard {
-		o.checkPanelGuard(ctx, report)
+	modes := make([]string, 0, len(guardModes))
+	for startMode := range guardModes {
+		modes = append(modes, startMode)
+	}
+	sort.Strings(modes)
+	for _, startMode := range modes {
+		o.checkPanelGuard(ctx, report, startMode)
 	}
 	if needDocker {
 		o.checkDocker(ctx, report)
