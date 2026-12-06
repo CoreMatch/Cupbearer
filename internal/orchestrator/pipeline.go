@@ -23,6 +23,12 @@ import (
 func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest {
 	clone := *m
 	clone.Baremetal = m.Baremetal
+	// 全局发布通道覆盖：对走 Grail 取件的项目，在内存副本上统一覆盖渠道，
+	// 绝不回写任何项目的 deploy-manifest.yaml。空值（"default"）= 不覆盖，
+	// 各项目沿用自身清单声明的渠道。容器/非 grail 来源项目不经此路径。
+	if ch := o.releaseChannelSnapshot(); ch != "" && clone.Baremetal.Artifact.Source == "grail" {
+		clone.Baremetal.Artifact.Grail.Channel = ch
+	}
 	ov, ok := o.cfg.Orchestration.Overrides[m.Project]
 	if !ok {
 		return &clone

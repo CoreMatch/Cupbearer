@@ -304,6 +304,54 @@ func (h *Handler) PostDeployRun(c *gin.Context) {
 	})
 }
 
+// availableReleaseChannels 是发布通道可选值（default 表示不覆盖、沿用各项目清单声明）。
+var availableReleaseChannels = []string{"default", "release", "candidate", "ci"}
+
+func (h *Handler) getDeployReleaseChannel(c *gin.Context) {
+	if h.orch == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{
+			"success": false,
+			"message": "orchestration disabled (config: orchestration.enabled=false)",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data": gin.H{
+			"channel":   h.orch.ReleaseChannel(),
+			"available": availableReleaseChannels,
+		},
+	})
+}
+
+func (h *Handler) postDeployReleaseChannel(c *gin.Context) {
+	if h.orch == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{
+			"success": false,
+			"message": "orchestration disabled (config: orchestration.enabled=false)",
+		})
+		return
+	}
+	var body struct {
+		Channel string `json:"channel"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid release-channel payload"})
+		return
+	}
+	if err := h.orch.SetReleaseChannel(body.Channel); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data": gin.H{
+			"channel":   h.orch.ReleaseChannel(),
+			"available": availableReleaseChannels,
+		},
+	})
+}
+
 func (h *Handler) PostDeployRollback(c *gin.Context) {
 	var body struct {
 		Project string `json:"project"`

@@ -242,3 +242,43 @@ func atomicWrite(path string, data []byte) error {
 	}
 	return os.Rename(tmp, path)
 }
+
+// Settings 持久化 orchestrator 的运行期设置，与 state.json 分离，互不污染。
+// 当前仅含全局发布通道常驻值。Channel 取值：
+//   - "" / "default"：不覆盖，各裸金属项目沿用自身 deploy-manifest.yaml 声明的 Grail 渠道；
+//   - "release" / "candidate" / "ci"：部署时统一覆盖所有 grail 来源项目的渠道（不回写清单）。
+//
+// 这是整套部署的单一全局值，不能按项目分别钦点；改后下次部署生效，不触发自动重部。
+type Settings struct {
+	Channel string `json:"channel"`
+}
+
+func (s *Store) settingsPath() string { return filepath.Join(s.dir, "settings.json") }
+
+// LoadSettings 读取 settings.json；不存在返回零值（Channel=""，等价不覆盖），无错误。
+func (s *Store) LoadSettings() (Settings, error) {
+	var st Settings
+	data, err := os.ReadFile(s.settingsPath())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return st, nil
+		}
+		return st, err
+	}
+	if err := json.Unmarshal(data, &st); err != nil {
+		return st, fmt.Errorf("settings file corrupt: %w", err)
+	}
+	return st, nil
+}
+
+// SaveSettings 原子写入 settings.json。
+func (s *Store) SaveSettings(st Settings) error {
+	if err := os.MkdirAll(s.dir, 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return err
+	}
+	return atomicWrite(s.settingsPath(), data)
+}
