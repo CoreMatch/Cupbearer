@@ -371,3 +371,101 @@ func TestPostDeployRunPreflightBlocked(t *testing.T) {
 		t.Errorf("report must contain the port blocker with its number: %+v", out.Data.Preflight.Blockers)
 	}
 }
+
+// TestDeployReleaseChannelEndpoints：全局发布通道 GET/POST 的接线——
+// 词表回显、鉴权 fail-closed、非法值 400、编排关闭 503。
+func TestDeployReleaseChannelEndpoints(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	router := newDeployTestEnv(t, orch, cfg)
+
+	decode := func(body []byte) (string, []string) {
+		var out struct {
+			Success bool `json:"success"`
+			Data    struct {
+				Channel   string   `json:"channel"`
+				Available []string `json:"available"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(body, &out); err != nil {
+			t.Fatalf("decode: %v body=%s", err, body)
+		}
+		return out.Data.Channel, out.Data.Available
+	}
+	post := func(channel, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/deploy/release-channel",
+			bytes.NewReader([]byte(`{"channel":"`+channel+`"}`)))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("X-Deploy-Token", token)
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+
+	// GET 初始态：default + 完整词表。
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET status = %d, body=%s", w.Code, w.Body.String())
+	}
+	ch, avail := decode(w.Body.Bytes())
+	if ch != "default" {
+		t.Errorf("initial channel = %q, want default", ch)
+	}
+	want := map[string]bool{"default": true, "release": true, "candidate": true, "ci": true}
+	if len(avail) != len(want) {
+		t.Errorf("available = %v, want %v", avail, want)
+	}
+	for _, a := range avail {
+		if !want[a] {
+			t.Errorf("unexpected channel in available: %q", a)
+		}
+	}
+
+	// POST 无 token → 401（fail-closed），值不变。
+	if w = post("release", ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("no-token POST status = %d, want 401", w.Code)
+	}
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
+	if ch, _ = decode(w.Body.Bytes()); ch != "default" {
+		t.Errorf("channel = %q after unauthorized POST, want default", ch)
+	}
+
+	// 合法值：200 回显并生效。
+	if w = post("candidate", "test-deploy-token"); w.Code != http.StatusOK {
+		t.Fatalf("POST candidate status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if ch, _ = decode(w.Body.Bytes()); ch != "candidate" {
+		t.Errorf("echo channel = %q, want candidate", ch)
+	}
+
+	// 非法值：400 且原值保持。
+	if w = post("beta", "test-deploy-token"); w.Code != http.StatusBadRequest {
+		t.Fatalf("POST beta status = %d, want 400", w.Code)
+	}
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
+	if ch, _ = decode(w.Body.Bytes()); ch != "candidate" {
+		t.Errorf("channel = %q after rejected POST, want candidate", ch)
+	}
+
+	// 编排关闭：GET/POST 均 503，不 panic。
+	gin.SetMode(gin.TestMode)
+	offRouter := NewRouter(cfg, nil, "test-deploy-token", nil, nil)
+	w = httptest.NewRecorder()
+	offRouter.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("disabled GET status = %d, want 503", w.Code)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/deploy/release-channel",
+		bytes.NewReader([]byte(`{"channel":"release"}`)))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Deploy-Token", "test-deploy-token")
+	w = httptest.NewRecorder()
+	offRouter.ServeHTTP(w, req)
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("disabled POST status = %d, want 503", w.Code)
+	}
+}

@@ -51,6 +51,8 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			deploy.GET("/runs", handler.GetDeployRuns)
 			deploy.GET("/runs/:id", handler.GetDeployRun)
 			deploy.GET("/discovery", handler.GetDeployDiscovery)
+			deploy.GET("/release-channel", handler.getDeployReleaseChannel)
+			deploy.POST("/release-channel", handler.deployAuth, handler.postDeployReleaseChannel)
 			deploy.POST("/discovery/import", handler.deployAuth, handler.PostDeployDiscoveryImport)
 			deploy.POST("/run", handler.deployAuth, handler.PostDeployRun)
 			deploy.POST("/rollback", handler.deployAuth, handler.PostDeployRollback)

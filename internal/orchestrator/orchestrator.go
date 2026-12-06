@@ -124,6 +124,12 @@ type Orchestrator struct {
 	mu       sync.Mutex
 	current  *Run
 	importMu sync.Mutex
+
+	// releaseMu 守护 releaseChannel：全局发布通道常驻值（运行期可改、落盘 settings.json）。
+	// 空串或 "default" 表示不覆盖（各裸金属项目沿用清单声明的 Grail 渠道）；
+	// release/candidate/ci 表示部署时统一覆盖所有 grail 来源项目的渠道（仅内存，不回写清单）。
+	releaseMu      sync.RWMutex
+	releaseChannel string
 }
 
 func New(cfg *models.Config, creds *config.Credentials) *Orchestrator {
@@ -142,6 +148,12 @@ func New(cfg *models.Config, creds *config.Credentials) *Orchestrator {
 		docker: docker.NewCLI(dockerHost),
 		store:  NewStore(stateDir),
 	}
+	// 载入全局发布通道常驻值；读失败不致命（退化为不覆盖，保持原有行为）。
+	if st, err := o.store.LoadSettings(); err != nil {
+		log.Printf("orchestrator: 读取 settings 失败，发布通道按不覆盖处理: %v", err)
+	} else {
+		o.releaseChannel = normalizeReleaseChannel(st.Channel)
+	}
 	if cfg.Orchestration.PanelGuard.Enabled {
 		pg := cfg.Orchestration.PanelGuard
 		o.guard = panelguard.New(panelguard.Options{
@@ -153,6 +165,57 @@ func New(cfg *models.Config, creds *config.Credentials) *Orchestrator {
 		})
 	}
 	return o
+}
+
+// ReleaseChannel 返回当前全局发布通道常驻值（"default" 表示不覆盖）。
+func (o *Orchestrator) ReleaseChannel() string {
+	o.releaseMu.RLock()
+	defer o.releaseMu.RUnlock()
+	if o.releaseChannel == "" {
+		return "default"
+	}
+	return o.releaseChannel
+}
+
+// releaseChannelSnapshot 返回内部归一值："" = 不覆盖，否则为显式渠道。
+func (o *Orchestrator) releaseChannelSnapshot() string {
+	o.releaseMu.RLock()
+	defer o.releaseMu.RUnlock()
+	return o.releaseChannel
+}
+
+// SetReleaseChannel 校验并写入唯一的全局发布通道（一次改全部，落盘 + 更新内存缓存）。
+// 接受 default / release / candidate / ci；非法值返回错误。落盘失败返回错误。
+func (o *Orchestrator) SetReleaseChannel(ch string) error {
+	ch = strings.TrimSpace(ch)
+	if !validReleaseChannel(ch) {
+		return fmt.Errorf("非法发布通道: %q（应为 default/release/candidate/ci）", ch)
+	}
+	normalized := normalizeReleaseChannel(ch)
+	if err := o.store.SaveSettings(Settings{Channel: normalized}); err != nil {
+		return err
+	}
+	o.releaseMu.Lock()
+	o.releaseChannel = normalized
+	o.releaseMu.Unlock()
+	return nil
+}
+
+// validReleaseChannel 判定通道值是否为允许词表。
+func validReleaseChannel(ch string) bool {
+	switch ch {
+	case "default", "", "release", "candidate", "ci":
+		return true
+	}
+	return false
+}
+
+// normalizeReleaseChannel 把 "default"/"" 归一为 ""（不覆盖），其余原样返回。
+func normalizeReleaseChannel(ch string) string {
+	if ch == "default" || ch == "" {
+		return ""
+	}
+	return ch
 }
 
 func (o *Orchestrator) importedManifestsDir() string {
