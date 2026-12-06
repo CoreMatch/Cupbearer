@@ -58,6 +58,16 @@ type StageResult struct {
 // 幂等：目标已存在且 sha256 与期望一致时直接跳过。
 // 落盘前做磁盘空间预检；产物经临时文件 + sha256 校验后原子改名。
 func Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (StageResult, error) {
+	return stage(ctx, m, destDir, creds, false)
+}
+
+// StageImmutable stages an explicitly selected version without replacing an
+// installed binary. A retry with the same content is a no-op.
+func StageImmutable(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (StageResult, error) {
+	return stage(ctx, m, destDir, creds, true)
+}
+
+func stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials, immutable bool) (StageResult, error) {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return StageResult{}, err
 	}
@@ -68,7 +78,12 @@ func Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *con
 		return StageResult{}, err
 	}
 
-	if existing, err := fileSHA256(dest); err == nil && existing == expectSHA {
+	if immutable {
+		installed, err := immutableVersionInstalled(dest, expectSHA)
+		if err != nil || installed {
+			return StageResult{SHA256: expectSHA}, err
+		}
+	} else if existing, err := fileSHA256(dest); err == nil && existing == expectSHA {
 		return StageResult{SHA256: expectSHA, Changed: false}, nil // 幂等跳过
 	}
 
@@ -127,10 +142,42 @@ func Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *con
 	if err := os.Chmod(tmpName, 0o755); err != nil {
 		return StageResult{}, err
 	}
-	if err := os.Rename(tmpName, dest); err != nil {
+	if immutable {
+		// Link publishes the verified file atomically and refuses an existing target.
+		err = os.Link(tmpName, dest)
+	} else {
+		err = os.Rename(tmpName, dest)
+	}
+	if err != nil {
 		return StageResult{}, err
 	}
 	return StageResult{SHA256: expectSHA, Changed: true}, nil
+}
+
+func immutableVersionInstalled(path, sha string) (bool, error) {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if info.Mode().IsRegular() {
+		if existing, err := fileSHA256(path); err == nil && existing == sha {
+			return true, nil
+		}
+	}
+	return false, fmt.Errorf("version already has a different or unreadable binary at %s", path)
+}
+
+// VerifyLocalVersion also checks for a conflicting installed binary.
+func VerifyLocalVersion(m *manifest.Manifest, destDir string) error {
+	sha, err := verifyLocalArtifact(m)
+	if err != nil {
+		return err
+	}
+	_, err = immutableVersionInstalled(filepath.Join(destDir, m.Baremetal.Install.BinaryName), sha)
+	return err
 }
 
 // VerifyLocalArtifact 校验 local_path 来源的产物与其校验和旁路：
@@ -139,36 +186,41 @@ func Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *con
 // 部署流水线（Stage）对这三者都是硬要求——在前置检查阶段查出来，
 // 而不是等流水线执行到 artifact 步才失败。
 func VerifyLocalArtifact(m *manifest.Manifest) error {
+	_, err := verifyLocalArtifact(m)
+	return err
+}
+
+func verifyLocalArtifact(m *manifest.Manifest) (string, error) {
 	p := m.ResolveLocalPath()
 	if strings.TrimSpace(p) == "" {
-		return fmt.Errorf("local_path artifact path is empty")
+		return "", fmt.Errorf("local_path artifact path is empty")
 	}
 	info, err := os.Stat(p)
 	if err != nil {
-		return fmt.Errorf("local_path artifact missing: %s: %w", p, err)
+		return "", fmt.Errorf("local_path artifact missing: %s: %w", p, err)
 	}
-	if info.IsDir() {
-		return fmt.Errorf("local_path artifact %s is a directory, not a file", p)
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("local_path artifact %s is not a regular file", p)
 	}
 	sumPath := p + ".sha256"
 	data, err := os.ReadFile(sumPath)
 	if err != nil {
-		return fmt.Errorf("checksum sidecar missing: %s (local_path 部署硬要求同名 .sha256 旁路；产物 %s 在位但旁路缺失): %w",
+		return "", fmt.Errorf("checksum sidecar missing: %s (local_path 部署硬要求同名 .sha256 旁路；产物 %s 在位但旁路缺失): %w",
 			sumPath, p, err)
 	}
 	expect := parseChecksum(string(data))
 	if expect == "" {
-		return fmt.Errorf("checksum sidecar %s is empty or unparseable", sumPath)
+		return "", fmt.Errorf("checksum sidecar %s is empty or unparseable", sumPath)
 	}
 	got, err := fileSHA256(p)
 	if err != nil {
-		return fmt.Errorf("hash local artifact %s: %w", p, err)
+		return "", fmt.Errorf("hash local artifact %s: %w", p, err)
 	}
 	if got != expect {
-		return fmt.Errorf("checksum sidecar %s mismatch: sidecar declares %s, artifact actually hashes to %s (stale sidecar or modified artifact)",
+		return "", fmt.Errorf("checksum sidecar %s mismatch: sidecar declares %s, artifact actually hashes to %s (stale sidecar or modified artifact)",
 			sumPath, expect, got)
 	}
-	return nil
+	return got, nil
 }
 
 // EnsureDiskSpaceFor 是部署前置检查（preflight）复用的磁盘空间预检：

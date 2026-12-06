@@ -115,6 +115,13 @@ func validateSingle(rep *Report, m *Manifest) {
 	if m.Discovery.Depth < 0 || m.Discovery.Depth > 8 {
 		rep.addf("%s: discovery.depth 必须在 0-8 之间（当前 %d）", ctx, m.Discovery.Depth)
 	}
+	art := m.Baremetal.Artifact
+	for version, path := range art.LocalVersions {
+		if m.Kind != "service" || art.Source != "local_path" ||
+			!localVersionRe.MatchString(version) || version == m.ServiceVersion || strings.TrimSpace(path) == "" {
+			rep.addf("%s: baremetal.artifact.local_versions[%q] requires a service with source=local_path, a distinct version, and a path", ctx, version)
+		}
+	}
 	validateFileUpdateHooks(rep, m)
 	// digest 是生效引用（不是信息性声明）：无论 runtime 选择哪一段，
 	// 声明了就必须形态合法，否则宁可拒绝装载。
@@ -507,6 +514,8 @@ func validatePlugin(rep *Report, m *Manifest) {
 		validateGrailSpec(rep, ctx, "plugin.artifact.grail", art.Grail)
 	}
 }
+
+var localVersionRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$`)
 
 func validateBaremetal(rep *Report, m *Manifest) {
 	ctx := m.Project

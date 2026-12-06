@@ -104,6 +104,14 @@ var diskSpaceCheck = artifact.EnsureDiskSpaceFor
 // Preflight 对指定范围（项目列表或分组，空=全部）做一次前置检查。
 // 只读：不改任何状态，也不受单飞限制（运行进行中也可查）。
 func (o *Orchestrator) Preflight(ctx context.Context, projects []string, group, mode string) (*PreflightReport, error) {
+	return o.preflight(ctx, projects, group, mode, nil)
+}
+
+func (o *Orchestrator) PreflightDeploy(ctx context.Context, projects []string, group string, targets map[string]string) (*PreflightReport, error) {
+	return o.preflight(ctx, projects, group, "deploy", targets)
+}
+
+func (o *Orchestrator) preflight(ctx context.Context, projects []string, group, mode string, targets map[string]string) (*PreflightReport, error) {
 	ms, rep := o.Load()
 	if !rep.OK() {
 		return nil, &ErrValidation{Errors: rep.Errors}
@@ -115,11 +123,14 @@ func (o *Orchestrator) Preflight(ctx context.Context, projects []string, group, 
 	if mode == "" {
 		mode = "deploy"
 	}
-	return o.preflightScope(ctx, ms, order, mode), nil
+	if err := o.validateTargets(ms, order, targets); err != nil {
+		return nil, err
+	}
+	return o.preflightScope(ctx, ms, order, mode, targets), nil
 }
 
 // preflightScope 对给定执行序做一次查全：全局检查在前，随后逐项目。
-func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manifest, scope []string, mode string) *PreflightReport {
+func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manifest, scope []string, mode string, targets map[string]string) *PreflightReport {
 	report := &PreflightReport{
 		CheckedAt: time.Now(),
 		Mode:      mode,
@@ -140,6 +151,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 	needDocker := false
 	for _, name := range scope {
 		m := o.resolveManifest(byProject[name])
+		applyTarget(m, targets[name])
 		resolved = append(resolved, m)
 		eff := o.effective(m)
 		if m.IsExternal() {
@@ -195,7 +207,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 			o.checkDependencies(ctx, m, byProject, scopeSet, report)
 			continue
 		}
-		if eff.manager != "tinyvisor" && eff.panelProject == "" {
+		if !eff.managed() {
 			// foreign：编排器只读，没有写入动作可检查。
 			report.add(CheckResult{Project: m.Project, Name: "foreign", OK: true,
 				Detail: fmt.Sprintf("manager=%s: read-only, write-side checks skipped", eff.manager)})
@@ -210,7 +222,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		o.checkPorts(ctx, m, eff, report)
 		if mode == "deploy" {
 			o.checkDiskSpace(ctx, m, eff, report)
-			o.checkArtifact(ctx, m, report)
+			o.checkArtifact(ctx, m, eff, targets[m.Project] != "", report)
 			o.checkFileUpdateHooks(m, report)
 		}
 		o.checkDependencies(ctx, m, byProject, scopeSet, report)
@@ -583,10 +595,16 @@ func (o *Orchestrator) checkDiskSpace(ctx context.Context, m *manifest.Manifest,
 //   - grail：解析 + 端到端验签（信任锚 → 密钥环 → 项目密钥 → 清单），
 //     失败即阻断；yank 的版本直接拒绝，宽限期版本允许钉住部署并给警告；
 //   - ci_release：网络来源，可达性由磁盘预检的 HEAD 与流水线自身覆盖。
-func (o *Orchestrator) checkArtifact(ctx context.Context, m *manifest.Manifest, report *PreflightReport) {
+func (o *Orchestrator) checkArtifact(ctx context.Context, m *manifest.Manifest, eff effective, immutable bool, report *PreflightReport) {
 	switch m.Baremetal.Artifact.Source {
 	case "local_path":
-		if err := artifact.VerifyLocalArtifact(m); err != nil {
+		var err error
+		if immutable {
+			err = artifact.VerifyLocalVersion(m, releaseDir(eff.root, m.ServiceVersion))
+		} else {
+			err = artifact.VerifyLocalArtifact(m)
+		}
+		if err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "artifact", Level: LevelBlocker, Detail: err.Error()})
 			return
 		}

@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -85,9 +86,10 @@ type ProjectResult struct {
 }
 
 type RunOptions struct {
-	Projects []string `json:"projects,omitempty"`
-	Group    string   `json:"group,omitempty"`
-	DryRun   bool     `json:"dry_run,omitempty"`
+	Projects       []string          `json:"projects,omitempty"`
+	TargetVersions map[string]string `json:"target_versions,omitempty"`
+	Group          string            `json:"group,omitempty"`
+	DryRun         bool              `json:"dry_run,omitempty"`
 	// AutoRollbackOnFail 默认 true：健康判定失败时自动切回上一版本并重启。
 	AutoRollbackOnFail *bool `json:"auto_rollback_on_fail,omitempty"`
 }
@@ -244,16 +246,20 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		return nil, err
 	}
 
+	opts.TargetVersions = maps.Clone(opts.TargetVersions)
+	if err := o.validateTargets(ms, order, opts.TargetVersions); err != nil {
+		return nil, err
+	}
+
 	// 前置检查门：能查的一次查全，发现阻断项直接拒绝（dry_run 同样拒绝）。
 	ctx, cancel := context.WithTimeout(context.Background(), preflightTimeout)
-	report := o.preflightScope(ctx, ms, order, "deploy")
+	report := o.preflightScope(ctx, ms, order, "deploy", opts.TargetVersions)
 	cancel()
 	if report.HasBlockers() {
 		return nil, &ErrPreflightBlocked{Report: report}
 	}
 
 	run := &Run{
-		ID:        o.newRunID(""),
 		Type:      "deploy",
 		State:     "running",
 		Options:   opts,
@@ -264,6 +270,11 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 	}
 
 	o.mu.Lock()
+	if o.current != nil && o.current.State == "running" {
+		o.mu.Unlock()
+		return nil, ErrRunInProgress
+	}
+	run.ID = o.newRunID("")
 	o.current = run
 	o.mu.Unlock()
 	_ = o.store.SaveRun(run)
@@ -294,7 +305,7 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	}
 	m := o.resolveManifest(rawM)
 	eff := o.effective(m)
-	if eff.runtime != "container" && eff.manager != "tinyvisor" && eff.panelProject == "" {
+	if !eff.managed() {
 		return nil, fmt.Errorf("project %q manager is %q (foreign): rollback refused", project, eff.manager)
 	}
 
@@ -367,7 +378,7 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 
 	// 前置检查门（rollback 模式：不查产物/磁盘，其余相同）。
 	ctx, cancel := context.WithTimeout(context.Background(), preflightTimeout)
-	report := o.preflightScope(ctx, ms, order, "rollback")
+	report := o.preflightScope(ctx, ms, order, "rollback", nil)
 	cancel()
 	if report.HasBlockers() {
 		return nil, &ErrPreflightBlocked{Report: report}
@@ -492,6 +503,7 @@ func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest) {
 // executeProject 执行单项目流水线（含失败隔离与 foreign 只读语义）。
 func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manifest.Manifest, byProject map[string]*manifest.Manifest) *ProjectResult {
 	m := o.resolveManifest(raw)
+	applyTarget(m, run.Options.TargetVersions[m.Project])
 	res := &ProjectResult{
 		Project:         m.Project,
 		Outcome:         OutcomePending,
@@ -567,7 +579,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 		return res
 	}
 
-	if eff.manager != "tinyvisor" && eff.panelProject == "" {
+	if !eff.managed() {
 		// foreign：只读不碰。仅附一次被动探测用于状态可见性。
 		res.Outcome = OutcomeForeign
 		if err := o.probeOnce(ctx, m, eff.healthPort); err != nil {
@@ -614,7 +626,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 	return res
 }
 
-// deployManaged 是 tinyvisor 管理项目的完整流水线：
+// deployManaged 是受管裸金属项目的完整流水线：
 // 拉产物 → 校验 → 落版本目录 → 切软链 → 登记脚本 → 重启 → 健康判定（→ 自动回滚）。
 func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult) {
 	addStep := func(name string, err error, detail string) bool {
@@ -642,7 +654,11 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 
 	// 1. 产物：下载/复制 + sha256 校验 + 幂等落版本目录。
 	relDir := releaseDir(eff.root, deployVersion)
-	staged, err := artifact.Stage(ctx, m, relDir, o.creds)
+	stage := artifact.Stage
+	if run.Options.TargetVersions[m.Project] != "" {
+		stage = artifact.StageImmutable
+	}
+	staged, err := stage(ctx, m, relDir, o.creds)
 	if !addStep("artifact", err, fmt.Sprintf("stage %s (sha256 %s, changed=%v)", m.Baremetal.Artifact.Source, shortSHA(staged.SHA256), staged.Changed)) {
 		res.Outcome = OutcomeFailed
 		res.Detail = "artifact stage failed"
@@ -888,7 +904,7 @@ func (o *Orchestrator) restartDependent(ctx context.Context, rawDep *manifest.Ma
 	m := o.resolveManifest(rawDep)
 	res := &ProjectResult{Project: m.Project, DeclaredVersion: m.ServiceVersion, StartedAt: time.Now()}
 	eff := o.effective(m)
-	if eff.manager != "tinyvisor" && eff.panelProject == "" {
+	if !eff.managed() {
 		res.Outcome = OutcomeForeign
 		res.Detail = fmt.Sprintf("manager=%s (read-only): not restarted", eff.manager)
 		res.FinishedAt = time.Now()
@@ -998,16 +1014,22 @@ type ProjectStatusView struct {
 	Detail         string `json:"detail,omitempty"`
 }
 
-type StatusReport struct {
-	GeneratedAt        time.Time           `json:"generated_at"`
-	TinyvisorReachable bool                `json:"tinyvisor_reachable"`
-	Projects           []ProjectStatusView `json:"projects"`
+type ProcessManagerStatus struct {
+	Manager   string `json:"manager"`
+	Reachable bool   `json:"reachable"`
 }
 
-// Status 汇总声明 + 实时状态（Tinyvisor 存活 + 被动健康探测），只读。
+type StatusReport struct {
+	GeneratedAt        time.Time              `json:"generated_at"`
+	TinyvisorReachable bool                   `json:"tinyvisor_reachable"`
+	ProcessManagers    []ProcessManagerStatus `json:"process_managers"`
+	Projects           []ProjectStatusView    `json:"projects"`
+}
+
+// Status 汇总项目声明、守护进程可达性和被动健康探测。
 func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 	ms, rep := o.Load()
-	report := &StatusReport{GeneratedAt: time.Now()}
+	report := &StatusReport{GeneratedAt: time.Now(), ProcessManagers: []ProcessManagerStatus{}}
 	if !rep.OK() {
 		for _, e := range rep.Errors {
 			report.Projects = append(report.Projects, ProjectStatusView{Detail: "validation: " + e})
@@ -1027,6 +1049,7 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		}
 	}
 
+	usesTinyvisor, usesPanelGuard := false, false
 	sort.Slice(ms, func(i, j int) bool { return ms[i].Project < ms[j].Project })
 	for _, raw := range ms {
 		m := o.resolveManifest(raw)
@@ -1066,10 +1089,14 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		} else {
 			view.Manager = eff.manager
 			view.ActiveVersion = readActiveVersion(eff.root)
-			if eff.manager != "tinyvisor" && eff.panelProject == "" {
-				view.Foreign = true
-			} else if tvScripts != nil {
+			switch {
+			case eff.panelProject != "":
+				usesPanelGuard = true
+			case eff.manager == "tinyvisor":
+				usesTinyvisor = true
 				view.TinyvisorState = tvScripts[m.Project]
+			default:
+				view.Foreign = true
 			}
 		}
 
@@ -1082,6 +1109,15 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 			view.Healthy = &healthy
 		}
 		report.Projects = append(report.Projects, view)
+	}
+	if usesTinyvisor {
+		report.ProcessManagers = append(report.ProcessManagers, ProcessManagerStatus{Manager: "tinyvisor", Reachable: tvReachable})
+	}
+	if usesPanelGuard {
+		probeCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		_, err := o.guard.Ping(probeCtx)
+		cancel()
+		report.ProcessManagers = append(report.ProcessManagers, ProcessManagerStatus{Manager: "aapanel", Reachable: err == nil})
 	}
 	return report, nil
 }
@@ -1116,6 +1152,7 @@ func snapshotRun(run *Run) *Run {
 		clone.Results[k] = &vv
 	}
 	clone.Order = append([]string(nil), run.Order...)
+	clone.Options.TargetVersions = maps.Clone(run.Options.TargetVersions)
 	return &clone
 }
 

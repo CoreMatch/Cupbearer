@@ -2,8 +2,10 @@ package server
 
 import (
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -65,13 +67,15 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 	manifests, rep := h.orch.Load()
 
 	type view struct {
-		Project        string `json:"project"`
-		Kind           string `json:"kind"`
-		DisplayName    string `json:"display_name"`
-		Group          string `json:"group"`
-		ServiceVersion string `json:"service_version"`
-		Manager        string `json:"manager"`
-		SourcePath     string `json:"source_path"`
+		orchestrator.ActionCapabilities
+		AvailableVersions []string `json:"available_versions,omitempty"`
+		Project           string   `json:"project"`
+		Kind              string   `json:"kind"`
+		DisplayName       string   `json:"display_name"`
+		Group             string   `json:"group"`
+		ServiceVersion    string   `json:"service_version"`
+		Manager           string   `json:"manager"`
+		SourcePath        string   `json:"source_path"`
 		// ArtifactSource 是清单声明的裸金属产物来源
 		//（local_path | ci_release | grail；external/plugin 类与未声明为
 		// 空串）。契约 ha-cupbearer.yaml v1.5.0：供运维向导展示与核对
@@ -92,7 +96,10 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			manager = "plugin"
 			artifactSource = ""
 		}
+		capabilities, versions := h.orch.DeploymentOptions(m)
 		views = append(views, view{
+			ActionCapabilities:  capabilities,
+			AvailableVersions:   versions,
 			Project:             m.Project,
 			Kind:                m.Kind,
 			DisplayName:         m.DisplayName,
@@ -191,7 +198,14 @@ func (h *Handler) GetDeployPreflight(c *gin.Context) {
 		}
 	}
 
-	report, err := h.orch.Preflight(c.Request.Context(), projects, c.Query("group"), "deploy")
+	var targets map[string]string
+	if raw := c.Query("target_versions"); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &targets); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid target_versions"})
+			return
+		}
+	}
+	report, err := h.orch.PreflightDeploy(c.Request.Context(), projects, c.Query("group"), targets)
 	if err != nil {
 		var verr *orchestrator.ErrValidation
 		if errors.As(err, &verr) {
@@ -244,9 +258,9 @@ func (h *Handler) GetDeployRun(c *gin.Context) {
 
 func (h *Handler) PostDeployRun(c *gin.Context) {
 	var opts orchestrator.RunOptions
-	if err := c.ShouldBindJSON(&opts); err != nil {
-		// 允许空 body（= 全量部署）。
-		opts = orchestrator.RunOptions{}
+	if err := c.ShouldBindJSON(&opts); err != nil && !errors.Is(err, io.EOF) {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid deploy payload"})
+		return
 	}
 
 	run, err := h.orch.StartRun(opts)
