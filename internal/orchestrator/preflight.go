@@ -216,6 +216,14 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		if eff.panelProject != "" {
 			o.checkPanelProject(ctx, m, eff, report)
 		}
+		if o.isSelfProject(m, eff) {
+			// 自更新提醒（不是阻断）：这次重启会带走编排器自己，运行记录
+			// 就地收尾，健康/冒烟不在旧进程里做；建议单独部署本项目。
+			report.add(CheckResult{Project: m.Project, Name: "self-update", Level: LevelWarning,
+				Detail: "deploying this project restarts the orchestrator itself: the run closes in place at " +
+					"the restart step (no health/smoke from the old process); deploy it alone and re-run " +
+					"any pending projects afterwards"})
+		}
 		o.checkInstallPaths(ctx, m, eff, mode, report)
 		o.checkEnvFile(m, report)
 		o.checkSmokeSecrets(m, report)

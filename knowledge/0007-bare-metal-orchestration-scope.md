@@ -225,6 +225,17 @@ assets must follow the hard naming convention
   `panel-guard` preflight check; nothing degrades silently.
 - Health probing is the orchestrator's job (Manifest-driven HTTP probes);
   Tinyvisor remains a generic liveness/restart supervisor.
+- Self-update (ha-cupbearer itself): after bootstrap, `hasd self-host` hands
+  Cupbearer's own process over to Tinyvisor (one-time, idempotent script
+  registration with auto_start/restart_policy — see
+  `internal/orchestrator/selfhost.go`). From then on Cupbearer is deployed by
+  the same baremetal pipeline as any other project. Because the old process
+  lives inside the restarted service, the run record closes in place at
+  "restart issued" (`OutcomeRestarting`, `internal/orchestrator/self.go`): no
+  health/smoke from the dying process, no post-restart continuation state, no
+  automatic rollback — the previous artifact stays under `releases/` and
+  rollback is a manual symlink switch (or the rollback run, which closes the
+  same way). Failures stay explicitly visible.
 - The aggregate must validate before any run; a single invalid manifest
   blocks runs (fail early, never partially).
 
@@ -240,6 +251,10 @@ assets must follow the hard naming convention
 - `internal/orchestrator/pipeline.go::switchSymlink` — symlink/script/probe mechanics.
 - `internal/orchestrator/guard.go::restartBaremetal` — channel selection,
   guard request composition, panel preflight checks.
+- `internal/orchestrator/self.go::isSelfProject/finishSelfRestart` and
+  `internal/orchestrator/selfhost.go::SelfHandoff` — self-update detection,
+  in-place run closure at restart, and the one-time bootstrap handoff
+  (`hasd self-host`).
 - `internal/panelguard/client.go` — plugin CLI contract (envelope, failure codes,
   injectable runner; unit-tested with a stub exec).
 - The `ha_service_guard` plugin on the panel host (`/www/server/panel/plugin/…`)

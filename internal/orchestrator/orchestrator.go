@@ -63,6 +63,9 @@ const (
 	OutcomeForeign    ProjectOutcome = "foreign"
 	OutcomePlugin     ProjectOutcome = "plugin" // 插件型产物：只登记，不部署
 	OutcomeDryRun     ProjectOutcome = "dry-run"
+	// OutcomeRestarting 是自更新就地收尾的终态：重启已发出、记录已落盘，
+	// 新版本实例的健康由重启后的状态页与 Tinyvisor 实况说话（旧进程里验不了）。
+	OutcomeRestarting ProjectOutcome = "restarting"
 )
 
 type StepRecord struct {
@@ -788,6 +791,12 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	}
 
 	// 5. 重启（软链变化/脚本漂移/不健康都必须重启——只搬文件不算部署）。
+	// 自更新走就地收尾：本进程就在被重启的服务里，健康/冒烟无法在旧进程
+	// 内完成——先落盘"已发出重启"，再经 Tinyvisor 重启，进程随重启结束。
+	if o.isSelfProject(m, eff) {
+		o.finishSelfRestart(ctx, run, m, eff, res, "", staged.SHA256)
+		return
+	}
 	if detail, rerr := o.restartBaremetal(ctx, run.ID, m, eff, staged.SHA256); !addStep("restart", rerr, detail) {
 		res.Outcome = OutcomeFailed
 		res.Detail = "restart failed"
@@ -901,6 +910,14 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 		return
 	}
 	res.Steps = append(res.Steps, StepRecord{Name: "symlink", OK: true, Detail: fmt.Sprintf("current: %s -> %s", orNone(activeBefore), target)})
+
+	// 自更新回滚同样就地收尾：软链已切到回滚目标，发出重启后进程随
+	// 重启结束，不在旧进程里做健康/冒烟判定。
+	if o.isSelfProject(m, eff) {
+		res.ActiveVersion = target
+		o.finishSelfRestart(ctx, run, m, eff, res, target, "")
+		return
+	}
 
 	detail, err := o.restartBaremetal(ctx, run.ID, m, eff, "")
 	if err != nil {

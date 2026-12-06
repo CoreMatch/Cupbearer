@@ -141,9 +141,13 @@ func TestOwnManifestShape(t *testing.T) {
 	if m.Project != "ha-cupbearer" {
 		t.Fatalf("project = %q", m.Project)
 	}
-	// 本服务有意不被守卫纳管：编排器从不重启自己。
+	// 本服务有意不被面板守卫纳管：自更新走 Tinyvisor 通道
+	// （开荒交接后进程归守护，见 deploy-manifest.yaml 与 internal/orchestrator/self.go）。
 	if m.PanelManaged() {
 		t.Fatal("ha-cupbearer declared baremetal.process.panel")
+	}
+	if m.Baremetal.Process.Manager != "tinyvisor" {
+		t.Fatalf("manager = %q, want tinyvisor (self-host channel)", m.Baremetal.Process.Manager)
 	}
 	if rep := ValidateAggregate([]*Manifest{m}, nil); !rep.OK() {
 		t.Fatalf("own manifest invalid: %v (warnings: %v)", rep.Errors, rep.Warnings)
