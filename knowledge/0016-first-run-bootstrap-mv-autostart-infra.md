@@ -141,20 +141,20 @@ instead of an empty box: managed-but-unreadable vs external-instance.
 operator-provided input for `policy: reuse`); the hints are additive
 read-only fields with a `source` enum.
 
-### MaintenanceView autostart (`internal/mvmanager/`)
+### Cupbearer WebUI autostart (`internal/webuimanager/`)
 
-The Cupbearer supervises exactly one MV instance so operators never deploy it
-separately: a healthy MV at the configured address is reused (never a second
-copy); otherwise the binary is located (config path or candidates next to the
-Cupbearer binary), its config is generated (listen address, cupbearer URL,
-deploy token held server-side, `loopback_session: true`) and it runs as a
+The Cupbearer supervises exactly one WebUI instance so operators never deploy
+it separately: a healthy WebUI at the configured address is reused (never a
+second copy); otherwise the binary is located (config path or candidates next
+to the Cupbearer binary), its config is generated (listen address, cupbearer
+URL, deploy token held server-side, `loopback_session: true`) and it runs as a
 managed child (bounded restarts, graceful stop with the Cupbearer, log at
-`<work_dir>/mv.log`). Missing binary = `unavailable` with a plain-language
-reason, never fatal. MV side: `server.loopback_session` (MV config) trusts
+`<work_dir>/webui.log`). Missing binary = `unavailable` with a plain-language
+reason, never fatal. WebUI side: `server.loopback_session` (WebUI config) trusts
 loopback clients without login for this managed form only; the deploy token
 still guards mutating proxy calls server-side and never reaches the browser.
 
-### Wizard (MV frontend, `WizardView.tsx`)
+### Wizard (WebUI frontend, `WizardView.tsx`)
 
 Replaces the legacy per-project bootstrap page. Shows infra cards (both
 address forms, one-click launch when absent), asks only the six public URLs
@@ -171,7 +171,7 @@ policy's effect; the run panel shows what happened.
 
 ## Consequences
 
-- Fresh machine: run the Cupbearer binary → open the MV URL it reports →
+- Fresh machine: run the Cupbearer binary → open the WebUI URL it reports →
   one-click infra + fill URLs + run → platform config exists and services can
   start. Measured E2E (2026-11-12, clean environment): infra launched and
   health-waited; four DBs + app user created; keys generated; `.env` merged;
@@ -207,7 +207,7 @@ policy's effect; the run panel shows what happened.
   prefill: three traceable source classes, verify-before-echo, audit log.
 - `internal/docker/docker.go::ContainerEnv`, `::ListComposeContainers` —
   read-only container env recovery and compose working-dir discovery.
-- `internal/mvmanager/manager.go::Start` — reuse-or-manage decision.
+- `internal/webuimanager/manager.go::Start` — reuse-or-manage decision.
 - `internal/server/handlers_bootstrap.go` — endpoint surface.
 - `deploy/infra.yml` — infra compose (wipe procedure in header comment).
 - MC-Contract `docs/api/openapi/ha-cupbearer.yaml` v1.7.0.

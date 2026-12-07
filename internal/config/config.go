@@ -53,6 +53,15 @@ func Load(path string) (*models.Config, error) {
 		}
 	}
 
+	// 旧配置键别名：maintenance_view → webui（仅内存映射，不重写文件；
+	// 沿 Cupbearer-WebUI config 的 deployer→cupbearer 先例）。
+	if _, ok := migrated["webui"]; !ok {
+		if legacy, ok := migrated["maintenance_view"]; ok {
+			migrated["webui"] = legacy
+			delete(migrated, "maintenance_view")
+		}
+	}
+
 	// Final unmarshal into struct
 	migratedData, err := yaml.Marshal(migrated)
 	if err != nil {

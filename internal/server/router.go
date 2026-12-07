@@ -16,16 +16,16 @@ type Handler struct {
 	orch        *orchestrator.Orchestrator // nil = 编排关闭（零回归）
 	deployToken string
 	boot        *bootstrap.Engine // nil = 初始化层未装配
-	mv          MVStatusSource    // nil = MV 监督未装配
+	webui       WebUIStatusSource // nil = 面板监督未装配
 }
 
-func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, mv MVStatusSource) *Handler {
-	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, mv: mv}
+func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *Handler {
+	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, webui: webui}
 }
 
-func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, mv MVStatusSource) *gin.Engine {
+func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *gin.Engine {
 	router := gin.Default()
-	handler := NewHandler(cfg, orch, deployToken, boot, mv)
+	handler := NewHandler(cfg, orch, deployToken, boot, webui)
 
 	router.GET("/healthz", handler.Healthz)
 
@@ -74,7 +74,7 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			bootstrapGroup.GET("/runs", handler.GetBootstrapRuns)
 			bootstrapGroup.GET("/runs/:id", handler.GetBootstrapRun)
 		}
-		api.GET("/deploy/maintenance-view", handler.GetMaintenanceView)
+		api.GET("/deploy/webui", handler.GetWebUI)
 	}
 
 	router.NoRoute(func(c *gin.Context) {

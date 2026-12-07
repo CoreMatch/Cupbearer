@@ -17,9 +17,9 @@ import (
 	"HA-Cupbearer/internal/config"
 	"HA-Cupbearer/internal/distribution"
 	"HA-Cupbearer/internal/docker"
-	"HA-Cupbearer/internal/mvmanager"
 	"HA-Cupbearer/internal/orchestrator"
 	"HA-Cupbearer/internal/server"
+	"HA-Cupbearer/internal/webuimanager"
 )
 
 func main() {
@@ -58,7 +58,7 @@ func main() {
 	}
 
 	// 首跑闭环：凭据文件没有 deploy_token 时自动生成并落盘（0600）。
-	// 令牌只经本地文件与 MV 服务端流转，绝不下发浏览器；日志只记指纹。
+	// 令牌只经本地文件与面板服务端流转，绝不下发浏览器；日志只记指纹。
 	if creds.DeployToken == "" {
 		token := config.GenerateToken()
 		if token == "" {
@@ -89,20 +89,20 @@ func main() {
 	}
 	boot := bootstrap.NewEngine(bootstrap.NewStore("./data/bootstrap"), bootstrap.DefaultTemplateDir, docker.NewCLI(dockerHost))
 
-	// 运维面板自动拉起：用户不需要单独部署 MV（已有一份健康的则复用）。
-	mv := mvmanager.New(mvmanager.Config{
-		Enabled:    cfg.MVEnabled(),
-		BinaryPath: cfg.MaintenanceView.BinaryPath,
-		Listen:     cfg.MaintenanceView.Listen,
-		WorkDir:    cfg.MaintenanceView.WorkDir,
+	// 运维面板自动拉起：用户不需要单独部署面板（已有一份健康的则复用）。
+	webui := webuimanager.New(webuimanager.Config{
+		Enabled:    cfg.WebUIEnabled(),
+		BinaryPath: cfg.WebUI.BinaryPath,
+		Listen:     cfg.WebUI.Listen,
+		WorkDir:    cfg.WebUI.WorkDir,
 	}, cupbearerSelfURL(cfg.Server.Listen), creds.DeployToken)
-	mv.Start(context.Background())
-	defer mv.Stop()
+	webui.Start(context.Background())
+	defer webui.Stop()
 
-	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, mvAdapter{mv})
+	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui})
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
-	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的 MV。
+	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的面板。
 	srv := &http.Server{Addr: cfg.Server.Listen, Handler: router}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -122,13 +122,13 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
 	if distributionErr != nil {
-		mv.Stop()
+		webui.Stop()
 		log.Fatalf("distribution server: %v", distributionErr)
 	}
 	log.Printf("Armorial Cupbearer stopped")
 }
 
-// cupbearerSelfURL 推导 MV 回连本服务的地址（listen 的端口 + 回环主机）。
+// cupbearerSelfURL 推导面板回连本服务的地址（listen 的端口 + 回环主机）。
 func cupbearerSelfURL(listen string) string {
 	port := "2700"
 	if _, p, err := net.SplitHostPort(listen); err == nil {
@@ -139,12 +139,12 @@ func cupbearerSelfURL(listen string) string {
 	return "http://127.0.0.1:" + port
 }
 
-// mvAdapter 把 mvmanager.StatusView 适配成 server.MVStatus。
-type mvAdapter struct{ m *mvmanager.Manager }
+// webUIAdapter 把 webuimanager.StatusView 适配成 server.WebUIStatus。
+type webUIAdapter struct{ m *webuimanager.Manager }
 
-func (a mvAdapter) Status(ctx context.Context) server.MVStatus {
+func (a webUIAdapter) Status(ctx context.Context) server.WebUIStatus {
 	v := a.m.Status(ctx)
-	return server.MVStatus{
+	return server.WebUIStatus{
 		Mode: v.Mode, Address: v.Address, PID: v.PID,
 		Healthy: v.Healthy, BinaryPath: v.BinaryPath, Detail: v.Detail,
 	}

@@ -4,7 +4,7 @@
   <p><a href="./README.zh-CN.md">简体中文</a></p>
 </div>
 
-Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-first control path. It combines artifact staging, symlink activation, health and smoke checks, rollback, and a supervised MaintenanceView for operators.
+Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-first control path. It combines artifact staging, symlink activation, health and smoke checks, rollback, and a supervised Cupbearer WebUI for operators.
 
 ## Why Armorial Cupbearer
 
@@ -12,7 +12,7 @@ Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-f
 - **Distribute signed releases.** Grail uploads locally built artifacts to a Cupbearer origin. Downstream Cupbearer mirrors can relay them, and either node can deploy through Tinyvisor.
 - **Activate and verify.** Symlink switching is followed by health and optional smoke checks, with rollback for failed bare-metal changes.
 - **Gate risky work.** Graded preflight and credential references surface blockers without placing secret values in manifests.
-- **Resume initialization.** Resumable bootstrap and supervised MaintenanceView reduce repeated first-run work.
+- **Resume initialization.** Resumable bootstrap and the supervised Cupbearer WebUI reduce repeated first-run work.
 - **Roll back containers by digest.** Managed-container rollback targets the recorded image digest rather than a movable tag.
 
 ## Learn more
@@ -21,7 +21,7 @@ Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-f
 - [Armorial Cupbearer on GitHub](https://github.com/CoreMatch/Cupbearer) — canonical source repository
 - [Signed distribution and local Docker verification](design/grail-legacy-merge.md) — origin and mirror configuration, deployment flow, and observed results (in Chinese)
 - [Armorial Cupbearer API contract](https://github.com/CoreMatch/MC-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — versioned delivery surface
-- [MaintenanceView](https://github.com/CoreMatch/Cupbearer-WebUI) — operator console
+- [Cupbearer WebUI](https://github.com/CoreMatch/Cupbearer-WebUI) — operator console
 
 ## Boundary
 

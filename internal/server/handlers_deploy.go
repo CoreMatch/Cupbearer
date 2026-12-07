@@ -19,7 +19,7 @@ import (
 //     服务默认仅绑回环的既有约束不变；
 //   - 变更面（run/rollback）必须携带 X-Deploy-Token，令牌来自本地凭据文件；
 //     未配置令牌时一律 503（fail-closed），任何情况下不放开为无鉴权。
-//     运维面板（MaintenanceView）作为操作面时由服务端持有并转发该令牌，
+//     运维面板（Cupbearer WebUI）作为操作面时由服务端持有并转发该令牌，
 //     浏览器端不接触凭据——因此校验只认请求头，不依赖任何前端行为。
 
 func (h *Handler) orchestrationDisabled(c *gin.Context) bool {

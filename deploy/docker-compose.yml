@@ -342,7 +342,7 @@ services:
     image: limeight/ha-cupbearer@sha256:8eb3ecfcc3f4a6b069d3abf2bd3a2454d6620f48417b8de7e25b4c9eff071650
     restart: unless-stopped
     ports:
-      # 内部下发服务：MaintenanceView 经 compose 网络访问，默认仅绑定回环。
+      # 内部下发服务：Cupbearer WebUI 经 compose 网络访问，默认仅绑定回环。
       # 需要远程下载产物时把 CUPBEARER_BIND 改为 0.0.0.0 并配置防火墙。
       - "${CUPBEARER_BIND:-127.0.0.1}:${CUPBEARER_PORT:-2700}:2700"
     healthcheck:
@@ -360,13 +360,16 @@ services:
       - cupbearer-data:/app/data
     logging: *common-logging
 
-  ha-services-maintenance-view:
-    image: limeight/ha-services-maintenance-view@sha256:a28d5094d0c66a7e72d0d7443f8997deb38523c64cfb1ab41857b54a589f67a3
+  cupbearer-webui:
+    # 改名窗口：新镜像仓 digest 待多架构重建后回填（旧仓
+    # limeight/ha-services-maintenance-view 保留供旧 digest 引用）。
+    image: limeight/cupbearer-webui:latest
     restart: unless-stopped
     ports:
       # 运维面板（半成品、无鉴权）：默认仅绑定回环。
-      # 远程访问请用 SSH 隧道；确需直接暴露时改 MAINTENANCEVIEW_BIND 并配防火墙。
-      - "${MAINTENANCEVIEW_BIND:-127.0.0.1}:${MAINTENANCEVIEW_PORT:-2771}:2771"
+      # 远程访问请用 SSH 隧道；确需直接暴露时改 CUPBEARER_WEBUI_BIND 并配防火墙。
+      # 旧 MAINTENANCEVIEW_* 变量仍兼容（新名缺失时回退旧名）。
+      - "${CUPBEARER_WEBUI_BIND:-${MAINTENANCEVIEW_BIND:-127.0.0.1}}:${CUPBEARER_WEBUI_PORT:-${MAINTENANCEVIEW_PORT:-2771}}:2771"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2771/healthz || exit 1"]
       interval: 30s
@@ -378,10 +381,10 @@ services:
       CONFIG_TEMPLATE: /etc/ha/config.yaml.tmpl
       RENDERED_CONFIG: /app/config.yaml
       CUPBEARER_URL: http://ha-cupbearer:2700
-      MAINTENANCEVIEW_PUBLIC_URL: ${MAINTENANCEVIEW_PUBLIC_URL:?missing MAINTENANCEVIEW_PUBLIC_URL - set it in deploy/.env (see deploy/.env.example)}
+      CUPBEARER_WEBUI_PUBLIC_URL: ${CUPBEARER_WEBUI_PUBLIC_URL:-${MAINTENANCEVIEW_PUBLIC_URL:?missing CUPBEARER_WEBUI_PUBLIC_URL - set it in deploy/.env (see deploy/.env.example)}}
     volumes:
-      - ./config/ha-services-maintenance-view.yaml.tmpl:/etc/ha/config.yaml.tmpl:ro
-      - maintenanceview-data:/app/data
+      - ./config/cupbearer-webui.yaml.tmpl:/etc/ha/config.yaml.tmpl:ro
+      - cupbearer-webui-data:/app/data
     depends_on:
       ha-cupbearer:
         condition: service_healthy
@@ -431,4 +434,4 @@ volumes:
   # SDKHandler 自动克隆前端模板的可写落点（默认 SDKHANDLER_TEMPLATE_DIR）。
   sdkhandler-template-src:
   cupbearer-data:
-  maintenanceview-data:
+  cupbearer-webui-data:

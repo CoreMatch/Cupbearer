@@ -58,7 +58,7 @@ services:
     build:
       context: ..
 
-  ha-services-maintenance-view:
-    image: ha/ha-services-maintenance-view:${VERSION:-latest}
+  cupbearer-webui:
+    image: ha/cupbearer-webui:${VERSION:-latest}
     build:
       context: ../../Cupbearer-WebUI

@@ -19,15 +19,15 @@ import (
 
 // TemplateServices 是模板文件 → 服务名映射（渲染输出按服务名索引）。
 var TemplateServices = map[string]string{
-	"hrpauth.yaml.tmpl":                      "hrpauth",
-	"hrpauth-yggdrasil-api.yaml.tmpl":        "hrpauth-yggdrasil-api",
-	"haskinlib.yaml.tmpl":                    "haskinlib",
-	"haskinproxy.yaml.tmpl":                  "haskinproxy",
-	"winnerproxy.yaml.tmpl":                  "winnerproxy",
-	"mca-server.yaml.tmpl":                   "mca-server",
-	"sdkhandler.yaml.tmpl":                   "ha-webui-sdkhandler",
-	"ha-services-maintenance-view.yaml.tmpl": "ha-services-maintenance-view",
-	"ha-cupbearer.yaml.tmpl":                 "ha-cupbearer",
+	"hrpauth.yaml.tmpl":               "hrpauth",
+	"hrpauth-yggdrasil-api.yaml.tmpl": "hrpauth-yggdrasil-api",
+	"haskinlib.yaml.tmpl":             "haskinlib",
+	"haskinproxy.yaml.tmpl":           "haskinproxy",
+	"winnerproxy.yaml.tmpl":           "winnerproxy",
+	"mca-server.yaml.tmpl":            "mca-server",
+	"sdkhandler.yaml.tmpl":            "ha-webui-sdkhandler",
+	"cupbearer-webui.yaml.tmpl":       "cupbearer-webui",
+	"ha-cupbearer.yaml.tmpl":          "ha-cupbearer",
 }
 
 var envVarRefRe = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
@@ -73,7 +73,7 @@ func EnvForContainer(in *Inputs, secrets map[string]string, facts *InfraFacts) m
 		"YGG_PUBLIC_URL":             in.PublicURLs.YGG,
 		"HASKINPROXY_PUBLIC_URL":     in.PublicURLs.HASkinProxy,
 		"WINNERPROXY_PUBLIC_URL":     in.PublicURLs.WinnerProxy,
-		"MAINTENANCEVIEW_PUBLIC_URL": in.PublicURLs.MaintenanceView,
+		"CUPBEARER_WEBUI_PUBLIC_URL": in.PublicURLs.WebUI,
 
 		"MANAGE_TOKEN":                secrets[KeyManageToken],
 		"HRPAUTH_PUBLIC_CLIENT_ID":    in.ClientIDs.Public,
@@ -98,8 +98,8 @@ func EnvForContainer(in *Inputs, secrets map[string]string, facts *InfraFacts) m
 
 		"SDKHANDLER_BIND":      "127.0.0.1",
 		"CUPBEARER_BIND":       "127.0.0.1",
-		"MAINTENANCEVIEW_BIND": "127.0.0.1",
-		// 服务默认端口。注意：MV 向导（HA-Services-MaintenanceView
+		"CUPBEARER_WEBUI_BIND": "127.0.0.1",
+		// 服务默认端口。注意：面板向导（Cupbearer-WebUI
 		// frontend/src/wizard/BootstrapStep.tsx 的 PUBLIC_URL_FIELDS）按"回环 +
 		// 这些端口"预填六个对外地址的本机默认值；改动这里的端口须同步那里与其
 		// knowledge/0008 的记载。
@@ -112,7 +112,7 @@ func EnvForContainer(in *Inputs, secrets map[string]string, facts *InfraFacts) m
 		"SDKHANDLER_PORT":             "2704",
 		"SDKHANDLER_MAINTENANCE_PORT": "2705",
 		"CUPBEARER_PORT":              "2700",
-		"MAINTENANCEVIEW_PORT":        "2771",
+		"CUPBEARER_WEBUI_PORT":        "2771",
 		"WEBUI_PORT":                  "8080",
 		"WEBUI_BIND":                  "0.0.0.0",
 

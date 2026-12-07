@@ -17,7 +17,7 @@ facts:
     # :2700；部署模板 deploy/config/ha-cupbearer.yaml.tmpl 与 compose 同值，
     # 不再有 18080/2770 的分裂（2770 归 HRPAuth-Yggdrasil-API）。
     # compose 宿主侧默认 127.0.0.1 绑定（CUPBEARER_BIND：内部下发服务，
-    # 仅回环；MaintenanceView 经网络访问）。
+    # 仅回环；Cupbearer WebUI 经网络访问）。
     - name: http
       port: 2700
       exposure: loopback
@@ -33,7 +33,7 @@ facts:
   smoke:
     # 部署后冒烟：下发面真的能装载并投影清单、列出项目
     # （internal/server/handlers.go GetProjects；/api/v1/projects 为
-    # MaintenanceView 消费的二进制投影）。空清单 = 服务没有在干活，
+    # Cupbearer WebUI 消费的二进制投影）。空清单 = 服务没有在干活，
     # 冒烟如实报失败。
     - name: manifest-lists-projects
       method: GET

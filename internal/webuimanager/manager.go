@@ -1,16 +1,16 @@
-// Package mvmanager 负责"Cupbearer 运行时自动拉起 MaintenanceView"：
-// 用户不需要单独部署 MV。语义边界：
+// Package webuimanager 负责"Cupbearer 运行时自动拉起 Cupbearer-WebUI"：
+// 用户不需要单独部署面板。语义边界：
 //
-//   - 已有一份健康的 MV 在配置地址上 → 识别并复用，绝不起第二份；
-//   - 否则找 MV 二进制，生成 MV 配置（Cupbearer 地址/端口/凭据全部自动推导），
+//   - 已有一份健康的面板在配置地址上 → 识别并复用，绝不起第二份；
+//   - 否则找面板二进制，生成面板配置（Cupbearer 地址/端口/凭据全部自动推导），
 //     作为受管子进程拉起并监督（有界重启、退出留痕、Cupbearer 退出时优雅停止）；
 //   - 二进制找不到 → 如实报 unavailable（不致命：Cupbearer 本体照常运行，
-//     容器形态里 MV 本来就是独立 compose 服务）。
+//     容器形态里面板本来就是独立 compose 服务）。
 //
-// MV 配置里写入 loopback_session: true（仅 Cupbearer 自启形态）：面板绑定
-// 回环且请求来自回环时免登录；部署凭据仍由 MV 服务端持有并转发，浏览器
+// 面板配置里写入 loopback_session: true（仅 Cupbearer 自启形态）：面板绑定
+// 回环且请求来自回环时免登录；部署凭据仍由面板服务端持有并转发，浏览器
 // 永远接触不到（与 knowledge/0007 的凭据边界一致）。
-package mvmanager
+package webuimanager
 
 import (
 	"context"
@@ -28,24 +28,25 @@ import (
 	"time"
 )
 
-// Config 是 MV 监督的配置（Cupbearer config v3 maintenance_view 段）。
+// Config 是面板监督的配置（Cupbearer config webui 段，旧名 maintenance_view
+// 由 config.Load 别名映射）。
 type Config struct {
 	Enabled    bool   `yaml:"enabled"`
 	BinaryPath string `yaml:"binary_path"` // 空 = 自动探测候选位置
 	Listen     string `yaml:"listen"`      // 默认 127.0.0.1:2771
-	WorkDir    string `yaml:"work_dir"`    // 默认 ./data/maintenance-view
+	WorkDir    string `yaml:"work_dir"`    // 默认 ./data/webui
 }
 
 const (
 	DefaultListen     = "127.0.0.1:2771"
-	DefaultWorkDir    = "./data/maintenance-view"
+	DefaultWorkDir    = "./data/webui"
 	maxPortProbe      = 10
 	healthTimeout     = 3 * time.Second
 	maxFastRestarts   = 5
 	fastRestartWindow = 2 * time.Minute
 )
 
-// Manager 监督至多一个 MV 实例。
+// Manager 监督至多一个面板实例。
 type Manager struct {
 	cfg          Config
 	cupbearerURL string
@@ -62,8 +63,8 @@ type Manager struct {
 	stopCh   chan struct{}
 }
 
-// New 构造监督器。cupbearerURL 是 MV 要回连的 Cupbearer 地址，
-// deployToken 注入 MV 配置（服务端持有，绝不下发浏览器）。
+// New 构造监督器。cupbearerURL 是面板要回连的 Cupbearer 地址，
+// deployToken 注入面板配置（服务端持有，绝不下发浏览器）。
 func New(cfg Config, cupbearerURL, deployToken string) *Manager {
 	if cfg.Listen == "" {
 		cfg.Listen = DefaultListen
@@ -74,7 +75,7 @@ func New(cfg Config, cupbearerURL, deployToken string) *Manager {
 	return &Manager{cfg: cfg, cupbearerURL: cupbearerURL, deployToken: deployToken, mode: "disabled"}
 }
 
-// StatusView 是只读状态视图（契约：GET /api/v1/deploy/maintenance-view）。
+// StatusView 是只读状态视图（契约：GET /api/v1/deploy/webui）。
 type StatusView struct {
 	Mode       string `json:"mode"`
 	Address    string `json:"address,omitempty"`
@@ -91,16 +92,16 @@ func (m *Manager) Start(ctx context.Context) {
 
 	if !m.cfg.Enabled {
 		m.mode = "disabled"
-		m.detail = "maintenance_view.enabled=false"
+		m.detail = "webui.enabled=false"
 		return
 	}
 
-	// 1. 复用探测：配置地址已有健康的 MV → 绝不起第二份。
-	if probeMV(ctx, "http://"+m.cfg.Listen) {
+	// 1. 复用探测：配置地址已有健康的面板 → 绝不起第二份。
+	if probeWebUI(ctx, "http://"+m.cfg.Listen) {
 		m.mode = "reused"
 		m.address = m.cfg.Listen
-		m.detail = "已有健康的 MaintenanceView 在运行，直接复用（不起第二份）"
-		log.Printf("mvmanager: reusing existing MaintenanceView at %s", m.cfg.Listen)
+		m.detail = "已有健康的 Cupbearer WebUI 在运行，直接复用（不起第二份）"
+		log.Printf("webuimanager: reusing existing Cupbearer WebUI at %s", m.cfg.Listen)
 		return
 	}
 
@@ -108,42 +109,42 @@ func (m *Manager) Start(ctx context.Context) {
 	binary := m.findBinary()
 	if binary == "" {
 		m.mode = "unavailable"
-		m.detail = "未找到 MaintenanceView 二进制：请把二进制放到 Cupbearer 同目录，" +
-			"或在配置 maintenance_view.binary_path 指定路径（容器形态可忽略：MV 是独立 compose 服务）"
-		log.Printf("mvmanager: %s", m.detail)
+		m.detail = "未找到 Cupbearer WebUI 二进制：请把二进制放到 Cupbearer 同目录，" +
+			"或在配置 webui.binary_path 指定路径（容器形态可忽略：面板是独立 compose 服务）"
+		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 
-	// 3. 选端口：配置口被非 MV 进程占用时顺延找空闲口；顺延口上已有
-	// 健康的 MV 同样复用（不起第二份）。
+	// 3. 选端口：配置口被非面板进程占用时顺延找空闲口；顺延口上已有
+	// 健康的面板同样复用（不起第二份）。
 	listen, reused := m.pickListen()
 	if reused {
 		return
 	}
 	if listen == "" {
 		m.mode = "unavailable"
-		m.detail = fmt.Sprintf("从 %s 起 %d 个端口均被占用且都不是 MV，放弃自动拉起", m.cfg.Listen, maxPortProbe)
-		log.Printf("mvmanager: %s", m.detail)
+		m.detail = fmt.Sprintf("从 %s 起 %d 个端口均被占用且都不是面板，放弃自动拉起", m.cfg.Listen, maxPortProbe)
+		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 
-	// 4. 生成 MV 配置并拉起受管子进程。
-	if err := m.writeMVConfig(listen); err != nil {
+	// 4. 生成面板配置并拉起受管子进程。
+	if err := m.writeWebUIConfig(listen); err != nil {
 		m.mode = "unavailable"
-		m.detail = "生成 MaintenanceView 配置失败：" + err.Error()
-		log.Printf("mvmanager: %s", m.detail)
+		m.detail = "生成 Cupbearer WebUI 配置失败：" + err.Error()
+		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 	if err := m.spawn(binary, listen); err != nil {
 		m.mode = "unavailable"
-		m.detail = "拉起 MaintenanceView 失败：" + err.Error()
-		log.Printf("mvmanager: %s", m.detail)
+		m.detail = "拉起 Cupbearer WebUI 失败：" + err.Error()
+		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 	m.mode = "managed"
 	m.address = listen
 	m.detail = "受管子进程（配置自动生成，凭据服务端持有）"
-	log.Printf("mvmanager: started MaintenanceView (pid %d) at %s", m.pid, listen)
+	log.Printf("webuimanager: started Cupbearer WebUI (pid %d) at %s", m.pid, listen)
 	go m.supervise(binary)
 }
 
@@ -167,7 +168,7 @@ func (m *Manager) Stop() {
 	m.mu.Lock()
 	m.closeLog()
 	m.mu.Unlock()
-	log.Printf("mvmanager: stopped supervised MaintenanceView")
+	log.Printf("webuimanager: stopped supervised Cupbearer WebUI")
 }
 
 // Status 返回当前监督状态（含一次主动健康探测）。
@@ -176,7 +177,7 @@ func (m *Manager) Status(ctx context.Context) StatusView {
 	view := StatusView{Mode: m.mode, Address: m.address, PID: m.pid, Detail: m.detail, BinaryPath: m.cfg.BinaryPath}
 	m.mu.Unlock()
 	if view.Address != "" && (view.Mode == "managed" || view.Mode == "reused") {
-		healthy := probeMV(ctx, "http://"+view.Address)
+		healthy := probeWebUI(ctx, "http://"+view.Address)
 		view.Healthy = &healthy
 	}
 	return view
@@ -195,7 +196,10 @@ func (m *Manager) findBinary() string {
 	if exe, err := os.Executable(); err == nil {
 		exeDir = filepath.Dir(exe)
 	}
+	// 新名优先；旧名候选保留（改名窗口内旧二进制仍可被拉起）。
 	candidates := []string{
+		filepath.Join(exeDir, "cupbearer-webui"),
+		"./cupbearer-webui",
 		filepath.Join(exeDir, "MaintenanceView"),
 		filepath.Join(exeDir, "HA-Services-MaintenanceView"),
 		filepath.Join(exeDir, "ha-services-maintenance-view"),
@@ -222,11 +226,11 @@ func (m *Manager) pickListen() (string, bool) {
 	}
 	for i := 0; i < maxPortProbe; i++ {
 		addr := net.JoinHostPort(host, strconv.Itoa(base+i))
-		if probeMV(context.Background(), "http://"+addr) {
-			// 顺延口上已有健康的 MV：同样复用，不起第二份。
+		if probeWebUI(context.Background(), "http://"+addr) {
+			// 顺延口上已有健康的面板：同样复用，不起第二份。
 			m.mode = "reused"
 			m.address = addr
-			m.detail = fmt.Sprintf("端口 %d 已有健康的 MaintenanceView，直接复用", base+i)
+			m.detail = fmt.Sprintf("端口 %d 已有健康的 Cupbearer WebUI，直接复用", base+i)
 			return "", true
 		}
 		ln, err := net.Listen("tcp", addr)
@@ -238,14 +242,14 @@ func (m *Manager) pickListen() (string, bool) {
 	return "", false
 }
 
-func (m *Manager) writeMVConfig(listen string) error {
+func (m *Manager) writeWebUIConfig(listen string) error {
 	if err := os.MkdirAll(m.cfg.WorkDir, 0o755); err != nil {
 		return err
 	}
 	dist := m.findFrontendDist()
 	var sb strings.Builder
 	sb.WriteString("# 由 Armorial Cupbearer 自动生成——勿手工编辑。\n")
-	sb.WriteString("# Cupbearer 自启 MV 形态：配置自动推导，凭据由 MV 服务端持有并转发。\n")
+	sb.WriteString("# Cupbearer 自启面板形态：配置自动推导，凭据由面板服务端持有并转发。\n")
 	sb.WriteString("version: \"1\"\n")
 	sb.WriteString("server:\n")
 	sb.WriteString("  listen: \"" + listen + "\"\n")
@@ -291,7 +295,7 @@ func (m *Manager) findFrontendDist() string {
 func (m *Manager) spawn(binary, listen string) error {
 	cmd := exec.Command(binary)
 	cmd.Dir = m.cfg.WorkDir
-	logPath := filepath.Join(m.cfg.WorkDir, "mv.log")
+	logPath := filepath.Join(m.cfg.WorkDir, "webui.log")
 	lf, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
@@ -309,7 +313,7 @@ func (m *Manager) spawn(binary, listen string) error {
 	// 等待健康（启动窗口 30s）；不健康则杀掉交给监督循环重试。
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
-		if probeMV(context.Background(), "http://"+listen) {
+		if probeWebUI(context.Background(), "http://"+listen) {
 			return nil
 		}
 		time.Sleep(500 * time.Millisecond)
@@ -361,15 +365,15 @@ func (m *Manager) supervise(binary string) {
 		if len(fastFails) > maxFastRestarts {
 			m.mode = "unavailable"
 			m.pid = 0
-			m.detail = fmt.Sprintf("MaintenanceView 在 %s 内连续退出超过 %d 次，停止自动重启（见工作目录日志）",
+			m.detail = fmt.Sprintf("Cupbearer WebUI 在 %s 内连续退出超过 %d 次，停止自动重启（见工作目录日志）",
 				fastRestartWindow, maxFastRestarts)
 			m.mu.Unlock()
-			log.Printf("mvmanager: giving up on supervised MaintenanceView: %s", m.detail)
+			log.Printf("webuimanager: giving up on supervised Cupbearer WebUI: %s", m.detail)
 			return
 		}
 		m.mu.Unlock()
 
-		log.Printf("mvmanager: MaintenanceView exited; restarting in %s", backoff)
+		log.Printf("webuimanager: Cupbearer WebUI exited; restarting in %s", backoff)
 		time.Sleep(backoff)
 		if backoff < 30*time.Second {
 			backoff *= 2
@@ -381,8 +385,8 @@ func (m *Manager) supervise(binary string) {
 			return
 		}
 		if err := m.spawn(binary, listen); err != nil {
-			m.detail = "重启 MaintenanceView 失败：" + err.Error()
-			log.Printf("mvmanager: restart failed: %v", err)
+			m.detail = "重启 Cupbearer WebUI 失败：" + err.Error()
+			log.Printf("webuimanager: restart failed: %v", err)
 		} else {
 			m.mode = "managed"
 			m.detail = "受管子进程（发生过自动重启）"
@@ -392,8 +396,8 @@ func (m *Manager) supervise(binary string) {
 	}
 }
 
-// probeMV 判定地址上是否有健康的 MV（200 且信封 success=true）。
-func probeMV(ctx context.Context, base string) bool {
+// probeWebUI 判定地址上是否有健康的面板（200 且信封 success=true）。
+func probeWebUI(ctx context.Context, base string) bool {
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/healthz", nil)

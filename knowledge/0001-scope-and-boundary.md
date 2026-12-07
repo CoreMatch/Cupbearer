@@ -57,7 +57,7 @@ middleware verifies identity).
 - `internal/server/router.go::NewRouter` — GET-only route table.
 - `internal/server/handlers.go::GetArtifact` — artifact serving with traversal guard.
 - `internal/server/handlers.go::loadManifest` — manifest loaded from disk per request; missing file → empty manifest.
-- `README.md:L7-L7 fp=727fa32a` — stated delivery scope.
+- `README.md:L7-L7 fp=53363e41` — stated delivery scope.
 - Contract:
   `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Transport`,
   `/home/lnb/Desktop/HA/maintanance/Cupbearer/knowledge/0006-version-manifest.md::Purpose`.

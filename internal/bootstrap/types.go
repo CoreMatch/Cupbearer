@@ -15,6 +15,7 @@
 package bootstrap
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -105,12 +106,30 @@ type Redis struct {
 
 // PublicURLs 是对外地址（域名只有人知道，属必填）。
 type PublicURLs struct {
-	HRPAuth         string `json:"hrpauth"`
-	Frontend        string `json:"frontend"`
-	YGG             string `json:"ygg"`
-	HASkinProxy     string `json:"haskinproxy"`
-	WinnerProxy     string `json:"winnerproxy"`
-	MaintenanceView string `json:"maintenanceview"`
+	HRPAuth     string `json:"hrpauth"`
+	Frontend    string `json:"frontend"`
+	YGG         string `json:"ygg"`
+	HASkinProxy string `json:"haskinproxy"`
+	WinnerProxy string `json:"winnerproxy"`
+	WebUI       string `json:"webui"`
+}
+
+// UnmarshalJSON 兼容旧键 maintenanceview（改名窗口：旧调用方/旧运行记录
+// 仍可提交；新键 webui 优先）。
+func (p *PublicURLs) UnmarshalJSON(data []byte) error {
+	type plain PublicURLs
+	var v struct {
+		plain
+		LegacyMaintenanceView string `json:"maintenanceview"`
+	}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	*p = PublicURLs(v.plain)
+	if p.WebUI == "" {
+		p.WebUI = v.LegacyMaintenanceView
+	}
+	return nil
 }
 
 // InternalURLs 是主机内服务发现地址的可选覆盖；留空时按形态推导
@@ -346,7 +365,7 @@ func (in *Inputs) Validate() []FieldError {
 	checkURL("public_urls.ygg", in.PublicURLs.YGG, true)
 	checkURL("public_urls.haskinproxy", in.PublicURLs.HASkinProxy, true)
 	checkURL("public_urls.winnerproxy", in.PublicURLs.WinnerProxy, true)
-	checkURL("public_urls.maintenanceview", in.PublicURLs.MaintenanceView, true)
+	checkURL("public_urls.webui", in.PublicURLs.WebUI, true)
 	checkURL("internal_urls.hrpauth", in.InternalURLs.HRPAuth, false)
 	checkURL("internal_urls.ygg", in.InternalURLs.YGG, false)
 	checkURL("internal_urls.cupbearer", in.InternalURLs.Cupbearer, false)

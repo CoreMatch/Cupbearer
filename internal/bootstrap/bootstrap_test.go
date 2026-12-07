@@ -26,7 +26,7 @@ func validInputs(t *testing.T, dir string) *Inputs {
 	in.PublicURLs.YGG = "https://ha.example.com/yggdrasil-api"
 	in.PublicURLs.HASkinProxy = "https://skin.example.com"
 	in.PublicURLs.WinnerProxy = "https://winner.example.com"
-	in.PublicURLs.MaintenanceView = "https://mv.example.com"
+	in.PublicURLs.WebUI = "https://mv.example.com"
 	in.Database.AdminHost = "127.0.0.1"
 	in.Database.AdminPort = 1 // 故意不可达，避免依赖真实 MySQL
 	in.Database.AdminUser = "root"

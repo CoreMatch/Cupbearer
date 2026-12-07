@@ -24,14 +24,14 @@ import (
 //     的凭据明文，且每次回显记审计日志；
 //   - plan = dry-run，绝不落盘；run = 异步执行，逐项落运行记录，重跑即续跑。
 
-// MVStatusSource 提供 MaintenanceView 监督状态（由 mvmanager 实现；
+// WebUIStatusSource 提供 Cupbearer WebUI 监督状态（由 webuimanager 实现；
 // 接口定义在 server 侧，避免依赖方向倒挂）。
-type MVStatusSource interface {
-	Status(ctx context.Context) MVStatus
+type WebUIStatusSource interface {
+	Status(ctx context.Context) WebUIStatus
 }
 
-// MVStatus 是 MV 监督的只读视图。
-type MVStatus struct {
+// WebUIStatus 是面板监督的只读视图。
+type WebUIStatus struct {
 	Mode       string `json:"mode"` // managed | reused | disabled | unavailable
 	Address    string `json:"address,omitempty"`
 	PID        int    `json:"pid,omitempty"`
@@ -141,10 +141,10 @@ func (h *Handler) GetBootstrapStatus(c *gin.Context) {
 	probeIn.Prepare()
 	infra := h.boot.ProbeInfra(c.Request.Context(), &probeIn)
 
-	mv := gin.H{"mode": "disabled", "detail": "maintenance view supervision not wired"}
-	if h.mv != nil {
-		s := h.mv.Status(c.Request.Context())
-		mv = gin.H{
+	webui := gin.H{"mode": "disabled", "detail": "webui supervision not wired"}
+	if h.webui != nil {
+		s := h.webui.Status(c.Request.Context())
+		webui = gin.H{
 			"mode": s.Mode, "address": s.Address, "pid": s.PID,
 			"healthy": s.Healthy, "binary_path": s.BinaryPath, "detail": s.Detail,
 		}
@@ -181,7 +181,7 @@ func (h *Handler) GetBootstrapStatus(c *gin.Context) {
 				"config_files":      configFiles,
 				"baremetal_outputs": outputs,
 			},
-			"maintenance_view": mv,
+			"webui": webui,
 		},
 	})
 }
@@ -307,20 +307,20 @@ func (h *Handler) GetBootstrapRun(c *gin.Context) {
 	})
 }
 
-// GetMaintenanceView 返回 MV 监督状态（managed/reused/disabled/unavailable）。
-func (h *Handler) GetMaintenanceView(c *gin.Context) {
-	if h.mv == nil {
+// GetWebUI 返回面板监督状态（managed/reused/disabled/unavailable）。
+func (h *Handler) GetWebUI(c *gin.Context) {
+	if h.webui == nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": true,
-			"message": "maintenance view supervision not wired",
+			"message": "webui supervision not wired",
 			"data":    gin.H{"mode": "disabled"},
 		})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "maintenance view status",
-		"data":    h.mv.Status(c.Request.Context()),
+		"message": "webui status",
+		"data":    h.webui.Status(c.Request.Context()),
 	})
 }
 
