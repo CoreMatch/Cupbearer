@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -172,4 +173,80 @@ func healthPort(t *testing.T, server *httptest.Server) int {
 		t.Fatal(err)
 	}
 	return address.Port
+}
+
+func TestAdoptConfiguredDirectory(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	root := t.TempDir()
+	dir := filepath.Join(root, "arbitrary-folder")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeDiscoveryTestFile(t, filepath.Join(dir, "deploy-manifest.yaml"), `manifest_version: 1
+kind: service
+project: adoption-demo
+display_name: Adoption Demo
+group: ops
+service_version: "2"
+facts:
+  ports: [{name: http, port: 18081, exposure: loopback}]
+  health: {http: {port_name: http, path: /healthz, expect_status: 200}}
+  config: [{path: config.yaml, template_version: "1"}]
+baremetal:
+  process: {manager: manual}
+  install: {root: unknown, binary_name: demo}
+`)
+	configPath := filepath.Join(dir, "config.yaml")
+	writeConfig := func(port int) {
+		writeDiscoveryTestFile(t, configPath, fmt.Sprintf("server:\n  listen_addr: ':%d'\n  public_url: https://example.test/path?token=hidden\ndatabase:\n  port: 3306\n  password: example-secret\n", port))
+	}
+	writeConfig(19302)
+	cfg.Orchestration.DeploymentRoots = []string{root}
+	router := newDeployTestEnv(t, orch, cfg)
+	preview := func() discovery.Candidate {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest("GET", "/api/v1/deploy/discovery", nil))
+		var e struct {
+			Data struct{ Report discovery.DiscoveryReport }
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &e); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(w.Body.String(), "hidden") || strings.Contains(w.Body.String(), "example-secret") {
+			t.Fatal("sensitive settings in discovery")
+		}
+		return e.Data.Report.Roots[0].Candidates[0]
+	}
+	adopt := func(revision string) *httptest.ResponseRecorder {
+		body, err := json.Marshal(discovery.ImportRequest{Root: root, ConfiguredDirectory: dir, SettingsRevision: revision})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest("POST", "/api/v1/deploy/discovery/import", bytes.NewReader(body))
+		req.Header.Set("X-Deploy-Token", "test-deploy-token")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+	c := preview()
+	if c.Settings == nil || c.Project != "adoption-demo" || c.Settings.Port != 19302 || c.Settings.PublicOrigin != "https://example.test" {
+		t.Fatalf("preview: %+v", c)
+	}
+	writeConfig(19303)
+	if w := adopt(c.Settings.Revision); w.Code != 400 {
+		t.Fatalf("stale preview accepted: %d %s", w.Code, w.Body.String())
+	}
+	if w := adopt(preview().Settings.Revision); w.Code != 201 {
+		t.Fatalf("adopt: %d %s", w.Code, w.Body.String())
+	}
+	ms, _ := orch.Load()
+	for _, m := range ms {
+		if m.Project == "adoption-demo" {
+			if m.ServiceVersion != "2" || m.Facts.Ports[0].Port != 19303 {
+				t.Fatalf("wrong registration: %+v", m)
+			}
+			return
+		}
+	}
+	t.Fatal("registration missing")
 }

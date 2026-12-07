@@ -83,6 +83,13 @@ func ValidateAggregate(manifests []*Manifest, loadErrors []error) *Report {
 	return rep
 }
 
+// ValidateServiceFile checks a single manifest before its dependencies are resolved.
+func ValidateServiceFile(m *Manifest) *Report {
+	rep := &Report{}
+	validateSingle(rep, m)
+	return rep
+}
+
 func IsValidProjectName(name string) bool { return projectNameRe.MatchString(name) }
 
 func validateSingle(rep *Report, m *Manifest) {

@@ -70,7 +70,11 @@ func (o *Orchestrator) discoverySnapshot(ctx context.Context) (discovery.Snapsho
 
 func (o *Orchestrator) ImportDiscovered(ctx context.Context, input discovery.ImportRequest) (discovery.ImportResult, error) {
 	input = discovery.NormalizeImportRequest(input)
-	if !input.ImportManifests && len(input.Items) == 0 {
+	configured := input.ConfiguredDirectory != ""
+	if configured && (input.ImportManifests || len(input.Items) > 0) {
+		return discovery.ImportResult{}, &discovery.ValidationError{Field: "configured_directory", Message: "接管仅接受服务目录"}
+	}
+	if !configured && !input.ImportManifests && len(input.Items) == 0 {
 		return discovery.ImportResult{}, &discovery.ValidationError{Field: "items", Message: "请至少选择一个项目"}
 	}
 	if len(input.Items) > discovery.MaxDirectoryEntries {
@@ -117,6 +121,20 @@ func (o *Orchestrator) ImportDiscovered(ctx context.Context, input discovery.Imp
 			}
 		}
 	}
+	if configured {
+		directory, err := discovery.ValidateImportDirectory(root, input.ConfiguredDirectory, true)
+		if err != nil {
+			return discovery.ImportResult{}, err
+		}
+		c, ok := candidates[directory]
+		if !ok || !c.Importable || !c.ExistingManifest || c.Settings == nil {
+			return discovery.ImportResult{}, &discovery.ValidationError{Field: "configured_directory", Message: "无法从现有服务清单与配置确认接管信息，请重新读取"}
+		}
+		if input.SettingsRevision != c.Settings.Revision {
+			return discovery.ImportResult{}, &discovery.ValidationError{Field: "settings_revision", Message: "服务配置或清单已变更，请重新读取后确认"}
+		}
+		input.Items = []discovery.ImportItem{{Directory: directory, Project: c.Project, DisplayName: c.DisplayName, Manager: c.ImportManager, Port: c.Settings.Port, HealthPath: c.HealthPath, HealthStatus: c.HealthStatus}}
+	}
 	if input.ImportManifests && len(input.Items) == 0 {
 		return discovery.ImportResult{}, &discovery.ValidationError{Field: "items", Message: "没有发现可导入的 deploy-manifest.yaml"}
 	}
@@ -140,7 +158,7 @@ func (o *Orchestrator) ImportDiscovered(ctx context.Context, input discovery.Imp
 	manifests := make([]*manifest.Manifest, 0, len(input.Items))
 	seenDirectories := make(map[string]bool)
 	for _, item := range input.Items {
-		directory, err := discovery.ValidateImportDirectory(root, item.Directory, input.ImportManifests)
+		directory, err := discovery.ValidateImportDirectory(root, item.Directory, configured || input.ImportManifests)
 		if err != nil {
 			return discovery.ImportResult{}, err
 		}
@@ -152,7 +170,7 @@ func (o *Orchestrator) ImportDiscovered(ctx context.Context, input discovery.Imp
 		if !ok {
 			return discovery.ImportResult{}, &discovery.ValidationError{Field: "directory", Message: "目录未通过发现检查：" + directory}
 		}
-		if candidate.Imported || candidate.Runtime == "container" || (candidate.ExistingManifest && !input.ImportManifests) {
+		if candidate.Imported || candidate.Runtime == "container" || (candidate.ExistingManifest && !input.ImportManifests && !configured) {
 			return discovery.ImportResult{}, &discovery.ValidationError{Field: "directory", Message: "该目录当前不可导入：" + directory}
 		}
 		if input.ImportManifests && !candidate.ExistingManifest {
@@ -177,6 +195,9 @@ func (o *Orchestrator) ImportDiscovered(ctx context.Context, input discovery.Imp
 		m, err := discovery.BuildImportedManifest(item, directory, "")
 		if err != nil {
 			return discovery.ImportResult{}, err
+		}
+		if configured {
+			m.ServiceVersion = candidate.Settings.Version
 		}
 		manifests = append(manifests, m)
 	}

@@ -54,23 +54,25 @@ type RootReport struct {
 }
 
 type Candidate struct {
-	Directory        string   `json:"directory"`
-	Project          string   `json:"project"`
-	DisplayName      string   `json:"display_name"`
-	DetectedManager  string   `json:"detected_manager"`
-	ImportManager    string   `json:"import_manager"`
-	Runtime          string   `json:"runtime"`
-	BinaryPath       string   `json:"binary_path,omitempty"`
-	Ports            []int    `json:"ports"`
-	Port             int      `json:"port,omitempty"`
-	HealthPath       string   `json:"health_path,omitempty"`
-	HealthStatus     int      `json:"health_status,omitempty"`
-	Confidence       string   `json:"confidence"`
-	Evidence         []string `json:"evidence"`
-	Blockers         []string `json:"blockers"`
-	Importable       bool     `json:"importable"`
-	ExistingManifest bool     `json:"existing_manifest"`
-	Imported         bool     `json:"imported"`
+	Directory        string        `json:"directory"`
+	Project          string        `json:"project"`
+	DisplayName      string        `json:"display_name"`
+	DetectedManager  string        `json:"detected_manager"`
+	ImportManager    string        `json:"import_manager"`
+	Runtime          string        `json:"runtime"`
+	BinaryPath       string        `json:"binary_path,omitempty"`
+	Ports            []int         `json:"ports"`
+	Port             int           `json:"port,omitempty"`
+	HealthPath       string        `json:"health_path,omitempty"`
+	HealthStatus     int           `json:"health_status,omitempty"`
+	Confidence       string        `json:"confidence"`
+	Evidence         []string      `json:"evidence"`
+	Blockers         []string      `json:"blockers"`
+	Importable       bool          `json:"importable"`
+	Settings         *LiveSettings `json:"settings,omitempty"`
+	SettingsError    string        `json:"settings_error,omitempty"`
+	ExistingManifest bool          `json:"existing_manifest"`
+	Imported         bool          `json:"imported"`
 }
 
 type ImportItem struct {
@@ -84,9 +86,11 @@ type ImportItem struct {
 }
 
 type ImportRequest struct {
-	Root            string       `json:"root"`
-	Items           []ImportItem `json:"items"`
-	ImportManifests bool         `json:"import_manifests,omitempty"`
+	Root                string       `json:"root"`
+	Items               []ImportItem `json:"items"`
+	SettingsRevision    string       `json:"settings_revision,omitempty"`
+	ConfiguredDirectory string       `json:"configured_directory,omitempty"`
+	ImportManifests     bool         `json:"import_manifests,omitempty"`
 }
 
 type ImportedProject struct {

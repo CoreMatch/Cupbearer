@@ -355,10 +355,11 @@ func buildCandidate(ctx context.Context, dir, importedDir string, sig *signals, 
 			candidate.Blockers = append(candidate.Blockers, fmt.Sprintf("部署清单必须是大小不超过 %d 字节的普通文件", MaxConfigBytes))
 		} else if m, err := manifest.LoadFile(manifestPath); err != nil {
 			candidate.Blockers = append(candidate.Blockers, "现有清单无法装载："+err.Error())
-		} else if rep := manifest.ValidateAggregate([]*manifest.Manifest{m}, nil); !rep.OK() {
+		} else if rep := manifest.ValidateServiceFile(m); !rep.OK() {
 			candidate.Blockers = append(candidate.Blockers, "现有清单校验失败："+strings.Join(rep.Errors, "；"))
 		} else {
 			applyManifestCandidate(&candidate, m)
+			candidate.Settings, candidate.SettingsError = readLiveSettings(dir, m)
 		}
 	}
 
