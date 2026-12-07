@@ -426,7 +426,7 @@ func buildCandidate(ctx context.Context, dir, importedDir string, sig *signals, 
 	if source := existingProjects[candidate.Project]; source != "" {
 		candidate.Evidence = append(candidate.Evidence, "项目名已存在于 "+source)
 	}
-	if isImportedSource(importedDir, existingProjects[candidate.Project]) {
+	if IsImportedSource(importedDir, existingProjects[candidate.Project]) {
 		candidate.Imported = true
 	}
 	if candidate.ExistingManifest && len(sig.scripts) > 0 {
@@ -470,7 +470,8 @@ func buildCandidate(ctx context.Context, dir, importedDir string, sig *signals, 
 	return candidate
 }
 
-func isImportedSource(importedDir, source string) bool {
+// IsImportedSource reports whether Cupbearer loaded the manifest from its import directory.
+func IsImportedSource(importedDir, source string) bool {
 	if importedDir == "" || source == "" {
 		return false
 	}

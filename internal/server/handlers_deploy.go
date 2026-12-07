@@ -76,6 +76,7 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 		ServiceVersion    string   `json:"service_version"`
 		Manager           string   `json:"manager"`
 		SourcePath        string   `json:"source_path"`
+		Imported          bool     `json:"imported"`
 		// ArtifactSource 是清单声明的裸金属产物来源
 		//（local_path | ci_release | grail；external/plugin 类与未声明为
 		// 空串）。契约 ha-cupbearer.yaml v1.5.0：供运维向导展示与核对
@@ -107,6 +108,7 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			ServiceVersion:      m.ServiceVersion,
 			Manager:             manager,
 			SourcePath:          m.SourcePath,
+			Imported:            h.orch.IsImportedManifest(m.SourcePath),
 			ArtifactSource:      artifactSource,
 			FileUpdateHookCount: len(m.Hooks.AfterFileUpdate),
 		})

@@ -12,6 +12,11 @@ import (
 	"HA-Cupbearer/internal/manifest"
 )
 
+// IsImportedManifest distinguishes operator imports from ordinary scanned manifests.
+func (o *Orchestrator) IsImportedManifest(sourcePath string) bool {
+	return discovery.IsImportedSource(o.importedManifestsDir(), sourcePath)
+}
+
 func (o *Orchestrator) Discover(ctx context.Context) (discovery.DiscoveryReport, []string) {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()

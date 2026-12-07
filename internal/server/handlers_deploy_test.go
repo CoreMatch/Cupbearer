@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/discovery"
 	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
@@ -205,6 +206,16 @@ facts:
 	cfg.Orchestration.ScanRoots = []string{scanRoot}
 	cfg.Orchestration.ExternalManifests = extDir
 	cfg.Orchestration.StateDir = filepath.Join(base, "state")
+	cfg.Orchestration.ImportedManifests = filepath.Join(base, "custom-imports")
+	legacy, err := discovery.BuildImportedManifest(discovery.ImportItem{
+		Project: "legacy", DisplayName: "Legacy", Manager: "manual", Port: 19998, HealthPath: "/healthz",
+	}, filepath.Join(base, "install", "legacy"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := discovery.WriteBatch(cfg.Orchestration.ImportedManifests, []*manifest.Manifest{legacy}); err != nil {
+		t.Fatal(err)
+	}
 	cfg.Storage.ArtifactsRoot = filepath.Join(base, "artifacts")
 	orch := orchestrator.New(cfg, &config.Credentials{})
 	if _, rep := orch.Load(); !rep.OK() {
@@ -222,6 +233,7 @@ facts:
 			Count    int `json:"count"`
 			Projects []struct {
 				Project             string `json:"project"`
+				Imported            bool   `json:"imported"`
 				Manager             string `json:"manager"`
 				ArtifactSource      string `json:"artifact_source"`
 				FileUpdateHookCount int    `json:"file_update_hook_count"`
@@ -231,12 +243,15 @@ facts:
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.Data.Count != 2 {
-		t.Fatalf("count = %d, want 2: %s", out.Data.Count, w.Body.String())
+	if out.Data.Count != 3 {
+		t.Fatalf("count = %d, want 3: %s", out.Data.Count, w.Body.String())
 	}
 	got := map[string]string{}
 	hooks := map[string]int{}
 	for _, p := range out.Data.Projects {
+		if p.Imported != (p.Project == "legacy") {
+			t.Errorf("%s imported = %t", p.Project, p.Imported)
+		}
 		got[p.Project] = p.ArtifactSource
 		hooks[p.Project] = p.FileUpdateHookCount
 	}
