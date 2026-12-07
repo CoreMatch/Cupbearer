@@ -7,8 +7,8 @@ display_name: Armorial Cupbearer
 group: ops
 # 未知：仓库无版本 tag，代码与配置均无服务版本字段。
 service_version: "unknown"
-# 执行形态选择器：生产维持裸金属（开荒后经 `hasd self-host` 交 Tinyvisor
-# 托管）；隔离环境经 overrides.<p>.runtime: container 切到容器形态（见 container 段）。
+# 执行形态选择器：生产维持裸金属（面板守卫通道，见 baremetal.process）；
+# 隔离环境经 overrides.<p>.runtime: container 切到容器形态（见 container 段）。
 runtime: baremetal
 
 facts:
@@ -66,17 +66,19 @@ facts:
 
 baremetal:
   process:
-    manager: tinyvisor
-    tinyvisor:
-      auto_start: true
-      restart_policy: unless-stopped
-    # 开荒交接：临时进程完成初始化后跑一次 `hasd self-host`，把本服务幂等
-    # 登记到 Tinyvisor（auto_start/restart_policy 随脚本登记），进程生命周期
-    # 从此归守护。日常自更新 = 同一条裸金属流水线跑自己：编排器部署自己时
-    # 运行记录就地收尾到「已发出重启」，旧进程随重启结束；不自动回滚，
-    # 失败显式报红，旧产物留在 releases/ 下由人工切回 current 软链。
-    # 有意不声明 panel 接线（baremetal.process.panel）：自更新走 Tinyvisor
-    # 通道，不经面板守卫。
+    manager: aapanel
+    panel:
+      # 生产机（www）没有 Tinyvisor 守护，进程管理器就是 aaPanel：本服务经
+      # ha_service_guard 守卫通道重启（面板 Go 项目名 cupbearer，
+      # project_exe 指向 <root>/current/hasd）。一次性开荒纳管：把项目加入
+      # 守卫 project_allowlist 后执行 `cli.py ensure`（在位进程 exe 匹配即
+      # 收编，写 pid 文件），此后自更新无需任何人工动作。
+      project_name: cupbearer
+      start_mode: panel
+    # 日常自更新 = 同一条裸金属流水线跑自己：编排器部署自己时运行记录就地
+    # 收尾到「已发出重启」，旧进程随守卫重启结束（守卫两侧按 realpath 核对
+    # exe 与 sha256，current 软链天然指向新产物）；不自动回滚，失败显式报红，
+    # 旧产物留在 releases/ 下由人工切回 current 软链。
   install:
     # 采用值（2026-12-06 定）：安装根与二进制名沿用 hasd，端口 2700；
     # 此前的 hacb 计划值作废。首次实际部署以现场为准

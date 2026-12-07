@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -18,7 +17,6 @@ import (
 	"HA-Cupbearer/internal/config"
 	"HA-Cupbearer/internal/distribution"
 	"HA-Cupbearer/internal/docker"
-	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/mvmanager"
 	"HA-Cupbearer/internal/orchestrator"
 	"HA-Cupbearer/internal/server"
@@ -29,12 +27,6 @@ func main() {
 	defer stop()
 	if len(os.Args) > 1 && os.Args[1] == "distribution" {
 		if err := distribution.Run(ctx, os.Args[2:]); err != nil {
-			log.Fatal(err)
-		}
-		return
-	}
-	if len(os.Args) > 1 && os.Args[1] == "self-host" {
-		if err := runSelfHost(ctx, os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -145,39 +137,6 @@ func cupbearerSelfURL(listen string) string {
 		port = listen
 	}
 	return "http://127.0.0.1:" + port
-}
-
-// runSelfHost 实现 `hasd self-host`：开荒交接（一次性、幂等）——把本服务
-// 登记到 Tinyvisor 并由守护拉起接管，此后自更新与其他裸金属服务走同一条
-// 流水线。见 internal/orchestrator/selfhost.go。
-func runSelfHost(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("self-host", flag.ExitOnError)
-	manifestPath := fs.String("manifest", "deploy-manifest.yaml", "本服务部署清单路径")
-	if err := fs.Parse(args); err != nil {
-		return err
-	}
-	cfg, err := config.Load("config.yaml")
-	if err != nil {
-		return fmt.Errorf("load config: %w", err)
-	}
-	credsPath := cfg.Orchestration.CredentialsPath
-	if credsPath == "" {
-		credsPath = "./data/deploy/credentials.json"
-	}
-	creds, err := config.LoadCredentials(credsPath)
-	if err != nil {
-		return fmt.Errorf("load credentials: %w", err)
-	}
-	m, err := manifest.LoadFile(*manifestPath)
-	if err != nil {
-		return fmt.Errorf("load manifest: %w", err)
-	}
-	detail, err := orchestrator.New(cfg, creds).SelfHandoff(ctx, m)
-	if err != nil {
-		return err
-	}
-	log.Printf("self-host: %s", detail)
-	return nil
 }
 
 // mvAdapter 把 mvmanager.StatusView 适配成 server.MVStatus。

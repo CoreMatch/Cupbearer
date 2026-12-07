@@ -141,13 +141,17 @@ func TestOwnManifestShape(t *testing.T) {
 	if m.Project != "ha-cupbearer" {
 		t.Fatalf("project = %q", m.Project)
 	}
-	// 本服务有意不被面板守卫纳管：自更新走 Tinyvisor 通道
-	// （开荒交接后进程归守护，见 deploy-manifest.yaml 与 internal/orchestrator/self.go）。
-	if m.PanelManaged() {
-		t.Fatal("ha-cupbearer declared baremetal.process.panel")
+	// 本服务自更新走面板守卫通道（生产机无 Tinyvisor，进程管理器就是 aaPanel）：
+	// 必须声明 panel 接线且项目名指向面板 Go 项目 cupbearer。
+	// 见 deploy-manifest.yaml 与 internal/orchestrator/self.go。
+	if !m.PanelManaged() {
+		t.Fatal("ha-cupbearer missing baremetal.process.panel (guard channel wiring)")
 	}
-	if m.Baremetal.Process.Manager != "tinyvisor" {
-		t.Fatalf("manager = %q, want tinyvisor (self-host channel)", m.Baremetal.Process.Manager)
+	if m.Baremetal.Process.Manager != "aapanel" {
+		t.Fatalf("manager = %q, want aapanel (panel guard channel)", m.Baremetal.Process.Manager)
+	}
+	if got := m.PanelProjectName(); got != "cupbearer" {
+		t.Fatalf("PanelProjectName = %q, want cupbearer", got)
 	}
 	if rep := ValidateAggregate([]*Manifest{m}, nil); !rep.OK() {
 		t.Fatalf("own manifest invalid: %v (warnings: %v)", rep.Errors, rep.Warnings)

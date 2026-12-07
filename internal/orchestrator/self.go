@@ -1,7 +1,8 @@
-// 自更新通道：开荒交接后本服务的进程同样归 Tinyvisor 托管（见 selfhost.go），
-// 于是"部署 ha-cupbearer"= 编排器部署自己。极简语义：本进程就在被重启的
+// 自更新通道：本服务的进程归面板守卫托管（清单声明 baremetal.process.panel，
+// 见 deploy-manifest.yaml），于是"部署 ha-cupbearer"= 编排器部署自己。
+// 极简语义：本进程就在被重启的
 // 服务里，健康/冒烟不可能在旧进程内完成——运行记录就地收尾到"已发出重启"
-// 并先落盘，再经 Tinyvisor 发出重启，旧进程随停止退出。不做重启后续跑校验、
+// 并先落盘，再经面板守卫发出重启，旧进程随停止退出。不做重启后续跑校验、
 // 不自动回滚：失败显式报红，旧产物留在 releases/，回滚 = 人工把 current
 // 软链切回旧版本（或走本接口回滚，同样就地收尾）。
 package orchestrator
@@ -43,8 +44,8 @@ func sameRealPath(a, b string) bool {
 }
 
 // finishSelfRestart 是部署/回滚两条流水线共用的就地收尾：把本项目结果
-// 记到"已发出重启"（或失败），先落盘再经 Tinyvisor 发出重启。重启成功后
-// 本进程将被 Tinyvisor 停止；若重启返回了而进程还在（未被追踪的旧实例），
+// 记到"已发出重启"（或失败），先落盘再经守卫通道发出重启。重启成功后
+// 本进程将被守卫停止；若重启返回了而进程还在（未被追踪的旧实例），
 // 主动给自己发 SIGTERM 让出端口，由守护进程按策略拉起新版本。
 func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult, rolledBackTo string, sha string) {
 	target := rolledBackTo
@@ -53,8 +54,8 @@ func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manif
 	}
 	res.Outcome = OutcomeRestarting
 	res.Detail = fmt.Sprintf("self-update: version %s activated, restart issued — this process ends with it; "+
-		"new-instance health is shown by tinyvisor status after restart, rollback = switch current symlink back under releases/", target)
-	res.Steps = append(res.Steps, StepRecord{Name: "restart", OK: true, Detail: "issued (self): restart via tinyvisor"})
+		"new-instance health is shown by panel/guard status after restart, rollback = switch current symlink back under releases/", target)
+	res.Steps = append(res.Steps, StepRecord{Name: "restart", OK: true, Detail: "issued (self): restart via " + restartChannel(eff)})
 	res.FinishedAt = time.Now()
 	run.Results[m.Project] = res
 	run.Notes = append(run.Notes,
@@ -69,7 +70,7 @@ func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manif
 	o.saveSelfState(run, m.Project, res)
 
 	if _, err := o.restartBaremetal(ctx, run.ID, m, eff, sha); err != nil {
-		// 重启没有发出（Tinyvisor 拒绝或不可达）：旧进程仍在位，如实失败。
+		// 重启没有发出（守卫拒绝或不可达）：旧进程仍在位，如实失败。
 		res.Outcome = OutcomeFailed
 		res.Detail = "self-update restart failed: " + err.Error()
 		res.FinishedAt = time.Now()
@@ -81,8 +82,8 @@ func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manif
 		return
 	}
 
-	// 走到这里通常进程已被 Tinyvisor 停止。兜底：若旧实例不在 Tinyvisor
-	// 追踪内（未经交接直接跑起来的老进程），主动让位，避免占着端口让
+	// 走到这里通常进程已被守卫停止。兜底：若旧实例不在守卫
+	// 追踪内（未经纳管直接跑起来的老进程），主动让位，避免占着端口让
 	// 新版本反复起不来。SIGTERM 走 main 的优雅退出路径。
 	_ = signalSelfTerm()
 	select {
@@ -93,7 +94,7 @@ func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manif
 }
 
 // signalSelfTerm 给自己发 SIGTERM，触发 main 的优雅退出（停 HTTP 面、
-// 收 MV 子进程）。仅作为 Tinyvisor 未追踪到旧实例时的兜底让位手段。
+// 收 MV 子进程）。仅作为守卫未追踪到旧实例时的兜底让位手段。
 func signalSelfTerm() error { return syscall.Kill(os.Getpid(), syscall.SIGTERM) }
 
 // saveSelfState 把就地收尾的项目结果同步进 state.json（dry-run 不写）。

@@ -225,11 +225,15 @@ assets must follow the hard naming convention
   `panel-guard` preflight check; nothing degrades silently.
 - Health probing is the orchestrator's job (Manifest-driven HTTP probes);
   Tinyvisor remains a generic liveness/restart supervisor.
-- Self-update (ha-cupbearer itself): after bootstrap, `hasd self-host` hands
-  Cupbearer's own process over to Tinyvisor (one-time, idempotent script
-  registration with auto_start/restart_policy — see
-  `internal/orchestrator/selfhost.go`). From then on Cupbearer is deployed by
-  the same baremetal pipeline as any other project. Because the old process
+- Self-update (ha-cupbearer itself): Cupbearer is wired to the **panel guard
+  channel** like any other guard-managed project (`manager: aapanel` +
+  `baremetal.process.panel: {project_name: cupbearer, start_mode: panel}`) —
+  the production host (www) has no Tinyvisor daemon; aaPanel is the process
+  manager there. One-time adoption: add `cupbearer` to the guard's
+  `project_allowlist` and run the plugin's `ensure` (it adopts the in-place
+  process whose exe matches `<root>/current/hasd` and writes the pid file).
+  From then on Cupbearer is deployed by the same baremetal pipeline as any
+  other project. Because the old process
   lives inside the restarted service, the run record closes in place at
   "restart issued" (`OutcomeRestarting`, `internal/orchestrator/self.go`): no
   health/smoke from the dying process, no post-restart continuation state, no
@@ -251,10 +255,9 @@ assets must follow the hard naming convention
 - `internal/orchestrator/pipeline.go::switchSymlink` — symlink/script/probe mechanics.
 - `internal/orchestrator/guard.go::restartBaremetal` — channel selection,
   guard request composition, panel preflight checks.
-- `internal/orchestrator/self.go::isSelfProject/finishSelfRestart` and
-  `internal/orchestrator/selfhost.go::SelfHandoff` — self-update detection,
-  in-place run closure at restart, and the one-time bootstrap handoff
-  (`hasd self-host`).
+- `internal/orchestrator/self.go::isSelfProject/finishSelfRestart` —
+  self-update detection and in-place run closure at restart (restart routed
+  through the panel guard, `restartChannel`).
 - `internal/panelguard/client.go` — plugin CLI contract (envelope, failure codes,
   injectable runner; unit-tested with a stub exec).
 - The `ha_service_guard` plugin on the panel host (`/www/server/panel/plugin/…`)
