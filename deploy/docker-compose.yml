@@ -361,9 +361,8 @@ services:
     logging: *common-logging
 
   cupbearer-webui:
-    # 改名窗口：新镜像仓 digest 待多架构重建后回填（旧仓
-    # limeight/ha-services-maintenance-view 保留供旧 digest 引用）。
-    image: limeight/cupbearer-webui:latest
+    # 与 Cupbearer-WebUI 仓 deploy-manifest.yaml 的 container.image.digest 同源。
+    image: limeight/cupbearer-webui@sha256:7c9db7ee2481ab7da8e15cf482b04d0f6b14cc025c06f6aa8c10da523ea770a4
     restart: unless-stopped
     ports:
       # 运维面板（半成品、无鉴权）：默认仅绑定回环。
