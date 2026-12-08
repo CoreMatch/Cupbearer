@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"time"
+
+	"HA-Cupbearer/internal/models"
 )
 
 // State 是初始化层的本地持久状态：全部生成的机密值与关键事实。
@@ -231,24 +233,31 @@ const (
 )
 
 // StepRecord 是单步结果。Detail 里只允许掩码/指纹，绝不允许明文机密。
+// DetailCode/DetailParams 是 i18n 伴生字段（新运行才有；旧运行记录
+// 反序列化为零值，Detail 中文原文照常可读）。
 type StepRecord struct {
-	Name      string     `json:"name"`
-	Status    StepStatus `json:"status"`
-	Detail    string     `json:"detail,omitempty"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	Name         string         `json:"name"`
+	Status       StepStatus     `json:"status"`
+	Detail       string         `json:"detail,omitempty"`
+	DetailCode   string         `json:"detail_code,omitempty"`
+	DetailParams map[string]any `json:"detail_params,omitempty"`
+	UpdatedAt    time.Time      `json:"updated_at"`
 }
 
 // Run 是一次初始化运行的记录（形态对齐编排运行记录的可查询性）。
 type Run struct {
-	ID         string                `json:"id"`
-	State      string                `json:"state"` // running | done | failed
-	DryRun     bool                  `json:"dry_run"`
-	Steps      map[string]StepRecord `json:"steps"`
-	StepOrder  []string              `json:"step_order"`
-	Secrets    map[string]string     `json:"secrets,omitempty"` // 只存指纹
-	Notes      []string              `json:"notes,omitempty"`
-	StartedAt  time.Time             `json:"started_at"`
-	FinishedAt *time.Time            `json:"finished_at,omitempty"`
+	ID        string                `json:"id"`
+	State     string                `json:"state"` // running | done | failed
+	DryRun    bool                  `json:"dry_run"`
+	Steps     map[string]StepRecord `json:"steps"`
+	StepOrder []string              `json:"step_order"`
+	Secrets   map[string]string     `json:"secrets,omitempty"` // 只存指纹
+	Notes     []string              `json:"notes,omitempty"`
+	// NoteMessages 是 Notes 的 i18n 伴生结构化数组（同序、逐条对应；
+	// 旧运行记录无此字段，反序列化为空）。
+	NoteMessages []models.Message `json:"note_messages,omitempty"`
+	StartedAt    time.Time        `json:"started_at"`
+	FinishedAt   *time.Time       `json:"finished_at,omitempty"`
 }
 
 // RunSummary 是列表视图。

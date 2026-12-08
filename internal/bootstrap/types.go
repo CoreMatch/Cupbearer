@@ -16,10 +16,54 @@ package bootstrap
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
+
+	"HA-Cupbearer/internal/models"
 )
+
+// --- i18n 结构化文案（兼容扩展，见 internal/models/i18n.go）---
+//
+// 原则：既有字符串字段（Message/Detail/Notes…）保持类型与中文内容不动，
+// 结构化信息一律以伴生新字段下发（*_code / *_params / code / NoteMessages）。
+// code 为 snake_case、bootstrap_ 前缀；同一模板不同参数共用一个 code；
+// 回退文本（Text/Message/Detail）逐字等于当前中文输出。
+
+// CodedError 是携带 i18n 结构化键的人话错误：Error() 仍是中文原文（行为
+// 不变），Code/Params 供 API 层以伴生字段透出。Cause 经 Unwrap 保留
+// 错误链（errors.Is/As 语义不受影响）。
+type CodedError struct {
+	Msg   models.Message
+	Cause error
+}
+
+func (e *CodedError) Error() string { return e.Msg.Text }
+func (e *CodedError) Unwrap() error { return e.Cause }
+
+// codedf 构造结构化人话错误（无 cause）。
+func codedf(code, text string, params map[string]any) *CodedError {
+	return &CodedError{Msg: models.Msg(code, text, params)}
+}
+
+// codedWrap 构造结构化人话错误并链接底层错误（对应原 fmt.Errorf %w）。
+func codedWrap(code, text string, params map[string]any, cause error) *CodedError {
+	return &CodedError{Msg: models.Msg(code, text, params), Cause: cause}
+}
+
+// ErrorMsg 从任意错误提取结构化文案：CodedError 给出 code/params，
+// 其余错误回退纯文本（无码，前端按 text 直显）。
+func ErrorMsg(err error) models.Message {
+	if err == nil {
+		return models.Message{}
+	}
+	var ce *CodedError
+	if errors.As(err, &ce) {
+		return ce.Msg
+	}
+	return models.Plain(err.Error())
+}
 
 // Inputs 是向导/调用方提交的统一输入。只有后端推不出来的值才要求人提供
 // （数据库管理口连接、对外地址）；其余全有默认值，全部密钥由本层生成。
@@ -200,9 +244,12 @@ const (
 )
 
 // FieldError 是一条人话校验结论（向导当场拦截用）。
+// Message 保留中文原文（兼容）；Code/Params 是 i18n 伴生字段。
 type FieldError struct {
-	Field   string `json:"field"`
-	Message string `json:"message"`
+	Field   string         `json:"field"`
+	Message string         `json:"message"`
+	Code    string         `json:"code,omitempty"`
+	Params  map[string]any `json:"params,omitempty"`
 }
 
 func (e FieldError) Error() string { return e.Field + ": " + e.Message }
@@ -293,10 +340,12 @@ func (in *Inputs) fillDefaults() {
 // Validate 逐字段校验，一次报全（向导当场拦截，不让人提交后才发现）。
 func (in *Inputs) Validate() []FieldError {
 	var errs []FieldError
-	add := func(field, msg string) { errs = append(errs, FieldError{Field: field, Message: msg}) }
+	add := func(field, code, msg string, params map[string]any) {
+		errs = append(errs, FieldError{Field: field, Message: msg, Code: code, Params: params})
+	}
 
 	if !in.Targets.Container && !in.Targets.Baremetal {
-		add("targets", "至少选择一条部署路径（容器 / 裸金属）")
+		add("targets", "bootstrap_validate_targets_required", "至少选择一条部署路径（容器 / 裸金属）", nil)
 	}
 
 	// 数据库管理口：建库建账号的硬前提。注意——管理口令在"一键拉起
@@ -304,19 +353,19 @@ func (in *Inputs) Validate() []FieldError {
 	// 判定的字段；口令是否必需由 infra 步骤按探测结果动态强制
 	//（接管到既有实例而无口令 → 当场人话报错）。
 	if strings.TrimSpace(in.Database.AdminHost) == "" {
-		add("database.admin_host", "必须提供 MySQL 管理口地址（建库建账号用），例如 127.0.0.1")
+		add("database.admin_host", "bootstrap_validate_admin_host_required", "必须提供 MySQL 管理口地址（建库建账号用），例如 127.0.0.1", nil)
 	}
 	if in.Database.AdminPort <= 0 || in.Database.AdminPort > 65535 {
-		add("database.admin_port", "MySQL 端口必须是 1-65535 的整数")
+		add("database.admin_port", "bootstrap_validate_admin_port_range", "MySQL 端口必须是 1-65535 的整数", nil)
 	}
 	if strings.TrimSpace(in.Database.AdminUser) == "" {
-		add("database.admin_user", "必须提供 MySQL 管理口账号（通常是 root）")
+		add("database.admin_user", "bootstrap_validate_admin_user_required", "必须提供 MySQL 管理口账号（通常是 root）", nil)
 	}
 	if in.Infra.MySQLHostPort <= 0 || in.Infra.MySQLHostPort > 65535 {
-		add("infra.mysql_host_port", "MySQL 宿主发布端口必须是 1-65535 的整数")
+		add("infra.mysql_host_port", "bootstrap_validate_mysql_host_port_range", "MySQL 宿主发布端口必须是 1-65535 的整数", nil)
 	}
 	if in.Infra.RedisHostPort <= 0 || in.Infra.RedisHostPort > 65535 {
-		add("infra.redis_host_port", "Redis 宿主发布端口必须是 1-65535 的整数")
+		add("infra.redis_host_port", "bootstrap_validate_redis_host_port_range", "Redis 宿主发布端口必须是 1-65535 的整数", nil)
 	}
 	for _, n := range []struct{ name, val string }{
 		{"database.names.hrpauth", in.Database.Names.HRPAuth},
@@ -325,39 +374,47 @@ func (in *Inputs) Validate() []FieldError {
 		{"database.names.mca", in.Database.Names.MCA},
 	} {
 		if n.val != "" && !validIdentifier(n.val) {
-			add(n.name, fmt.Sprintf("库名 %q 非法：只允许字母/数字/下划线，且以字母开头", n.val))
+			add(n.name, "bootstrap_validate_db_name_invalid",
+				fmt.Sprintf("库名 %q 非法：只允许字母/数字/下划线，且以字母开头", n.val),
+				map[string]any{"name": n.val})
 		}
 	}
 	if in.Database.AppUser != "" && !validIdentifier(in.Database.AppUser) {
-		add("database.app_user", fmt.Sprintf("账号名 %q 非法：只允许字母/数字/下划线，且以字母开头", in.Database.AppUser))
+		add("database.app_user", "bootstrap_validate_app_user_invalid",
+			fmt.Sprintf("账号名 %q 非法：只允许字母/数字/下划线，且以字母开头", in.Database.AppUser),
+			map[string]any{"name": in.Database.AppUser})
 	}
 	switch in.Database.Policy {
 	case "", PolicyTakeover, PolicyReuse, PolicySkip:
 	default:
-		add("database.policy", fmt.Sprintf("处置 %q 非法：只允许 takeover（接管）/ reuse（沿用）/ skip（跳过）", in.Database.Policy))
+		add("database.policy", "bootstrap_validate_policy_invalid",
+			fmt.Sprintf("处置 %q 非法：只允许 takeover（接管）/ reuse（沿用）/ skip（跳过）", in.Database.Policy),
+			map[string]any{"policy": in.Database.Policy})
 	}
 	if in.Database.Policy == PolicyReuse && strings.TrimSpace(in.Database.ExistingPassword) == "" {
-		add("database.existing_password", "policy=reuse 必须提供既有账号的当前口令（先验证、后收编进状态）")
+		add("database.existing_password", "bootstrap_validate_existing_password_required", "policy=reuse 必须提供既有账号的当前口令（先验证、后收编进状态）", nil)
 	}
 	if in.Database.Policy != PolicyReuse && strings.TrimSpace(in.Database.ExistingPassword) != "" {
-		add("database.existing_password", "existing_password 只与 policy=reuse 搭配使用")
+		add("database.existing_password", "bootstrap_validate_existing_password_only_reuse", "existing_password 只与 policy=reuse 搭配使用", nil)
 	}
 
 	if in.Redis.Port < 0 || in.Redis.Port > 65535 {
-		add("redis.port", "Redis 端口必须是 0-65535 的整数")
+		add("redis.port", "bootstrap_validate_redis_port_range", "Redis 端口必须是 0-65535 的整数", nil)
 	}
 
 	// 对外地址：compose 以 :? 强制必填的四个 + 派生必需的公开域。
 	checkURL := func(field, val string, required bool) {
 		if strings.TrimSpace(val) == "" {
 			if required {
-				add(field, "必须提供该对外地址（客户端/玩家要访问它；空值会让容器编排直接拒绝启动）")
+				add(field, "bootstrap_validate_public_url_required", "必须提供该对外地址（客户端/玩家要访问它；空值会让容器编排直接拒绝启动）", nil)
 			}
 			return
 		}
 		u, err := url.Parse(val)
 		if err != nil || u.Scheme == "" || u.Host == "" {
-			add(field, fmt.Sprintf("%q 不是合法 URL：必须带协议与主机，例如 https://armorial.example.com", val))
+			add(field, "bootstrap_validate_url_invalid",
+				fmt.Sprintf("%q 不是合法 URL：必须带协议与主机，例如 https://armorial.example.com", val),
+				map[string]any{"value": val})
 		}
 	}
 	checkURL("public_urls.hrpauth", in.PublicURLs.HRPAuth, true)
@@ -374,7 +431,8 @@ func (in *Inputs) Validate() []FieldError {
 	if in.Targets.Baremetal {
 		for svc, path := range in.Paths.BaremetalOutputs {
 			if strings.TrimSpace(path) == "" {
-				add("paths.baremetal_outputs."+svc, "裸金属渲染输出路径不能为空")
+				add("paths.baremetal_outputs."+svc, "bootstrap_validate_baremetal_output_empty", "裸金属渲染输出路径不能为空",
+					map[string]any{"service": svc})
 			}
 		}
 	}

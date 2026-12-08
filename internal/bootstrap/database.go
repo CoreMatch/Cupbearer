@@ -49,8 +49,11 @@ func EnsureDatabases(ctx context.Context, in *Inputs) ([]DBResult, error) {
 	db.SetConnMaxLifetime(time.Minute)
 
 	if err := db.PingContext(ctx); err != nil {
-		return nil, fmt.Errorf("MySQL 管理口不可达（%s:%d，账号 %s）：%w",
-			in.Database.AdminHost, in.Database.AdminPort, in.Database.AdminUser, err)
+		return nil, codedWrap("bootstrap_db_admin_unreachable",
+			fmt.Sprintf("MySQL 管理口不可达（%s:%d，账号 %s）：%v",
+				in.Database.AdminHost, in.Database.AdminPort, in.Database.AdminUser, err),
+			map[string]any{"host": in.Database.AdminHost, "port": in.Database.AdminPort,
+				"user": in.Database.AdminUser, "error": err.Error()}, err)
 	}
 
 	names := []string{
@@ -127,7 +130,9 @@ func VerifyAppAccess(ctx context.Context, in *Inputs, appPassword string) error 
 		}
 		if err := db.PingContext(ctx); err != nil {
 			db.Close()
-			return fmt.Errorf("应用账号 %s 连不上库 %s：%w", in.Database.AppUser, name, err)
+			return codedWrap("bootstrap_db_app_connect_failed",
+				fmt.Sprintf("应用账号 %s 连不上库 %s：%v", in.Database.AppUser, name, err),
+				map[string]any{"user": in.Database.AppUser, "database": name, "error": err.Error()}, err)
 		}
 		db.Close()
 	}

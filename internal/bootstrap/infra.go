@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"HA-Cupbearer/internal/docker"
+	"HA-Cupbearer/internal/models"
 
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -55,19 +56,29 @@ type InfraDocker interface {
 
 // InfraInstance 是单个基础设施实例的事实。两种寻址形态（宿主发布口 /
 // compose 服务名）都记录下来，由消费方按所选部署路径取用。
+// DetailCode/DetailParams 是 Detail（中文原文不动）的 i18n 伴生字段。
 type InfraInstance struct {
-	Kind             string `json:"kind"` // mysql | redis
-	Mode             string `json:"mode"` // container | external | absent
-	ContainerName    string `json:"container_name,omitempty"`
-	ComposeService   string `json:"compose_service,omitempty"`
-	Image            string `json:"image,omitempty"`
-	HostPort         int    `json:"host_port,omitempty"`
-	ContainerPort    int    `json:"container_port,omitempty"`
-	BaremetalAddress string `json:"baremetal_address,omitempty"` // 宿主地址+发布端口
-	ComposeAddress   string `json:"compose_address,omitempty"`   // 服务名+容器口
-	DataVolume       string `json:"data_volume,omitempty"`
-	Healthy          bool   `json:"healthy"`
-	Detail           string `json:"detail,omitempty"`
+	Kind             string         `json:"kind"` // mysql | redis
+	Mode             string         `json:"mode"` // container | external | absent
+	ContainerName    string         `json:"container_name,omitempty"`
+	ComposeService   string         `json:"compose_service,omitempty"`
+	Image            string         `json:"image,omitempty"`
+	HostPort         int            `json:"host_port,omitempty"`
+	ContainerPort    int            `json:"container_port,omitempty"`
+	BaremetalAddress string         `json:"baremetal_address,omitempty"` // 宿主地址+发布端口
+	ComposeAddress   string         `json:"compose_address,omitempty"`   // 服务名+容器口
+	DataVolume       string         `json:"data_volume,omitempty"`
+	Healthy          bool           `json:"healthy"`
+	Detail           string         `json:"detail,omitempty"`
+	DetailCode       string         `json:"detail_code,omitempty"`
+	DetailParams     map[string]any `json:"detail_params,omitempty"`
+}
+
+// setInstDetail 写实例的人话结论（Detail 中文原文 + i18n 伴生键）。
+func setInstDetail(inst *InfraInstance, msg models.Message) {
+	inst.Detail = msg.Text
+	inst.DetailCode = msg.Code
+	inst.DetailParams = msg.Params
 }
 
 // InfraFacts 是 MySQL+Redis 的现状与推导结果。
@@ -118,7 +129,9 @@ func ensureMySQL(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 	// 容器——请求了不同端口时沿用既有端口并如实说明。
 	if st, err := dk.Inspect(ctx, MySQLContainerName); err == nil && st != nil {
 		if saved := store.GetInfraPort("mysql"); saved != 0 && saved != hostPort {
-			inst.Detail = fmt.Sprintf("受管容器已发布在宿主端口 %d，本次请求的 %d 被忽略（换端口需先移除现有容器，本层不删容器）", saved, hostPort)
+			setInstDetail(inst, models.Msg("bootstrap_infra_port_override",
+				fmt.Sprintf("受管容器已发布在宿主端口 %d，本次请求的 %d 被忽略（换端口需先移除现有容器，本层不删容器）", saved, hostPort),
+				map[string]any{"saved_port": saved, "requested_port": hostPort, "service": "MySQL"}))
 			hostPort = saved
 			inst.HostPort = saved
 			inst.BaremetalAddress = net.JoinHostPort("127.0.0.1", strconv.Itoa(saved))
@@ -132,10 +145,12 @@ func ensureMySQL(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 			return nil, err
 		}
 		if _, err := launchInfra(ctx, dk, composeFile, hostPort, redisHostPort(store, in), rootPW, redisPW); err != nil {
-			return nil, fmt.Errorf("复用受管 MySQL 容器失败：%w", err)
+			return nil, infraWrap("bootstrap_infra_mysql_reuse_failed",
+				"复用受管 MySQL 容器失败：", err)
 		}
 		if err := waitMySQLReady(ctx, "127.0.0.1", hostPort, "root", rootPW); err != nil {
-			return nil, fmt.Errorf("受管 MySQL 容器未在时限内就绪：%w", err)
+			return nil, infraWrap("bootstrap_infra_mysql_reuse_not_ready",
+				"受管 MySQL 容器未在时限内就绪：", err)
 		}
 		if err := store.SetInfraPort("mysql", hostPort); err != nil {
 			return nil, err
@@ -144,7 +159,8 @@ func ensureMySQL(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 		inst.Healthy = true
 		inst.Image = st.Image
 		if inst.Detail == "" {
-			inst.Detail = "复用既有受管容器（未新建）"
+			setInstDetail(inst, models.Msg("bootstrap_infra_reused_managed",
+				"复用既有受管容器（未新建）", map[string]any{"service": "MySQL"}))
 		}
 		applyMySQLAdmin(in, hostPort, rootPW)
 		return inst, nil
@@ -152,34 +168,45 @@ func ensureMySQL(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 
 	// 2. 宿主端口上已有可用的 MySQL（宿主装的或别人起的容器）→ 接管复用。
 	if probeMySQL(ctx, "127.0.0.1", hostPort) {
+		address := fmt.Sprintf("127.0.0.1:%d", hostPort)
 		if strings.TrimSpace(in.Database.AdminPassword) == "" {
-			return nil, fmt.Errorf("检测到 127.0.0.1:%d 已有可用的 MySQL（可能是宿主安装或既有容器），"+
-				"接管复用需要它的管理口令：请在向导填写 database.admin_password；"+
-				"若要改由本工具一键拉起容器，请换一个空闲的 infra.mysql_host_port", hostPort)
+			return nil, codedf("bootstrap_infra_mysql_takeover_needs_password",
+				"检测到 127.0.0.1:"+strconv.Itoa(hostPort)+" 已有可用的 MySQL（可能是宿主安装或既有容器），"+
+					"接管复用需要它的管理口令：请在向导填写 database.admin_password；"+
+					"若要改由本工具一键拉起容器，请换一个空闲的 infra.mysql_host_port",
+				map[string]any{"address": address})
 		}
 		if err := waitMySQLReady(ctx, "127.0.0.1", hostPort, in.Database.AdminUser, in.Database.AdminPassword); err != nil {
-			return nil, fmt.Errorf("已有 MySQL（127.0.0.1:%d）用提供的管理口令连不上或不可用：%w", hostPort, err)
+			return nil, infraWrap("bootstrap_infra_mysql_takeover_login_failed",
+				"已有 MySQL（"+address+"）用提供的管理口令连不上或不可用：", err,
+				map[string]any{"address": address})
 		}
 		inst.Mode = "external"
 		inst.Healthy = true
 		inst.ContainerName = ""
-		inst.Detail = "接管复用既有 MySQL 实例（未新建容器）"
+		setInstDetail(inst, models.Msg("bootstrap_infra_takeover_done",
+			"接管复用既有 MySQL 实例（未新建容器）", map[string]any{"service": "MySQL"}))
 		// 管理口事实沿用调用方提供的值（host/port/user/password 均不覆盖）。
 		return inst, nil
 	}
 
 	// 3. 端口被占但不是可用 MySQL → 冲突，人话提示。
 	if !portFree(hostPort) {
-		return nil, fmt.Errorf("端口 %d 已被其它进程占用，且上面不是可用的 MySQL："+
-			"请换一个空闲的 infra.mysql_host_port，或先停掉占用该端口的进程", hostPort)
+		return nil, codedf("bootstrap_infra_mysql_port_conflict",
+			"端口 "+strconv.Itoa(hostPort)+" 已被其它进程占用，且上面不是可用的 MySQL："+
+				"请换一个空闲的 infra.mysql_host_port，或先停掉占用该端口的进程",
+			map[string]any{"port": hostPort})
 	}
 
 	// 4. 没有可用实例 → 按需一键拉起容器。
 	if !in.Infra.InfraLaunch() {
-		return nil, fmt.Errorf("未找到可用的 MySQL（127.0.0.1:%d 无响应），且 launch=false 不允许拉起容器", hostPort)
+		return nil, codedf("bootstrap_infra_mysql_absent_no_launch",
+			"未找到可用的 MySQL（127.0.0.1:"+strconv.Itoa(hostPort)+" 无响应），且 launch=false 不允许拉起容器",
+			map[string]any{"address": fmt.Sprintf("127.0.0.1:%d", hostPort)})
 	}
 	if err := dk.Info(ctx); err != nil {
-		return nil, fmt.Errorf("无法拉起 MySQL 容器：docker 不可达或无权限：%w", err)
+		return nil, infraWrap("bootstrap_infra_mysql_docker_unreachable",
+			"无法拉起 MySQL 容器：docker 不可达或无权限：", err)
 	}
 	rootPW, created, err := store.EnsureInfraSecret(KeyMySQLRootPassword)
 	if err != nil {
@@ -192,22 +219,38 @@ func ensureMySQL(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 		return nil, err
 	}
 	if _, err := launchInfra(ctx, dk, composeFile, hostPort, redisHostPort(store, in), rootPW, redisPW); err != nil {
-		return nil, fmt.Errorf("拉起 MySQL 容器失败：%w", err)
+		return nil, infraWrap("bootstrap_infra_mysql_launch_failed", "拉起 MySQL 容器失败：", err)
 	}
 	if err := waitMySQLReady(ctx, "127.0.0.1", hostPort, "root", rootPW); err != nil {
-		return nil, fmt.Errorf("MySQL 容器启动后未在时限内就绪（首次初始化需建库，属正常耗时；仍失败请查容器日志）：%w", err)
+		return nil, infraWrap("bootstrap_infra_mysql_ready_timeout",
+			"MySQL 容器启动后未在时限内就绪（首次初始化需建库，属正常耗时；仍失败请查容器日志）：", err)
 	}
 	if err := store.SetInfraPort("mysql", hostPort); err != nil {
 		return nil, err
 	}
 	inst.Mode = "container"
 	inst.Healthy = true
-	inst.Detail = "一键拉起受管容器"
 	if created {
-		inst.Detail += "（root 口令为新生成值，仅以指纹记录）"
+		setInstDetail(inst, models.Msg("bootstrap_infra_launched_mysql_newcred",
+			"一键拉起受管容器（root 口令为新生成值，仅以指纹记录）", nil))
+	} else {
+		setInstDetail(inst, models.Msg("bootstrap_infra_launched",
+			"一键拉起受管容器", map[string]any{"service": "MySQL"}))
 	}
 	applyMySQLAdmin(in, hostPort, rootPW)
 	return inst, nil
+}
+
+// infraWrap 给中文前缀 + 底层错误拼装结构化错误（text = 前缀 + cause 文本，
+// params 在 cause 文本之外可附加定位参数）。
+func infraWrap(code, prefix string, cause error, extra ...map[string]any) *CodedError {
+	params := map[string]any{"error": cause.Error()}
+	for _, m := range extra {
+		for k, v := range m {
+			params[k] = v
+		}
+	}
+	return codedWrap(code, prefix+cause.Error(), params, cause)
 }
 
 // redisHostPort 返回 Redis 的宿主发布端口（状态已记录时以记录为准，
@@ -244,7 +287,9 @@ func ensureRedis(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 	// 1. 受管容器已存在 → 复用（端口纪律同 MySQL）。
 	if st, err := dk.Inspect(ctx, RedisContainerName); err == nil && st != nil {
 		if saved := store.GetInfraPort("redis"); saved != 0 && saved != hostPort {
-			inst.Detail = fmt.Sprintf("受管容器已发布在宿主端口 %d，本次请求的 %d 被忽略（换端口需先移除现有容器，本层不删容器）", saved, hostPort)
+			setInstDetail(inst, models.Msg("bootstrap_infra_port_override",
+				fmt.Sprintf("受管容器已发布在宿主端口 %d，本次请求的 %d 被忽略（换端口需先移除现有容器，本层不删容器）", saved, hostPort),
+				map[string]any{"saved_port": saved, "requested_port": hostPort, "service": "Redis"}))
 			hostPort = saved
 			inst.HostPort = saved
 			inst.BaremetalAddress = net.JoinHostPort("127.0.0.1", strconv.Itoa(saved))
@@ -258,10 +303,12 @@ func ensureRedis(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 			return nil, err
 		}
 		if _, err := launchInfra(ctx, dk, composeFile, mysqlHostPort(store, in), hostPort, rootPW, pw); err != nil {
-			return nil, fmt.Errorf("复用受管 Redis 容器失败：%w", err)
+			return nil, infraWrap("bootstrap_infra_redis_reuse_failed",
+				"复用受管 Redis 容器失败：", err)
 		}
 		if err := waitRedisReady(ctx, "127.0.0.1", hostPort, pw); err != nil {
-			return nil, fmt.Errorf("受管 Redis 容器未在时限内就绪：%w", err)
+			return nil, infraWrap("bootstrap_infra_redis_reuse_not_ready",
+				"受管 Redis 容器未在时限内就绪：", err)
 		}
 		if err := store.SetInfraPort("redis", hostPort); err != nil {
 			return nil, err
@@ -270,7 +317,8 @@ func ensureRedis(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 		inst.Healthy = true
 		inst.Image = st.Image
 		if inst.Detail == "" {
-			inst.Detail = "复用既有受管容器（未新建）"
+			setInstDetail(inst, models.Msg("bootstrap_infra_reused_managed",
+				"复用既有受管容器（未新建）", map[string]any{"service": "Redis"}))
 		}
 		applyRedis(in, hostPort, pw)
 		return inst, nil
@@ -278,29 +326,38 @@ func ensureRedis(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 
 	// 2. 宿主端口已有可用 Redis → 接管复用。
 	if probeRedis(ctx, "127.0.0.1", hostPort) {
+		address := fmt.Sprintf("127.0.0.1:%d", hostPort)
 		pw := in.Redis.Password
 		if err := waitRedisReady(ctx, "127.0.0.1", hostPort, pw); err != nil {
-			return nil, fmt.Errorf("已有 Redis（127.0.0.1:%d）用提供的口令连不上或不可用（若其无口令请留空 redis.password）：%w", hostPort, err)
+			return nil, infraWrap("bootstrap_infra_redis_takeover_login_failed",
+				"已有 Redis（"+address+"）用提供的口令连不上或不可用（若其无口令请留空 redis.password）：", err,
+				map[string]any{"address": address})
 		}
 		inst.Mode = "external"
 		inst.Healthy = true
 		inst.ContainerName = ""
-		inst.Detail = "接管复用既有 Redis 实例（未新建容器）"
+		setInstDetail(inst, models.Msg("bootstrap_infra_takeover_done",
+			"接管复用既有 Redis 实例（未新建容器）", map[string]any{"service": "Redis"}))
 		return inst, nil
 	}
 
 	// 3. 端口冲突。
 	if !portFree(hostPort) {
-		return nil, fmt.Errorf("端口 %d 已被其它进程占用，且上面不是可用的 Redis："+
-			"请换一个空闲的 infra.redis_host_port，或先停掉占用该端口的进程", hostPort)
+		return nil, codedf("bootstrap_infra_redis_port_conflict",
+			"端口 "+strconv.Itoa(hostPort)+" 已被其它进程占用，且上面不是可用的 Redis："+
+				"请换一个空闲的 infra.redis_host_port，或先停掉占用该端口的进程",
+			map[string]any{"port": hostPort})
 	}
 
 	// 4. 一键拉起。
 	if !in.Infra.InfraLaunch() {
-		return nil, fmt.Errorf("未找到可用的 Redis（127.0.0.1:%d 无响应），且 launch=false 不允许拉起容器", hostPort)
+		return nil, codedf("bootstrap_infra_redis_absent_no_launch",
+			"未找到可用的 Redis（127.0.0.1:"+strconv.Itoa(hostPort)+" 无响应），且 launch=false 不允许拉起容器",
+			map[string]any{"address": fmt.Sprintf("127.0.0.1:%d", hostPort)})
 	}
 	if err := dk.Info(ctx); err != nil {
-		return nil, fmt.Errorf("无法拉起 Redis 容器：docker 不可达或无权限：%w", err)
+		return nil, infraWrap("bootstrap_infra_redis_docker_unreachable",
+			"无法拉起 Redis 容器：docker 不可达或无权限：", err)
 	}
 	pw, created, err := store.EnsureInfraSecret(KeyRedisPassword)
 	if err != nil {
@@ -312,19 +369,22 @@ func ensureRedis(ctx context.Context, in *Inputs, store *Store, dk InfraDocker, 
 		return nil, err
 	}
 	if _, err := launchInfra(ctx, dk, composeFile, mysqlHostPort(store, in), hostPort, rootPW, pw); err != nil {
-		return nil, fmt.Errorf("拉起 Redis 容器失败：%w", err)
+		return nil, infraWrap("bootstrap_infra_redis_launch_failed", "拉起 Redis 容器失败：", err)
 	}
 	if err := waitRedisReady(ctx, "127.0.0.1", hostPort, pw); err != nil {
-		return nil, fmt.Errorf("Redis 容器启动后未在时限内就绪：%w", err)
+		return nil, infraWrap("bootstrap_infra_redis_ready_timeout", "Redis 容器启动后未在时限内就绪：", err)
 	}
 	if err := store.SetInfraPort("redis", hostPort); err != nil {
 		return nil, err
 	}
 	inst.Mode = "container"
 	inst.Healthy = true
-	inst.Detail = "一键拉起受管容器"
 	if created {
-		inst.Detail += "（口令为新生成值，仅以指纹记录）"
+		setInstDetail(inst, models.Msg("bootstrap_infra_launched_redis_newcred",
+			"一键拉起受管容器（口令为新生成值，仅以指纹记录）", nil))
+	} else {
+		setInstDetail(inst, models.Msg("bootstrap_infra_launched",
+			"一键拉起受管容器", map[string]any{"service": "Redis"}))
 	}
 	applyRedis(in, hostPort, pw)
 	return inst, nil
@@ -351,7 +411,9 @@ func launchInfra(ctx context.Context, dk InfraDocker, composeFile string, mysqlP
 			tail = tail[len(tail)-1500:]
 		}
 		if tail != "" {
-			return out, fmt.Errorf("%v\ncompose 输出：\n%s", err, tail)
+			return out, codedWrap("bootstrap_infra_compose_output",
+				fmt.Sprintf("%v\ncompose 输出：\n%s", err, tail),
+				map[string]any{"error": err.Error(), "output": tail}, err)
 		}
 		return out, err
 	}
@@ -454,7 +516,7 @@ func waitMySQLReady(ctx context.Context, host string, port int, user, password s
 	if lastErr != nil {
 		return lastErr
 	}
-	return fmt.Errorf("等待 MySQL 就绪超时")
+	return codedf("bootstrap_infra_wait_mysql_timeout", "等待 MySQL 就绪超时", nil)
 }
 
 // waitRedisReady 轮询直到 AUTH+PING 通过（无口令则直接 PING）。
@@ -475,7 +537,7 @@ func waitRedisReady(ctx context.Context, host string, port int, password string)
 	if lastErr != nil {
 		return lastErr
 	}
-	return fmt.Errorf("等待 Redis 就绪超时")
+	return codedf("bootstrap_infra_wait_redis_timeout", "等待 Redis 就绪超时", nil)
 }
 
 func redisAuthPing(ctx context.Context, host string, port int, password string) error {
@@ -497,7 +559,9 @@ func redisAuthPing(ctx context.Context, host string, port int, password string) 
 			return err
 		}
 		if !strings.HasPrefix(line, "+OK") {
-			return fmt.Errorf("AUTH 被拒：%s", strings.TrimSpace(line))
+			return codedf("bootstrap_infra_redis_auth_rejected",
+				"AUTH 被拒："+strings.TrimSpace(line),
+				map[string]any{"response": strings.TrimSpace(line)})
 		}
 	}
 	if _, err := conn.Write([]byte("*1\r\n$4\r\nPING\r\n")); err != nil {
@@ -508,7 +572,9 @@ func redisAuthPing(ctx context.Context, host string, port int, password string) 
 		return err
 	}
 	if !strings.HasPrefix(line, "+PONG") {
-		return fmt.Errorf("PING 未回 PONG：%s", strings.TrimSpace(line))
+		return codedf("bootstrap_infra_redis_ping_failed",
+			"PING 未回 PONG："+strings.TrimSpace(line),
+			map[string]any{"response": strings.TrimSpace(line)})
 	}
 	return nil
 }

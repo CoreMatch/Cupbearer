@@ -14,6 +14,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// errCodeFields 把 bootstrap 层 CodedError 的结构化 i18n 信息（code/params）
+// 平铺进 JSON 信封顶层；message 文本保持原样（兼容扩展：仅在在场时加键）。
+func errCodeFields(err error) gin.H {
+	msg := bootstrap.ErrorMsg(err)
+	out := gin.H{}
+	if msg.Code != "" {
+		out["code"] = msg.Code
+	}
+	if len(msg.Params) > 0 {
+		out["params"] = msg.Params
+	}
+	return out
+}
+
 // 首次运行初始化端点（契约：ha-cupbearer.yaml v1.7.0
 // /api/v1/deploy/bootstrap/*）。设计边界：
 //   - 初始化层独立于 orchestration.enabled——全新机器上编排尚未启用时
@@ -46,6 +60,7 @@ func (h *Handler) operatorAuth(c *gin.Context) {
 	if h.deployToken == "" {
 		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
 			"success": false,
+			"code":    "bootstrap_token_not_configured",
 			"message": "deploy token not configured; operator authentication is required",
 		})
 		return
@@ -54,6 +69,7 @@ func (h *Handler) operatorAuth(c *gin.Context) {
 	if subtle.ConstantTimeCompare([]byte(got), []byte(h.deployToken)) != 1 {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 			"success": false,
+			"code":    "bootstrap_token_invalid",
 			"message": "invalid or missing X-Deploy-Token",
 		})
 		return
@@ -65,6 +81,7 @@ func (h *Handler) bootstrapUnavailable(c *gin.Context) bool {
 	if h.boot == nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
 			"success": false,
+			"code":    "bootstrap_layer_not_ready",
 			"message": "bootstrap layer not initialized",
 		})
 		return true
@@ -81,6 +98,7 @@ func (h *Handler) GetBootstrapStatus(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
+			"code":    "bootstrap_state_load_failed",
 			"message": "failed to load bootstrap state",
 			"error":   err.Error(),
 		})
@@ -141,7 +159,7 @@ func (h *Handler) GetBootstrapStatus(c *gin.Context) {
 	probeIn.Prepare()
 	infra := h.boot.ProbeInfra(c.Request.Context(), &probeIn)
 
-	webui := gin.H{"mode": "disabled", "detail": "webui supervision not wired"}
+	webui := gin.H{"mode": "disabled", "detail": "webui supervision not wired", "detail_code": "bootstrap_webui_not_wired"}
 	if h.webui != nil {
 		s := h.webui.Status(c.Request.Context())
 		webui = gin.H{
@@ -152,6 +170,7 @@ func (h *Handler) GetBootstrapStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_status_ok",
 		"message": "bootstrap status",
 		"data": gin.H{
 			"state_exists":            len(st.Secrets) > 0,
@@ -195,13 +214,16 @@ func (h *Handler) PostBootstrapPlan(c *gin.Context) {
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
+			"code":    "bootstrap_payload_invalid",
 			"message": "invalid bootstrap inputs payload: " + err.Error(),
+			"params":  gin.H{"error": err.Error()},
 		})
 		return
 	}
 	if ferrs := in.Prepare(); len(ferrs) > 0 {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
+			"code":    "bootstrap_inputs_invalid",
 			"message": "必填项缺失或不合法：请修正后重试",
 			"data":    gin.H{"field_errors": ferrs},
 		})
@@ -209,14 +231,19 @@ func (h *Handler) PostBootstrapPlan(c *gin.Context) {
 	}
 	plan, err := h.boot.Plan(c.Request.Context(), &in)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
+		body := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		for k, v := range errCodeFields(err) {
+			body[k] = v
+		}
+		c.JSON(http.StatusBadRequest, body)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_plan_ok",
 		"message": "plan computed (nothing written)",
 		"data":    plan,
 	})
@@ -231,13 +258,16 @@ func (h *Handler) PostBootstrapRun(c *gin.Context) {
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
+			"code":    "bootstrap_payload_invalid",
 			"message": "invalid bootstrap inputs payload: " + err.Error(),
+			"params":  gin.H{"error": err.Error()},
 		})
 		return
 	}
 	if ferrs := in.Prepare(); len(ferrs) > 0 {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
+			"code":    "bootstrap_inputs_invalid",
 			"message": "必填项缺失或不合法：请修正后重试",
 			"data":    gin.H{"field_errors": ferrs},
 		})
@@ -248,18 +278,24 @@ func (h *Handler) PostBootstrapRun(c *gin.Context) {
 		if errors.Is(err, bootstrap.ErrRunInProgress) {
 			c.JSON(http.StatusConflict, gin.H{
 				"success": false,
+				"code":    "bootstrap_run_in_progress",
 				"message": err.Error(),
 			})
 			return
 		}
-		c.JSON(http.StatusBadRequest, gin.H{
+		body := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		for k, v := range errCodeFields(err) {
+			body[k] = v
+		}
+		c.JSON(http.StatusBadRequest, body)
 		return
 	}
 	c.JSON(http.StatusAccepted, gin.H{
 		"success": true,
+		"code":    "bootstrap_run_started",
 		"message": "bootstrap run started",
 		"data":    run,
 	})
@@ -274,6 +310,7 @@ func (h *Handler) GetBootstrapRuns(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
+			"code":    "bootstrap_runs_list_failed",
 			"message": "failed to list bootstrap runs",
 			"error":   err.Error(),
 		})
@@ -281,6 +318,7 @@ func (h *Handler) GetBootstrapRuns(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_runs_listed",
 		"message": "bootstrap runs listed",
 		"data":    gin.H{"runs": summaries},
 	})
@@ -295,13 +333,16 @@ func (h *Handler) GetBootstrapRun(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"success": false,
+			"code":    "bootstrap_run_not_found",
 			"message": "bootstrap run not found",
 			"error":   err.Error(),
+			"params":  gin.H{"id": c.Param("id")},
 		})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_run_loaded",
 		"message": "bootstrap run loaded",
 		"data":    run,
 	})
@@ -312,6 +353,7 @@ func (h *Handler) GetWebUI(c *gin.Context) {
 	if h.webui == nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": true,
+			"code":    "bootstrap_webui_not_wired",
 			"message": "webui supervision not wired",
 			"data":    gin.H{"mode": "disabled"},
 		})
@@ -319,6 +361,7 @@ func (h *Handler) GetWebUI(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_webui_status_ok",
 		"message": "webui status",
 		"data":    h.webui.Status(c.Request.Context()),
 	})
@@ -335,6 +378,7 @@ func (h *Handler) GetBootstrapInfra(c *gin.Context) {
 	facts := h.boot.ProbeInfra(c.Request.Context(), &in)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_infra_status_ok",
 		"message": "infra status",
 		"data":    facts,
 	})
@@ -354,14 +398,19 @@ func (h *Handler) PostBootstrapCredentialHints(c *gin.Context) {
 	defer cancel()
 	rep, err := h.boot.CredentialHints(ctx, &in, c.Request.RemoteAddr)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
+		body := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		for k, v := range errCodeFields(err) {
+			body[k] = v
+		}
+		c.JSON(http.StatusBadRequest, body)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_credential_hints_ok",
 		"message": "credential hints computed (read-only)",
 		"data":    rep,
 	})
@@ -400,15 +449,21 @@ func (h *Handler) postBootstrapInfra(c *gin.Context, kind string) {
 		inst, err = h.boot.EnsureRedisOnly(ctx, &in)
 	}
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
+		body := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		for k, v := range errCodeFields(err) {
+			body[k] = v
+		}
+		c.JSON(http.StatusBadRequest, body)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
+		"code":    "bootstrap_infra_ready",
 		"message": kind + " ready",
+		"params":  gin.H{"kind": kind},
 		"data":    inst,
 	})
 }

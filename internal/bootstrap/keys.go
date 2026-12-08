@@ -47,8 +47,10 @@ func EnsureSigningKeys(dir string) (*KeyResult, error) {
 		return &KeyResult{Dir: dir, Reused: true, Fingerprint: fp}, nil
 	}
 	if privErr != nil && pubErr == nil {
-		return nil, fmt.Errorf("%s 存在但私钥 %s 缺失：无法从公钥恢复私钥，"+
-			"也不会另造一对造成错配——请人工核对密钥来源后再继续", pubPath, privPath)
+		return nil, codedf("bootstrap_keys_pub_without_priv",
+			fmt.Sprintf("%s 存在但私钥 %s 缺失：无法从公钥恢复私钥，"+
+				"也不会另造一对造成错配——请人工核对密钥来源后再继续", pubPath, privPath),
+			map[string]any{"public_path": pubPath, "private_path": privPath})
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -107,7 +109,7 @@ func loadPrivateKey(path string) (*rsa.PrivateKey, error) {
 	}
 	block, _ := pem.Decode(data)
 	if block == nil {
-		return nil, fmt.Errorf("%s 不是合法 PEM", path)
+		return nil, codedf("bootstrap_keys_not_pem", path+" 不是合法 PEM", map[string]any{"path": path})
 	}
 	if block.Type == "RSA PRIVATE KEY" {
 		return x509.ParsePKCS1PrivateKey(block.Bytes)
@@ -118,7 +120,7 @@ func loadPrivateKey(path string) (*rsa.PrivateKey, error) {
 	}
 	rsaKey, ok := key.(*rsa.PrivateKey)
 	if !ok {
-		return nil, fmt.Errorf("%s 不是 RSA 私钥", path)
+		return nil, codedf("bootstrap_keys_not_rsa", path+" 不是 RSA 私钥", map[string]any{"path": path})
 	}
 	return rsaKey, nil
 }
@@ -141,7 +143,7 @@ func fileAccessible(path string) error {
 		return err
 	}
 	if info.IsDir() {
-		return fmt.Errorf("%s 是目录不是文件", path)
+		return codedf("bootstrap_keys_is_dir", path+" 是目录不是文件", map[string]any{"path": path})
 	}
 	return nil
 }

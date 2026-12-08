@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"HA-Cupbearer/internal/docker"
+	"HA-Cupbearer/internal/models"
 )
 
 // 凭据预填（契约 ha-cupbearer.yaml v1.7.0，POST
@@ -62,16 +63,22 @@ const (
 )
 
 // CredentialHint 是单个目标的预填结论（契约 CredentialHint）。
+// DetailCode/DetailParams、ProvenanceCode/ProvenanceParams 是 i18n 伴生
+// 字段：Detail/Provenance 保留中文原文不变。
 type CredentialHint struct {
-	Target            string `json:"target"` // mysql_admin | app_user | redis
-	Account           string `json:"account"`
-	Address           string `json:"address"`
-	Found             bool   `json:"found"`
-	Source            string `json:"source"` // 来源枚举；未找到为 none
-	Value             string `json:"value,omitempty"`
-	Provenance        string `json:"provenance,omitempty"`
-	CandidatesChecked int    `json:"candidates_checked"`
-	Detail            string `json:"detail"`
+	Target            string         `json:"target"` // mysql_admin | app_user | redis
+	Account           string         `json:"account"`
+	Address           string         `json:"address"`
+	Found             bool           `json:"found"`
+	Source            string         `json:"source"` // 来源枚举；未找到为 none
+	Value             string         `json:"value,omitempty"`
+	Provenance        string         `json:"provenance,omitempty"`
+	ProvenanceCode    string         `json:"provenance_code,omitempty"`
+	ProvenanceParams  map[string]any `json:"provenance_params,omitempty"`
+	CandidatesChecked int            `json:"candidates_checked"`
+	Detail            string         `json:"detail"`
+	DetailCode        string         `json:"detail_code,omitempty"`
+	DetailParams      map[string]any `json:"detail_params,omitempty"`
 }
 
 // CredentialHintsReport 是一次预填探测的完整结论（契约 CredentialHintsReport）。
@@ -80,11 +87,14 @@ type CredentialHintsReport struct {
 	Hints       []CredentialHint `json:"hints"`
 }
 
-// hintCandidate 是一个可追溯候选（未验证）。
+// hintCandidate 是一个可追溯候选（未验证）。code/params 是 provenance
+// 的 i18n 伴生结构化键。
 type hintCandidate struct {
 	source     string
 	value      string
 	provenance string
+	code       string
+	params     map[string]any
 }
 
 // HintDocker 是凭据预填需要的容器只读操作面（docker.CLI 实现；
@@ -141,7 +151,7 @@ func (c *HintCollector) hintMySQLAdmin(ctx context.Context, in *Inputs, mode, re
 	candidates = append(candidates, c.envFileCandidates("MYSQL_ROOT_PASSWORD", "")...)
 	candidates = append(candidates, c.historicalCandidates(ctx, "MYSQL_ROOT_PASSWORD", "")...)
 	hint := c.resolve(ctx, TargetMySQLAdmin, in.Database.AdminUser, addr, candidates, verify, remoteAddr)
-	hint.Detail = detailFor(hint, mode, "MySQL 管理口")
+	applyHintDetail(&hint, detailFor(hint, mode, "MySQL 管理口", TargetMySQLAdmin))
 	return hint
 }
 
@@ -159,7 +169,7 @@ func (c *HintCollector) hintAppUser(ctx context.Context, in *Inputs, mysqlMode, 
 	candidates = append(candidates, c.envFileCandidates("DB_PASSWORD", in.Database.AppUser)...)
 	candidates = append(candidates, c.historicalCandidates(ctx, "DB_PASSWORD", in.Database.AppUser)...)
 	hint := c.resolve(ctx, TargetAppUser, in.Database.AppUser, addr, candidates, verify, remoteAddr)
-	hint.Detail = detailFor(hint, mysqlMode, "应用账号")
+	applyHintDetail(&hint, detailFor(hint, mysqlMode, "应用账号", TargetAppUser))
 	return hint
 }
 
@@ -175,7 +185,8 @@ func (c *HintCollector) hintRedis(ctx context.Context, in *Inputs, mode, remoteA
 	if verify(ctx, "") {
 		return CredentialHint{
 			Target: TargetRedis, Address: addr, Source: SourceNone,
-			Detail: "该 Redis 不要求口令（无鉴权 PING 通过）：口令留空即可。",
+			Detail:     "该 Redis 不要求口令（无鉴权 PING 通过）：口令留空即可。",
+			DetailCode: "bootstrap_hint_redis_no_auth",
 		}
 	}
 	candidates := c.containerInfraCandidates(ctx, RedisContainerName, "REDIS_PASSWORD")
@@ -183,7 +194,7 @@ func (c *HintCollector) hintRedis(ctx context.Context, in *Inputs, mode, remoteA
 	candidates = append(candidates, c.envFileCandidates("REDIS_PASSWORD", "")...)
 	candidates = append(candidates, c.historicalCandidates(ctx, "REDIS_PASSWORD", "")...)
 	hint := c.resolve(ctx, TargetRedis, "", addr, candidates, verify, remoteAddr)
-	hint.Detail = detailFor(hint, mode, "Redis")
+	applyHintDetail(&hint, detailFor(hint, mode, "Redis", TargetRedis))
 	return hint
 }
 
@@ -204,6 +215,8 @@ func (c *HintCollector) resolve(ctx context.Context, target, account, address st
 			hint.Source = cand.source
 			hint.Value = cand.value
 			hint.Provenance = cand.provenance
+			hint.ProvenanceCode = cand.code
+			hint.ProvenanceParams = cand.params
 			c.audit(remoteAddr, target, account, cand)
 			break
 		}
@@ -228,6 +241,8 @@ func (c *HintCollector) containerInfraCandidates(ctx context.Context, container,
 			source:     SourceManagedContainerEnv,
 			value:      v,
 			provenance: fmt.Sprintf("受管容器 %s（env %s）", container, envKey),
+			code:       "bootstrap_hint_prov_managed_container",
+			params:     map[string]any{"container": container, "env_key": envKey},
 		}}
 	}
 	return nil
@@ -267,6 +282,9 @@ func (c *HintCollector) containerAppCandidates(ctx context.Context, appUser stri
 			value:  pw,
 			provenance: fmt.Sprintf("compose 容器 %s（项目 %s，env DB_PASSWORD；容器声明 DB_USER=%s）",
 				ref.Name, ref.Project, appUser),
+			code: "bootstrap_hint_prov_compose_container",
+			params: map[string]any{"container": ref.Name, "project": ref.Project,
+				"env_key": "DB_PASSWORD", "db_user": appUser},
 		})
 	}
 	return out
@@ -286,6 +304,8 @@ func (c *HintCollector) stateCandidates(key string) []hintCandidate {
 			source:     SourceBootstrapState,
 			value:      v,
 			provenance: fmt.Sprintf("本实例状态文件 %s（键 %s）", c.store.statePath(), key),
+			code:       "bootstrap_hint_prov_state_file",
+			params:     map[string]any{"path": c.store.statePath(), "key": key},
 		}}
 	}
 	return nil
@@ -312,6 +332,8 @@ func (c *HintCollector) envFileCandidates(envKey, appUser string) []hintCandidat
 		source:     SourceEnvFile,
 		value:      v,
 		provenance: fmt.Sprintf("本实例写出的 .env %s（%s）", c.envFile, envKey),
+		code:       "bootstrap_hint_prov_env_file",
+		params:     map[string]any{"path": c.envFile, "env_key": envKey},
 	}}
 }
 
@@ -343,6 +365,8 @@ func (c *HintCollector) historicalCandidates(ctx context.Context, envKey, appUse
 						source:     SourceHistorical,
 						value:      v,
 						provenance: fmt.Sprintf("历史实例 .env %s（%s，带本工具来源标记）", envPath, envKey),
+						code:       "bootstrap_hint_prov_historical_env",
+						params:     map[string]any{"path": envPath, "env_key": envKey},
 					})
 				}
 			}
@@ -358,11 +382,16 @@ func (c *HintCollector) historicalCandidates(ctx context.Context, envKey, appUse
 			}
 			if v, when, ok := readHistoricalState(sp, envKey); ok {
 				prov := fmt.Sprintf("历史实例状态 %s（键 %s", sp, envKey)
+				params := map[string]any{"path": sp, "key": envKey}
+				code := "bootstrap_hint_prov_historical_state"
 				if !when.IsZero() {
 					prov += "；初始化于 " + when.Format("2006-01-02 15:04:05")
+					params["initialized_at"] = when.Format("2006-01-02 15:04:05")
+					code = "bootstrap_hint_prov_historical_state_dated"
 				}
 				prov += "）"
-				out = append(out, hintCandidate{source: SourceHistorical, value: v, provenance: prov})
+				out = append(out, hintCandidate{source: SourceHistorical, value: v, provenance: prov,
+					code: code, params: params})
 			}
 		}
 	}
@@ -479,21 +508,42 @@ func mysqlLoginVerify(ctx context.Context, host string, port int, user, password
 	return db.QueryRowContext(ctx, "SELECT 1").Scan(&one) == nil
 }
 
+// applyHintDetail 把结构化说明写回 hint（Detail 保留中文原文，
+// DetailCode/DetailParams 为 i18n 伴生字段）。
+func applyHintDetail(hint *CredentialHint, msg models.Message) {
+	hint.Detail = msg.Text
+	hint.DetailCode = msg.Code
+	hint.DetailParams = msg.Params
+}
+
 // detailFor 生成情境化说明：找到时报来源与验证结论；没找到时按实例
 // 形态给两种文案（受管但不可读 / 外部实例），不留纯空格子。
-func detailFor(hint CredentialHint, mode, subject string) string {
+// subject 为中文原文（回退文本内插），subject_key 为稳定枚举
+// （mysql_admin | app_user | redis），前端字典可按其选择译名。
+func detailFor(hint CredentialHint, mode, subject, subjectKey string) models.Message {
 	if hint.Found {
-		return fmt.Sprintf("已找到可追溯凭据（%s），并对 %s 验证通过。", hint.Provenance, hint.Address)
+		return models.Msg("bootstrap_hint_found",
+			fmt.Sprintf("已找到可追溯凭据（%s），并对 %s 验证通过。", hint.Provenance, hint.Address),
+			map[string]any{"provenance": hint.Provenance, "provenance_code": hint.ProvenanceCode,
+				"address": hint.Address, "target": subjectKey})
 	}
 	switch mode {
 	case "container":
-		return fmt.Sprintf("本机检测到受管实例，但%s凭据不可读或全部验证不通过——请手动提供。", subject)
+		return models.Msg("bootstrap_hint_none_managed",
+			fmt.Sprintf("本机检测到受管实例，但%s凭据不可读或全部验证不通过——请手动提供。", subject),
+			map[string]any{"subject": subject, "subject_key": subjectKey})
 	case "external":
-		return fmt.Sprintf("这是外部实例（非本工具拉起）：本工具不掌握可追溯凭据——请手动提供%s口令。", subject)
+		return models.Msg("bootstrap_hint_none_external",
+			fmt.Sprintf("这是外部实例（非本工具拉起）：本工具不掌握可追溯凭据——请手动提供%s口令。", subject),
+			map[string]any{"subject": subject, "subject_key": subjectKey})
 	case "absent":
-		return "未检测到实例：一键拉起时会自动生成凭据，无需填写。"
+		return models.Msg("bootstrap_hint_none_absent",
+			"未检测到实例：一键拉起时会自动生成凭据，无需填写。",
+			map[string]any{"subject_key": subjectKey})
 	default:
-		return fmt.Sprintf("未找到可追溯的%s凭据；如需沿用既有实例请手动提供。", subject)
+		return models.Msg("bootstrap_hint_none_unknown",
+			fmt.Sprintf("未找到可追溯的%s凭据；如需沿用既有实例请手动提供。", subject),
+			map[string]any{"subject": subject, "subject_key": subjectKey})
 	}
 }
 

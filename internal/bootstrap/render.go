@@ -313,8 +313,11 @@ func RenderTemplate(templatePath string, vars map[string]string) ([]byte, error)
 	})
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		return nil, fmt.Errorf("模板 %s 引用的变量缺失：%s（值必须由统一输入推导，不允许渲染空值）",
-			filepath.Base(templatePath), strings.Join(uniqueStrings(missing), ", "))
+		joined := strings.Join(uniqueStrings(missing), ", ")
+		return nil, codedf("bootstrap_render_missing_vars",
+			fmt.Sprintf("模板 %s 引用的变量缺失：%s（值必须由统一输入推导，不允许渲染空值）",
+				filepath.Base(templatePath), joined),
+			map[string]any{"template": filepath.Base(templatePath), "vars": joined})
 	}
 	return out, nil
 }
