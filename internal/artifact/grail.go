@@ -16,6 +16,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -75,20 +76,23 @@ type grailResolveResponse struct {
 }
 
 type grailVersionManifest struct {
-	Project   string          `json:"project"`
-	Channel   string          `json:"channel"`
-	Version   string          `json:"version"`
-	Seq       int64           `json:"seq"`
-	Resources []grailResource `json:"resources"`
+	Project     string          `json:"project"`
+	Channel     string          `json:"channel"`
+	Version     string          `json:"version"`
+	Seq         int64           `json:"seq"`
+	Resources   []grailResource `json:"resources"`
+	PublishedAt time.Time       `json:"published_at"`
 }
 
-// grailArtifact 是一次 grail 解析的结果。
-type grailArtifact struct {
-	digestHex string // 期望的 sha256 十六进制
-	fetchURL  string // 规范取件 URL（绝对）
-	size      int64  // 清单声明大小（用于空间预检与流式上限）
-	version   string // 实际解析到的版本（latest 时是动态结果）
-	graceNote string // 非空 = 版本处于宽限期（警告，钉住部署允许继续）
+// GrailArtifact is a verified selection that can be staged without resolving latest again.
+type GrailArtifact struct {
+	digestHex   string // 期望的 sha256 十六进制
+	fetchURL    string // 规范取件 URL（绝对）
+	size        int64  // 清单声明大小（用于空间预检与流式上限）
+	Version     string
+	Channel     string
+	publishedAt time.Time
+	graceNote   string // 非空 = 版本处于宽限期（警告，钉住部署允许继续）
 }
 
 // grailClient 是面向单个 Grail 节点的最小客户端。
@@ -104,6 +108,16 @@ func newGrailClient(baseURL, token string) *grailClient {
 		token:   token,
 		http:    &http.Client{Timeout: 10 * time.Minute},
 	}
+}
+
+type grailHTTPError struct {
+	path   string
+	status int
+	body   string
+}
+
+func (e *grailHTTPError) Error() string {
+	return fmt.Sprintf("GET %s -> %d: %s", e.path, e.status, e.body)
 }
 
 func (g *grailClient) getJSON(ctx context.Context, path string, query url.Values, out any) error {
@@ -125,7 +139,7 @@ func (g *grailClient) getJSON(ctx context.Context, path string, query url.Values
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-		return fmt.Errorf("GET %s -> %d: %s", path, resp.StatusCode, strings.TrimSpace(string(snippet)))
+		return &grailHTTPError{path, resp.StatusCode, strings.TrimSpace(string(snippet))}
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
@@ -166,17 +180,17 @@ func decodeGrailPublicKey(b64 string) (ed25519.PublicKey, error) {
 // （latest 为动态结果，钉住时为钉住值本身）。供编排器把版本目录
 // 与软链对齐到真实取件版本。
 func ResolveGrailVersion(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (string, error) {
-	art, err := resolveGrailArtifact(ctx, m, creds)
+	art, err := ResolveGrailArtifact(ctx, m, creds)
 	if err != nil {
 		return "", err
 	}
-	return art.version, nil
+	return art.Version, nil
 }
 
 // VerifyGrailSource 是 grail 来源的前置检查：解析 + 端到端验签（只做
 // 元数据层，不下载字节）。返回可读的核对摘要；任何环节失败显式返回错误。
 func VerifyGrailSource(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (string, error) {
-	art, err := resolveGrailArtifact(ctx, m, creds)
+	art, err := ResolveGrailArtifact(ctx, m, creds)
 	if err != nil {
 		return "", err
 	}
@@ -185,16 +199,15 @@ func VerifyGrailSource(ctx context.Context, m *manifest.Manifest, creds *config.
 		short = short[:12]
 	}
 	detail := fmt.Sprintf("grail %s/%s resolved version=%s (digest sha256:%s…, signature chain verified)",
-		m.Baremetal.Artifact.Grail.Project, m.Baremetal.Artifact.Grail.Channel, art.version, short)
+		m.Baremetal.Artifact.Grail.Project, art.Channel, art.Version, short)
 	if art.graceNote != "" {
 		detail += " WARNING: version in grace period; pinned deploy proceeds"
 	}
 	return detail, nil
 }
 
-// resolveGrailArtifact 解析并端到端验签，返回待取件产物的描述。
-// 任何一步失败都显式返回错误——部署中止优于假绿灯。
-func resolveGrailArtifact(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (*grailArtifact, error) {
+// ResolveGrailArtifact verifies the latest eligible artifact or an explicitly pinned artifact.
+func ResolveGrailArtifact(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (*GrailArtifact, error) {
 	if creds == nil || creds.GrailRootPublicKey == "" {
 		return nil, fmt.Errorf("grail source requires grail_root_public_key in the credentials file (trust anchor)")
 	}
@@ -204,11 +217,7 @@ func resolveGrailArtifact(ctx context.Context, m *manifest.Manifest, creds *conf
 	}
 
 	g := m.Baremetal.Artifact.Grail
-	var readToken string
-	if creds != nil {
-		readToken = creds.GrailReadToken
-	}
-	cl := newGrailClient(g.BaseURL, readToken)
+	cl := newGrailClient(g.BaseURL, creds.GrailReadToken)
 
 	// 1. 密钥环：锚点验签。
 	var krEnv grailEnvelope
@@ -228,28 +237,72 @@ func resolveGrailArtifact(ctx context.Context, m *manifest.Manifest, creds *conf
 		return nil, fmt.Errorf("grail project key: %w", err)
 	}
 
-	// 2. 解析（latest 由 Grail 按"跳过 yank/宽限"规则选择；钉住则精确取）。
 	version := m.EffectiveGrailVersion()
-	platform := m.EffectiveGrailPlatform()
+	channels := []string{g.Channel}
+	if version == "latest" {
+		switch g.Channel {
+		case "ci":
+			channels = append(channels, "candidate", "release")
+		case "candidate":
+			channels = append(channels, "release")
+		}
+	}
+
+	var best *GrailArtifact
+	var unavailable error
+	for i, channel := range channels {
+		art, err := cl.resolveChannel(ctx, projectPub, g.Project, channel, version, m.EffectiveGrailPlatform())
+		if err != nil {
+			var status *grailHTTPError
+			if errors.As(err, &status) && status.path == grailResolvePath(g.Project, channel) &&
+				((len(channels) > 1 && status.status == http.StatusNotFound) ||
+					(i > 0 && (status.status == http.StatusUnauthorized || status.status == http.StatusForbidden))) {
+				if unavailable == nil {
+					unavailable = err
+				}
+				continue
+			}
+			return nil, err
+		}
+		// Grail versions are opaque and sequences are scoped to each channel.
+		if best == nil || (!best.publishedAt.IsZero() && art.publishedAt.After(best.publishedAt)) {
+			best = art
+		}
+	}
+	if best == nil {
+		return nil, unavailable
+	}
+	return best, nil
+}
+
+func grailResolvePath(project, channel string) string {
+	return fmt.Sprintf("/v1/projects/%s/channels/%s/resolve", project, channel)
+}
+
+func (cl *grailClient) resolveChannel(ctx context.Context, projectPub ed25519.PublicKey, project, channel, version, platform string) (*GrailArtifact, error) {
 	q := url.Values{"version": {version}, "platform": {platform}}
 	var rr grailResolveResponse
-	if err := cl.getJSON(ctx, fmt.Sprintf("/v1/projects/%s/channels/%s/resolve", g.Project, g.Channel), q, &rr); err != nil {
-		return nil, fmt.Errorf("grail resolve (%s/%s version=%s): %w", g.Project, g.Channel, version, err)
+	if err := cl.getJSON(ctx, grailResolvePath(project, channel), q, &rr); err != nil {
+		return nil, fmt.Errorf("grail resolve (%s/%s version=%s): %w", project, channel, version, err)
+	}
+	if version == "latest" && rr.Grace != nil {
+		return nil, fmt.Errorf("grail latest %s/%s/%s is in grace period", project, channel, rr.Version)
 	}
 	if rr.Yanked {
-		return nil, fmt.Errorf("grail version %s/%s/%s is yanked; refusing to deploy", g.Project, g.Channel, rr.Version)
+		return nil, fmt.Errorf("grail version %s/%s/%s is yanked; refusing to deploy", project, channel, rr.Version)
 	}
 
 	// 3. 版本清单：项目密钥验签（签名覆盖 digest，字节的完整性由此传导）。
 	var env grailEnvelope
-	if err := cl.getJSON(ctx, fmt.Sprintf("/v1/projects/%s/channels/%s/versions/%s", g.Project, g.Channel, rr.Version), nil, &env); err != nil {
+	if err := cl.getJSON(ctx, fmt.Sprintf("/v1/projects/%s/channels/%s/versions/%s", project, channel, rr.Version), nil, &env); err != nil {
 		return nil, fmt.Errorf("fetch grail version manifest: %w", err)
 	}
 	var vm grailVersionManifest
 	if err := verifyGrailEnvelope(&env, projectPub, &vm); err != nil {
 		return nil, fmt.Errorf("grail version manifest: %w", err)
 	}
-	if vm.Version != rr.Version || vm.Seq != rr.Seq {
+	if vm.Project != project || vm.Channel != channel || vm.Version != rr.Version || vm.Seq != rr.Seq ||
+		(version != "latest" && vm.Version != version) {
 		return nil, fmt.Errorf("grail resolve result disagrees with signed manifest (possible tampering mid-chain)")
 	}
 
@@ -262,21 +315,23 @@ func resolveGrailArtifact(ctx context.Context, m *manifest.Manifest, creds *conf
 		}
 	}
 	if res == nil {
-		return nil, fmt.Errorf("grail manifest %s/%s/%s has no resource for platform %s", g.Project, g.Channel, rr.Version, platform)
+		return nil, fmt.Errorf("grail manifest %s/%s/%s has no resource for platform %s", project, channel, rr.Version, platform)
 	}
 	if !strings.HasPrefix(res.Digest, "sha256:") || len(res.Digest) != len("sha256:")+64 {
 		return nil, fmt.Errorf("grail resource digest malformed: %q", res.Digest)
 	}
 
-	out := &grailArtifact{
-		digestHex: strings.TrimPrefix(res.Digest, "sha256:"),
-		fetchURL:  cl.baseURL + res.URL,
-		size:      res.Size,
-		version:   rr.Version,
+	out := &GrailArtifact{
+		digestHex:   strings.TrimPrefix(res.Digest, "sha256:"),
+		fetchURL:    cl.baseURL + res.URL,
+		size:        res.Size,
+		Version:     vm.Version,
+		Channel:     vm.Channel,
+		publishedAt: vm.PublishedAt,
 	}
 	if rr.Grace != nil {
 		out.graceNote = fmt.Sprintf("grail version %s/%s/%s is in grace period (removal at %s); pinned deploy proceeds",
-			g.Project, g.Channel, rr.Version, rr.Grace.RemoveAt)
+			project, channel, rr.Version, rr.Grace.RemoveAt)
 	}
 	return out, nil
 }

@@ -217,3 +217,81 @@ func TestStageGrailMissingOrWrongAnchorRejected(t *testing.T) {
 		t.Fatal("wrong trust anchor accepted — must refuse")
 	}
 }
+
+func TestGrailChannelSelection(t *testing.T) {
+	const (
+		older   = "2026-11-10T00:00:00Z"
+		current = "2026-11-11T00:00:00Z"
+		newer   = "2026-11-12T00:00:00Z"
+	)
+	for _, tt := range []struct {
+		name, channel, pin, ci, candidate, release, want string
+	}{
+		{name: "CI accepts a newer release", channel: "ci", ci: current, candidate: older, release: newer, want: "release"},
+		{name: "CI accepts a newer candidate", channel: "ci", ci: current, candidate: newer, release: older, want: "candidate"},
+		{name: "CI keeps a newer build", channel: "ci", ci: newer, candidate: current, release: older, want: "ci"},
+		{name: "CI wins a tie", channel: "ci", ci: newer, candidate: newer, release: newer, want: "ci"},
+		{name: "CI has no matching build", channel: "ci", candidate: current, release: newer, want: "release"},
+		{name: "candidate accepts a newer release", channel: "candidate", ci: newer, candidate: older, release: current, want: "release"},
+		{name: "candidate excludes CI", channel: "candidate", ci: newer, candidate: current, release: older, want: "candidate"},
+		{name: "release excludes prereleases", channel: "release", ci: newer, candidate: current, release: older, want: "release"},
+		{name: "explicit pin stays in its channel", channel: "ci", pin: "ci-build", ci: older, candidate: current, release: newer, want: "ci"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFakeGrail(t, "svc-g", "ci", "ci-build", []byte("ci artifact"))
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/keyring", f.handleKeyring)
+			versions := map[string]string{"ci": "ci-build", "candidate": "8.0-rc.1", "release": "1.0"}
+			for channel, timestamp := range map[string]string{"ci": tt.ci, "candidate": tt.candidate, "release": tt.release} {
+				if timestamp == "" {
+					continue
+				}
+				published := *f
+				published.channel = channel
+				published.version = versions[channel]
+				published.payload = []byte(channel + " artifact")
+				digest := sha256.Sum256(published.payload)
+				published.digest = "sha256:" + hex.EncodeToString(digest[:])
+
+				prefix := "/v1/projects/svc-g/channels/" + channel
+				mux.HandleFunc(prefix+"/resolve", func(w http.ResponseWriter, r *http.Request) {
+					want := "latest"
+					if tt.pin != "" {
+						want = tt.pin
+					}
+					if got := r.URL.Query().Get("version"); got != want || (tt.pin != "" && channel != tt.channel) {
+						t.Errorf("unexpected lookup %s version=%q", r.URL.Path, got)
+					}
+					published.handleResolve(w, r)
+				})
+				mux.HandleFunc(prefix+"/versions/"+published.version, func(w http.ResponseWriter, r *http.Request) {
+					payload := published.manifestPayload()
+					payload["published_at"] = timestamp
+					w.Write(signTestEnvelope(payload, "svc-g-1", published.projectPriv))
+				})
+				mux.HandleFunc("/svc-g/"+channel+"/"+published.version+"/linux-amd64", published.handleBlob)
+			}
+			server := httptest.NewServer(mux)
+			defer server.Close()
+			m := grailManifest(server.URL, "svc-g", tt.channel)
+			m.Baremetal.Artifact.Grail.Version = tt.pin
+			creds := &config.Credentials{GrailRootPublicKey: base64.StdEncoding.EncodeToString(f.rootPub)}
+
+			selected, err := ResolveGrailArtifact(t.Context(), m, creds)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if selected.Channel != tt.want || selected.Version != versions[tt.want] {
+				t.Fatalf("selected %s/%s, want %s/%s", selected.Channel, selected.Version, tt.want, versions[tt.want])
+			}
+			dir := t.TempDir()
+			if _, err := selected.Stage(t.Context(), m, dir, creds); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(dir, m.Baremetal.Install.BinaryName))
+			if err != nil || string(got) != tt.want+" artifact" {
+				t.Fatalf("staged bytes = %q, error = %v", got, err)
+			}
+		})
+	}
+}

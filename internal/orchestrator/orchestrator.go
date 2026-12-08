@@ -707,23 +707,27 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	// 0. 生效版本：grail 来源以解析出的上游版本为准（latest 是动态结果，
 	// 可能不等于清单声明的 service_version）；其余来源沿用 service_version。
 	deployVersion := m.ServiceVersion
+	stage := artifact.Stage
 	if m.Baremetal.Artifact.Source == "grail" {
-		v, err := artifact.ResolveGrailVersion(ctx, m, o.creds)
-		if !addStep("resolve", err, fmt.Sprintf("grail %s/%s -> version %s",
-			m.Baremetal.Artifact.Grail.Project, m.Baremetal.Artifact.Grail.Channel, v)) {
+		selected, err := artifact.ResolveGrailArtifact(ctx, m, o.creds)
+		detail := fmt.Sprintf("grail %s/%s", m.Baremetal.Artifact.Grail.Project, m.Baremetal.Artifact.Grail.Channel)
+		if err == nil {
+			detail = fmt.Sprintf("grail %s/%s -> version %s",
+				m.Baremetal.Artifact.Grail.Project, selected.Channel, selected.Version)
+		}
+		if !addStep("resolve", err, detail) {
 			res.Outcome = OutcomeFailed
 			res.Detail = "grail version resolve failed"
 			return
 		}
-		deployVersion = v
+		deployVersion = selected.Version
+		stage = selected.Stage
+	} else if run.Options.TargetVersions[m.Project] != "" {
+		stage = artifact.StageImmutable
 	}
 
 	// 1. 产物：下载/复制 + sha256 校验 + 幂等落版本目录。
 	relDir := releaseDir(eff.root, deployVersion)
-	stage := artifact.Stage
-	if run.Options.TargetVersions[m.Project] != "" {
-		stage = artifact.StageImmutable
-	}
 	staged, err := stage(ctx, m, relDir, o.creds)
 	if !addStep("artifact", err, fmt.Sprintf("stage %s (sha256 %s, changed=%v)", m.Baremetal.Artifact.Source, shortSHA(staged.SHA256), staged.Changed)) {
 		res.Outcome = OutcomeFailed

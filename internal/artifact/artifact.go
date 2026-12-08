@@ -58,24 +58,44 @@ type StageResult struct {
 // 幂等：目标已存在且 sha256 与期望一致时直接跳过。
 // 落盘前做磁盘空间预检；产物经临时文件 + sha256 校验后原子改名。
 func Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (StageResult, error) {
-	return stage(ctx, m, destDir, creds, false)
+	return stage(ctx, m, destDir, creds, false, nil)
 }
 
 // StageImmutable stages an explicitly selected version without replacing an
 // installed binary. A retry with the same content is a no-op.
 func StageImmutable(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (StageResult, error) {
-	return stage(ctx, m, destDir, creds, true)
+	return stage(ctx, m, destDir, creds, true, nil)
 }
 
-func stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials, immutable bool) (StageResult, error) {
+// Stage installs the already selected Grail artifact into its version directory.
+func (a *GrailArtifact) Stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (StageResult, error) {
+	return stage(ctx, m, destDir, creds, false, a)
+}
+
+func stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials, immutable bool, grail *GrailArtifact) (StageResult, error) {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return StageResult{}, err
 	}
 	dest := filepath.Join(destDir, m.Baremetal.Install.BinaryName)
 
-	expectSHA, source, fetchURL, err := resolveChecksum(ctx, m, creds)
-	if err != nil {
-		return StageResult{}, err
+	var err error
+	if m.Baremetal.Artifact.Source == "grail" && grail == nil {
+		grail, err = ResolveGrailArtifact(ctx, m, creds)
+		if err != nil {
+			return StageResult{}, err
+		}
+	}
+	var expectSHA, source, fetchURL string
+	if grail != nil {
+		expectSHA, source, fetchURL = grail.digestHex, grail.fetchURL, grail.fetchURL
+		if grail.graceNote != "" {
+			log.Printf("artifact: %s", grail.graceNote)
+		}
+	} else {
+		expectSHA, source, fetchURL, err = resolveChecksum(ctx, m, creds)
+		if err != nil {
+			return StageResult{}, err
+		}
 	}
 
 	if immutable {
@@ -88,9 +108,15 @@ func stage(ctx context.Context, m *manifest.Manifest, destDir string, creds *con
 	}
 
 	// 磁盘空间预检：能确定产物大小时，不足则明确拒绝并给出差额。
-	size, known, err := artifactSize(ctx, m, creds)
-	if err != nil {
-		return StageResult{}, err
+	var size int64
+	var known bool
+	if grail != nil {
+		size, known = grail.size, grail.size > 0
+	} else {
+		size, known, err = artifactSize(ctx, m, creds)
+		if err != nil {
+			return StageResult{}, err
+		}
 	}
 	if known {
 		if err := ensureDiskSpace(destDir, size+spaceMargin); err != nil {
@@ -285,7 +311,7 @@ func artifactSize(ctx context.Context, m *manifest.Manifest, creds *config.Crede
 		}
 		return size, true, nil
 	case "grail":
-		art, err := resolveGrailArtifact(ctx, m, creds)
+		art, err := ResolveGrailArtifact(ctx, m, creds)
 		if err != nil {
 			return 0, false, err
 		}
@@ -352,8 +378,7 @@ func cleanOrphanTempFiles(dir string) {
 }
 
 // resolveChecksum 解析产物的期望校验和，并顺带给出取件地址：
-// 返回值 fetchURL 对 ci_release 是资产下载地址，对 grail 是规范取件
-// URL（已完成端到端验签），对 local_path 为空。
+// 返回值 fetchURL 对 ci_release 是资产下载地址，对 local_path 为空。
 func resolveChecksum(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (sha string, source string, fetchURL string, err error) {
 	switch m.Baremetal.Artifact.Source {
 	case "local_path":
@@ -370,15 +395,6 @@ func resolveChecksum(ctx context.Context, m *manifest.Manifest, creds *config.Cr
 			return "", url, "", err
 		}
 		return parseChecksum(string(body)), url, releaseAssetURL(m, m.EffectiveAsset()), nil
-	case "grail":
-		art, err := resolveGrailArtifact(ctx, m, creds)
-		if err != nil {
-			return "", "grail", "", err
-		}
-		if art.graceNote != "" {
-			log.Printf("artifact: %s", art.graceNote)
-		}
-		return art.digestHex, art.fetchURL, art.fetchURL, nil
 	default:
 		return "", "", "", fmt.Errorf("unsupported artifact source %q", m.Baremetal.Artifact.Source)
 	}
