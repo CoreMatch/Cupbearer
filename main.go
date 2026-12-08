@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -16,6 +18,7 @@ import (
 	"HA-Cupbearer/internal/bootstrap"
 	"HA-Cupbearer/internal/config"
 	"HA-Cupbearer/internal/distribution"
+	distributionconfig "HA-Cupbearer/internal/distribution/config"
 	"HA-Cupbearer/internal/docker"
 	"HA-Cupbearer/internal/orchestrator"
 	"HA-Cupbearer/internal/server"
@@ -31,19 +34,45 @@ func main() {
 		}
 		return
 	}
-	distributionConfig := flag.String("distribution-config", "", "enable artifact distribution with this node configuration")
-	distributionCredentials := flag.String("distribution-credentials", "credentials.json", "artifact distribution credentials")
+	distributionConfig := flag.String("distribution-config", "", "artifact distribution node configuration")
+	distributionCredentials := flag.String("distribution-credentials", "", "artifact distribution credentials")
 	flag.Parse()
-	distributionDone := make(chan error, 1)
-	if *distributionConfig != "" {
-		go func() {
-			distributionDone <- distribution.Run(ctx, []string{"server", "--config", *distributionConfig, "--credentials", *distributionCredentials})
-		}()
-	}
 
 	cfg, err := config.Load("config.yaml")
 	if err != nil {
 		log.Fatalf("load config: %v", err)
+	}
+
+	var distributionDone chan error
+	distributionStatus := server.DistributionStatus{}
+	enabled := *distributionConfig != ""
+	if cfg.Distribution.Enabled != nil {
+		enabled = *cfg.Distribution.Enabled
+	}
+	if enabled {
+		configPath := cmp.Or(*distributionConfig, cfg.Distribution.ConfigPath, "grail.yaml")
+		credsPath := cmp.Or(*distributionCredentials, cfg.Distribution.CredentialsPath, "credentials.json")
+		node, err := distributionconfig.Load(configPath)
+		if err != nil {
+			log.Fatalf("load distribution config: %v", err)
+		}
+		credentials, err := distributionconfig.LoadCredentials(credsPath)
+		if err != nil {
+			log.Fatalf("load distribution credentials: %v", err)
+		}
+		distributionStatus = server.DistributionStatus{
+			Enabled: true,
+			Role:    node.Node.Role,
+			Listen:  node.Node.Listen,
+		}
+		if node.Node.Role == "mirror" {
+			upstream, _ := url.Parse(node.Mirror.UpstreamBaseURL) // Checked by Load.
+			distributionStatus.UpstreamHost = upstream.Host
+		}
+		distributionDone = make(chan error, 1)
+		go func() {
+			distributionDone <- distribution.Serve(ctx, node, credentials, credsPath)
+		}()
 	}
 
 	// 凭据常载（不再以 orchestration.enabled 为前提）：初始化层的变更面
@@ -99,7 +128,7 @@ func main() {
 	webui.Start(context.Background())
 	defer webui.Stop()
 
-	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui})
+	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus)
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
 	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的面板。
@@ -114,7 +143,7 @@ func main() {
 	case distributionErr = <-distributionDone:
 		stop()
 	case <-ctx.Done():
-		if *distributionConfig != "" {
+		if distributionDone != nil {
 			distributionErr = <-distributionDone
 		}
 	}

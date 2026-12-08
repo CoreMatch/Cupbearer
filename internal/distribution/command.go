@@ -168,11 +168,16 @@ func cmdServer(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	return Serve(ctx, cfg, creds, *credsPath)
+}
+
+// Serve runs the distribution listener until its context is canceled.
+func Serve(ctx context.Context, cfg *config.Config, creds *config.Credentials, credsPath string) error {
 	st, err := store.Open(cfg.Node.DataDir)
 	if err != nil {
 		return err
 	}
-	srv, err := server.New(cfg, creds, *credsPath, st)
+	srv, err := server.New(cfg, creds, credsPath, st)
 	if err != nil {
 		return err
 	}

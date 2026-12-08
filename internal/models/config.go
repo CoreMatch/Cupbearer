@@ -6,10 +6,19 @@ type Config struct {
 	Storage       StorageConfig       `yaml:"storage" json:"storage"`
 	Manifest      ManifestConfig      `yaml:"manifest" json:"manifest"`
 	Orchestration OrchestrationConfig `yaml:"orchestration" json:"orchestration"`
+	Distribution  DistributionConfig  `yaml:"distribution,omitempty" json:"distribution,omitempty"`
 	// WebUI 描述 Cupbearer 对运维面板（Cupbearer-WebUI）的自动拉起与监督
 	//（config v3 引入，时名 maintenance_view；零值 = 全部默认，
 	// 行为见 internal/webuimanager。旧键由 config.Load 内存别名映射）。
 	WebUI WebUIConfig `yaml:"webui" json:"webui"`
+}
+
+// DistributionConfig opts the main process into running the Grail listener.
+type DistributionConfig struct {
+	// Nil keeps existing --distribution-config launches working.
+	Enabled         *bool  `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	ConfigPath      string `yaml:"config_path,omitempty" json:"config_path,omitempty"`
+	CredentialsPath string `yaml:"credentials_path,omitempty" json:"credentials_path,omitempty"`
 }
 
 // WebUIConfig 自动拉起运维面板的配置。

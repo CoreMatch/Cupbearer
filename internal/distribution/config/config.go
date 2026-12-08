@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 
 	"github.com/goccy/go-yaml"
@@ -89,7 +90,16 @@ func (c *Config) ChannelPolicyOf(channel string) ChannelPolicy {
 // Validate 校验配置的基本一致性（显式失败，不静默纠正）。
 func (c *Config) Validate() error {
 	switch c.Node.Role {
-	case "root", "mirror":
+	case "root":
+		if c.Mirror.UpstreamBaseURL != "" {
+			return fmt.Errorf("mirror.upstream_base_url must be omitted for role=root")
+		}
+	case "mirror":
+		upstream, err := url.Parse(c.Mirror.UpstreamBaseURL)
+		if err != nil || upstream.Hostname() == "" || (upstream.Scheme != "http" && upstream.Scheme != "https") ||
+			upstream.User != nil || upstream.ForceQuery || upstream.RawQuery != "" || upstream.Fragment != "" {
+			return fmt.Errorf("mirror.upstream_base_url must be a Cupbearer HTTP(S) base URL for role=mirror")
+		}
 	default:
 		return fmt.Errorf("node.role must be root or mirror, got %q", c.Node.Role)
 	}
@@ -98,11 +108,6 @@ func (c *Config) Validate() error {
 	}
 	if c.Node.Limits.SyncMinIntervalSeconds < 0 {
 		return fmt.Errorf("node.limits.sync_min_interval_seconds must be non-negative")
-	}
-	if c.Node.Role == "mirror" {
-		if c.Mirror.UpstreamBaseURL == "" {
-			return fmt.Errorf("mirror.upstream_base_url is required for role=mirror")
-		}
 	}
 	for ch, p := range c.Mirror.Channels {
 		switch p.Policy {

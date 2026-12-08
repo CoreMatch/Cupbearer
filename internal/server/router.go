@@ -12,20 +12,22 @@ import (
 )
 
 type Handler struct {
-	cfg         *models.Config
-	orch        *orchestrator.Orchestrator // nil = 编排关闭（零回归）
-	deployToken string
-	boot        *bootstrap.Engine // nil = 初始化层未装配
-	webui       WebUIStatusSource // nil = 面板监督未装配
+	cfg          *models.Config
+	orch         *orchestrator.Orchestrator // nil = 编排关闭（零回归）
+	deployToken  string
+	boot         *bootstrap.Engine // nil = 初始化层未装配
+	webui        WebUIStatusSource // nil = 面板监督未装配
+	distribution DistributionStatus
 }
 
 func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *Handler {
 	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, webui: webui}
 }
 
-func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *gin.Engine {
+func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus) *gin.Engine {
 	router := gin.Default()
 	handler := NewHandler(cfg, orch, deployToken, boot, webui)
+	handler.distribution = distribution
 
 	router.GET("/healthz", handler.Healthz)
 

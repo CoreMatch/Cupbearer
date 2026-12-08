@@ -13,13 +13,22 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// DistributionStatus describes the distribution listener configured in this process.
+type DistributionStatus struct {
+	Enabled      bool   `json:"enabled"`
+	Role         string `json:"role,omitempty"`
+	Listen       string `json:"listen,omitempty"`
+	UpstreamHost string `json:"upstream_host,omitempty"`
+}
+
 func (h *Handler) Healthz(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "ok",
 		"data": gin.H{
-			"service": "ha-cupbearer",
-			"time":    time.Now().UTC().Format(time.RFC3339),
+			"service":      "ha-cupbearer",
+			"distribution": h.distribution,
+			"time":         time.Now().UTC().Format(time.RFC3339),
 		},
 	})
 }

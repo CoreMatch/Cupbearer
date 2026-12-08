@@ -17,6 +17,12 @@ storage:
 manifest:
   path: "./data/manifest.json"
 
+# Optional Grail distribution listener for this instance.
+# distribution:
+#   enabled: true
+#   config_path: "./grail.yaml"  # node.role: root or mirror
+#   credentials_path: "./credentials.json"
+
 orchestration:
   enabled: true
 
