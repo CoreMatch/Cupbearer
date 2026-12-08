@@ -6,6 +6,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/signing"
 	"HA-Cupbearer/internal/distribution/store"
+	"HA-Cupbearer/internal/models"
 )
 
 // Server 是节点 HTTP 面的承载体。
@@ -100,7 +102,7 @@ func (s *Server) updateKeyring(mutate func(*model.KeyringPayload)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.keyring == nil {
-		return fmt.Errorf("keyring not initialized")
+		return errKeyringNotInitialized
 	}
 	next := *s.keyring
 	next.Projects = make(map[string]model.KeyEntry, len(s.keyring.Projects))
@@ -176,16 +178,43 @@ func (s *Server) statesSeq() int64 {
 	return s.states.Seq
 }
 
-// projectKey 返回项目公钥（未登记返回错误）。
+// errKeyringNotInitialized / projectNotRegisteredError 让 HTTP 处理层按
+// 语义区分 projectEntry 的两种失败并附稳定消息键；Error() 文本与既有
+// 输出逐字一致（兼容扩展，只增结构化信息不改字符串）。
+var errKeyringNotInitialized = errors.New("keyring not initialized")
+
+type projectNotRegisteredError struct{ project string }
+
+func (e *projectNotRegisteredError) Error() string { return "project not registered: " + e.project }
+
+// internalErrorMessage 把内部错误映射为带稳定消息键的 Message：
+// 文本与既有 abort(err.Error()) 逐字一致。
+func internalErrorMessage(err error) models.Message {
+	return models.Msg("dist_internal_error", err.Error(), map[string]any{"detail": err.Error()})
+}
+
+// projectEntryMessage 按 projectEntry 的失败语义给出消息键。
+func projectEntryMessage(project string, err error) models.Message {
+	switch {
+	case errors.Is(err, errKeyringNotInitialized):
+		return models.Msg("dist_keyring_not_initialized", err.Error(), nil)
+	case errors.As(err, new(*projectNotRegisteredError)):
+		return models.Msg("dist_project_not_registered", err.Error(), map[string]any{"project": project})
+	default:
+		return models.Plain(err.Error())
+	}
+}
+
+// projectEntry 返回项目公钥（未登记返回错误）。
 func (s *Server) projectEntry(project string) (model.KeyEntry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.keyring == nil {
-		return model.KeyEntry{}, fmt.Errorf("keyring not initialized")
+		return model.KeyEntry{}, errKeyringNotInitialized
 	}
 	e, ok := s.keyring.Projects[project]
 	if !ok {
-		return model.KeyEntry{}, fmt.Errorf("project not registered: %s", project)
+		return model.KeyEntry{}, &projectNotRegisteredError{project: project}
 	}
 	return e, nil
 }

@@ -19,6 +19,7 @@ import (
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/signing"
 	"HA-Cupbearer/internal/distribution/store"
+	"HA-Cupbearer/internal/models"
 )
 
 var projectNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
@@ -36,16 +37,16 @@ func (s *Server) handleBlobUpload(c *gin.Context) {
 	}
 	digest := c.GetHeader("X-Grail-Digest")
 	if !store.DigestRe.MatchString(digest) {
-		abort(c, http.StatusBadRequest, "X-Grail-Digest header (sha256:<64hex>) required")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_digest_header_required", "X-Grail-Digest header (sha256:<64hex>) required", nil))
 		return
 	}
 	size, err := s.store.PutBlob(c.Request.Body, digest, s.cfg.EffectiveMaxArtifactBytes())
 	if err != nil {
-		status := http.StatusBadRequest
+		status, code := http.StatusBadRequest, "dist_blob_upload_failed"
 		if errors.Is(err, store.ErrSizeCap) {
-			status = http.StatusRequestEntityTooLarge
+			status, code = http.StatusRequestEntityTooLarge, "dist_blob_size_cap_exceeded"
 		}
-		abort(c, status, err.Error())
+		abortMsg(c, status, models.Msg(code, err.Error(), map[string]any{"detail": err.Error()}))
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"digest": digest, "size": size})
@@ -55,7 +56,7 @@ func (s *Server) handleBlobUpload(c *gin.Context) {
 func (s *Server) requirePublishAny(c *gin.Context) bool {
 	if len(s.creds.PublishTokens) == 0 || bearerOf(c) == "" ||
 		!tokenMatchesAny(s.creds.PublishTokens, bearerOf(c)) {
-		abort(c, http.StatusUnauthorized, "publish token required")
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_publish_token_required", "publish token required", nil))
 		return false
 	}
 	return true
@@ -70,7 +71,7 @@ func (s *Server) handlePublish(c *gin.Context) {
 	project := c.Param("project")
 	channel := c.Param("channel")
 	if !store.ValidChannel(channel) {
-		abort(c, http.StatusNotFound, "unknown channel")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_channel", "unknown channel", map[string]any{"channel": channel}))
 		return
 	}
 	if !s.requireOrigin(c) {
@@ -80,35 +81,35 @@ func (s *Server) handlePublish(c *gin.Context) {
 		return
 	}
 	if _, err := s.projectEntry(project); err != nil {
-		abort(c, http.StatusNotFound, err.Error())
+		abortMsg(c, http.StatusNotFound, projectEntryMessage(project, err))
 		return
 	}
 
 	var req model.PublishRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		abort(c, http.StatusBadRequest, "parse publish request: "+err.Error())
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_publish_request_parse_failed", "parse publish request: "+err.Error(), map[string]any{"detail": err.Error()}))
 		return
 	}
 	if !store.VersionRe.MatchString(req.Version) {
-		abort(c, http.StatusBadRequest, "version string must match "+store.VersionRe.String())
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_version_format_invalid", "version string must match "+store.VersionRe.String(), map[string]any{"pattern": store.VersionRe.String()}))
 		return
 	}
 	if len(req.Resources) == 0 {
-		abort(c, http.StatusBadRequest, "at least one resource required")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_publish_no_resources", "at least one resource required", nil))
 		return
 	}
 	s.publishMu.Lock()
 	defer s.publishMu.Unlock()
 	existing, err := s.store.GetVersion(project, channel, req.Version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	ref := model.VersionRef{Project: project, Channel: channel, Version: req.Version}
 	if existing != nil {
 		if samePublishedResources(existing, req.Resources) {
 			if _, err := s.store.AppendJournal("publish", ref); err != nil {
-				abort(c, http.StatusInternalServerError, err.Error())
+				abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{
@@ -116,18 +117,18 @@ func (s *Server) handlePublish(c *gin.Context) {
 				"seq": existing.Manifest.Seq, "signature": existing.Envelope.Signature,
 			})
 		} else {
-			abort(c, http.StatusConflict, "version already published with different resources")
+			abortMsg(c, http.StatusConflict, models.Msg("dist_version_conflict", "version already published with different resources", map[string]any{"project": project, "channel": channel, "version": req.Version}))
 		}
 		return
 	}
 
 	retired, err := s.store.VersionRetired(ref)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if retired {
-		abort(c, http.StatusConflict, "version was retired and cannot be republished")
+		abortMsg(c, http.StatusConflict, models.Msg("dist_version_retired", "version was retired and cannot be republished", map[string]any{"project": project, "channel": channel, "version": req.Version}))
 		return
 	}
 
@@ -135,29 +136,31 @@ func (s *Server) handlePublish(c *gin.Context) {
 	resources := make([]model.Resource, 0, len(req.Resources))
 	externals := make(map[string]string)
 	type ingestionReport struct {
-		Digest string `json:"digest"`
-		State  string `json:"state"` // stored | external | failed
-		Detail string `json:"detail,omitempty"`
+		Digest       string         `json:"digest"`
+		State        string         `json:"state"` // stored | external | failed
+		Detail       string         `json:"detail,omitempty"`
+		DetailCode   string         `json:"detail_code,omitempty"`
+		DetailParams map[string]any `json:"detail_params,omitempty"`
 	}
 	var ingestions []ingestionReport
 	seenPlatforms := make(map[string]bool)
 
 	for _, pr := range req.Resources {
 		if !store.DigestRe.MatchString(pr.Digest) {
-			abort(c, http.StatusBadRequest, "resource "+pr.Name+": malformed digest")
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_digest_malformed", "resource "+pr.Name+": malformed digest", map[string]any{"name": pr.Name}))
 			return
 		}
 		if pr.Platform == "" || pr.Name == "" {
-			abort(c, http.StatusBadRequest, "resource name and platform required")
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_fields_missing", "resource name and platform required", nil))
 			return
 		}
 		if seenPlatforms[pr.Platform] || strings.ContainsAny(pr.Platform, "/?#%") {
-			abort(c, http.StatusBadRequest, "resource platform must be unique and URL-safe")
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_platform_invalid", "resource platform must be unique and URL-safe", map[string]any{"platform": pr.Platform}))
 			return
 		}
 		seenPlatforms[pr.Platform] = true
 		if pr.Size < 0 || (pr.Size > 0 && pr.Size > maxBytes) {
-			abort(c, http.StatusBadRequest, "resource "+pr.Name+": declared size breaches size cap")
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_size_exceeds_cap", "resource "+pr.Name+": declared size breaches size cap", map[string]any{"name": pr.Name, "max_bytes": maxBytes}))
 			return
 		}
 
@@ -165,25 +168,32 @@ func (s *Server) handlePublish(c *gin.Context) {
 		case pr.ExternalURL != "":
 			// URL 型：先做 SSRF 硬校验，再尝试摄取落盘（D4/D10）。
 			if _, err := httputil.ValidateExternalURL(pr.ExternalURL); err != nil {
-				abort(c, http.StatusBadRequest, "resource "+pr.Name+": "+err.Error())
+				abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_external_url_invalid", "resource "+pr.Name+": "+err.Error(), map[string]any{"name": pr.Name, "detail": err.Error()}))
 				return
 			}
 			if err := s.ingestExternal(c.Request.Context(), pr.ExternalURL, pr.Digest, maxBytes); err != nil {
 				externals[pr.Digest] = pr.ExternalURL
-				ingestions = append(ingestions, ingestionReport{Digest: pr.Digest, State: "external", Detail: err.Error()})
+				report := ingestionReport{Digest: pr.Digest, State: "external", Detail: err.Error()}
+				var f ingestionFailure
+				if errors.As(err, &f) {
+					report.DetailCode = f.message.Code
+					report.DetailParams = f.message.Params
+				}
+				ingestions = append(ingestions, report)
 			} else {
 				ingestions = append(ingestions, ingestionReport{Digest: pr.Digest, State: "stored"})
 			}
 		default:
 			blob, actualSize, err := s.store.OpenBlob(pr.Digest)
 			if err != nil {
-				abort(c, http.StatusBadRequest,
-					"resource "+pr.Name+": digest "+pr.Digest+" not in blob store (upload via POST /v1/blobs first, or declare external_url)")
+				abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_digest_missing",
+					"resource "+pr.Name+": digest "+pr.Digest+" not in blob store (upload via POST /v1/blobs first, or declare external_url)",
+					map[string]any{"name": pr.Name, "digest": pr.Digest}))
 				return
 			}
 			blob.Close()
 			if actualSize != pr.Size {
-				abort(c, http.StatusBadRequest, "resource size differs from stored blob")
+				abortMsg(c, http.StatusBadRequest, models.Msg("dist_resource_size_mismatch", "resource size differs from stored blob", map[string]any{"name": pr.Name}))
 				return
 			}
 			ingestions = append(ingestions, ingestionReport{Digest: pr.Digest, State: "stored"})
@@ -200,7 +210,7 @@ func (s *Server) handlePublish(c *gin.Context) {
 
 	seq, err := s.store.NextSeq(project, channel)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	platforms := uniquePlatforms(resources)
@@ -217,17 +227,17 @@ func (s *Server) handlePublish(c *gin.Context) {
 
 	entry, err := s.projectEntry(project)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	priv, err := signing.DecodePrivateKey(s.creds.ProjectPrivateKeys[project])
 	if err != nil {
-		abort(c, http.StatusInternalServerError, "project private key for "+project+": "+err.Error())
+		abortMsg(c, http.StatusInternalServerError, models.Msg("dist_project_key_unusable", "project private key for "+project+": "+err.Error(), map[string]any{"project": project, "detail": err.Error()}))
 		return
 	}
 	env, err := signing.SignEnvelope(manifest, entry.KeyID, priv)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 
@@ -237,11 +247,11 @@ func (s *Server) handlePublish(c *gin.Context) {
 		Externals: externals,
 	}
 	if err := s.store.PutVersion(project, channel, req.Version, rec); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if _, err := s.store.AppendJournal("publish", ref); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 
@@ -304,17 +314,27 @@ func (s *Server) ingestExternal(ctx context.Context, rawURL, expectDigest string
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("fetch external: %w", err)
+		return ingestionFailure{models.Msg("dist_external_fetch_failed", "fetch external: "+err.Error(),
+			map[string]any{"url": rawURL, "detail": err.Error()})}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetch external: GET %s -> %d", rawURL, resp.StatusCode)
+		return ingestionFailure{models.Msg("dist_external_status_unexpected",
+			fmt.Sprintf("fetch external: GET %s -> %d", rawURL, resp.StatusCode),
+			map[string]any{"url": rawURL, "status": resp.StatusCode})}
 	}
 	if _, err := s.store.PutBlob(resp.Body, expectDigest, maxBytes); err != nil {
-		return fmt.Errorf("ingest external: %w", err)
+		return ingestionFailure{models.Msg("dist_external_ingest_failed", "ingest external: "+err.Error(),
+			map[string]any{"digest": expectDigest, "detail": err.Error()})}
 	}
 	return nil
 }
+
+// ingestionFailure 携带稳定消息键的外部摄取失败（Error() 文本与既有
+// fmt.Errorf 输出逐字一致，兼容扩展）。
+type ingestionFailure struct{ message models.Message }
+
+func (f ingestionFailure) Error() string { return f.message.Text }
 
 // --- yank / 宽限期 ---
 
@@ -335,11 +355,11 @@ func (s *Server) handleYank(c *gin.Context) {
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version")
+		abortMsg(c, http.StatusNotFound, versionUnknownMessage(ref))
 		return
 	}
 	if rec.State.Yanked {
@@ -357,7 +377,7 @@ func (s *Server) handleYank(c *gin.Context) {
 			At: nowUTC(), Reason: body.Reason,
 		})
 	}); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	st := rec.State
@@ -365,7 +385,7 @@ func (s *Server) handleYank(c *gin.Context) {
 	st.YankAt = nowUTC()
 	st.Reason = body.Reason
 	if err := s.store.SetVersionState(ref.Project, ref.Channel, ref.Version, st); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	artifactActionSuccess(c, gin.H{"yanked": true})
@@ -380,11 +400,11 @@ func (s *Server) handleUnyank(c *gin.Context) {
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version")
+		abortMsg(c, http.StatusNotFound, versionUnknownMessage(ref))
 		return
 	}
 	if err := s.updateStates(func(sp *model.StatesPayload) {
@@ -397,7 +417,7 @@ func (s *Server) handleUnyank(c *gin.Context) {
 		}
 		sp.Yanked = out
 	}); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	st := rec.State
@@ -405,7 +425,7 @@ func (s *Server) handleUnyank(c *gin.Context) {
 	st.YankAt = ""
 	st.Reason = ""
 	if err := s.store.SetVersionState(ref.Project, ref.Channel, ref.Version, st); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	artifactActionSuccess(c, gin.H{"yanked": false})
@@ -422,11 +442,11 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version")
+		abortMsg(c, http.StatusNotFound, versionUnknownMessage(ref))
 		return
 	}
 	if rec.State.Grace {
@@ -436,7 +456,7 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 
 	refs, err := s.store.ReferencedBy(ref)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if len(refs) > 0 {
@@ -461,7 +481,7 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 			At: nowUTC(), RemoveAt: removeAt,
 		})
 	}); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	st := rec.State
@@ -469,7 +489,7 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 	st.GraceAt = nowUTC()
 	st.RemoveAt = removeAt
 	if err := s.store.SetVersionState(ref.Project, ref.Channel, ref.Version, st); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	artifactActionSuccess(c, gin.H{"grace": true, "remove_at": removeAt})
@@ -484,15 +504,15 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version")
+		abortMsg(c, http.StatusNotFound, versionUnknownMessage(ref))
 		return
 	}
 	if !rec.State.Grace {
-		abort(c, http.StatusNotFound, "version not in grace")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_version_not_in_grace", "version not in grace", map[string]any{"project": ref.Project, "channel": ref.Channel, "version": ref.Version}))
 		return
 	}
 	if err := s.updateStates(func(sp *model.StatesPayload) {
@@ -505,7 +525,7 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 		}
 		sp.Grace = out
 	}); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	st := rec.State
@@ -513,7 +533,7 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 	st.GraceAt = ""
 	st.RemoveAt = ""
 	if err := s.store.SetVersionState(ref.Project, ref.Channel, ref.Version, st); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	artifactActionSuccess(c, gin.H{"grace": false})
@@ -524,7 +544,7 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 func (s *Server) handleSyncChanges(c *gin.Context) {
 	info, ok := s.verifyNodeIdentity(c, "")
 	if !ok {
-		abort(c, http.StatusUnauthorized, "registered node identity required")
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_node_identity_required", "registered node identity required", nil))
 		return
 	}
 	if !s.allowSyncPoll(c, info.NodeID) {
@@ -538,7 +558,7 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 	}
 	entries, cursor, err := s.store.JournalSince(since)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 
@@ -552,7 +572,7 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 		case "publish":
 			rec, err := s.store.GetVersion(e.Ref.Project, e.Ref.Channel, e.Ref.Version)
 			if err != nil {
-				abort(c, http.StatusInternalServerError, err.Error())
+				abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 				return
 			}
 			if rec != nil {
@@ -584,19 +604,19 @@ func (s *Server) handleAdminRegisterProject(c *gin.Context) {
 		Name string `json:"name"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil || !projectNameRe.MatchString(body.Name) {
-		abort(c, http.StatusBadRequest, "project name must match "+projectNameRe.String())
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_project_name_invalid", "project name must match "+projectNameRe.String(), map[string]any{"pattern": projectNameRe.String()}))
 		return
 	}
 	s.publishMu.Lock()
 	defer s.publishMu.Unlock()
 	if _, err := s.projectEntry(body.Name); err == nil {
-		abort(c, http.StatusConflict, "project already registered: "+body.Name)
+		abortMsg(c, http.StatusConflict, models.Msg("dist_project_already_registered", "project already registered: "+body.Name, map[string]any{"project": body.Name}))
 		return
 	}
 
 	pub, priv, err := signing.GenerateKey()
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	keyID := body.Name + "-1"
@@ -608,7 +628,7 @@ func (s *Server) handleAdminRegisterProject(c *gin.Context) {
 			Created:   nowUTC(),
 		}
 	}); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	// 项目私钥只落在原站凭据文件（0600），绝不出服务端。
@@ -618,7 +638,7 @@ func (s *Server) handleAdminRegisterProject(c *gin.Context) {
 	s.creds.ProjectPrivateKeys[body.Name] = signing.EncodeKey(priv)
 	if s.credsPath != "" {
 		if err := config.SaveCredentials(s.credsPath, s.creds); err != nil {
-			abort(c, http.StatusInternalServerError, "persist project key: "+err.Error())
+			abortMsg(c, http.StatusInternalServerError, models.Msg("dist_project_key_persist_failed", "persist project key: "+err.Error(), map[string]any{"detail": err.Error()}))
 			return
 		}
 	}
@@ -635,12 +655,12 @@ func (s *Server) handleAdminRegisterNode(c *gin.Context) {
 	}
 	var req model.RegisterNodeRequest
 	if err := c.ShouldBindJSON(&req); err != nil || !projectNameRe.MatchString(req.Name) {
-		abort(c, http.StatusBadRequest, "node name must match "+projectNameRe.String())
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_node_name_invalid", "node name must match "+projectNameRe.String(), map[string]any{"pattern": projectNameRe.String()}))
 		return
 	}
 	for _, channel := range req.Channels {
 		if !store.ValidChannel(channel) {
-			abort(c, http.StatusBadRequest, "unknown channel: "+channel)
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_channel_unknown", "unknown channel: "+channel, map[string]any{"channel": channel}))
 			return
 		}
 	}
@@ -648,16 +668,16 @@ func (s *Server) handleAdminRegisterNode(c *gin.Context) {
 	defer s.nodesMu.Unlock()
 	existing, err := s.store.GetNode(req.Name)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if existing != nil {
-		abort(c, http.StatusConflict, "node already registered: "+req.Name)
+		abortMsg(c, http.StatusConflict, models.Msg("dist_node_already_registered", "node already registered: "+req.Name, map[string]any{"node": req.Name}))
 		return
 	}
 	pub, priv, err := signing.GenerateKey()
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	info := &model.NodeInfo{
@@ -667,7 +687,7 @@ func (s *Server) handleAdminRegisterNode(c *gin.Context) {
 		Created:   nowUTC(),
 	}
 	if err := s.store.PutNode(info); err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	// 私钥只在登记响应中出现一次（运维交接点）。
@@ -685,7 +705,7 @@ func (s *Server) handleAdminListNodes(c *gin.Context) {
 	}
 	nodes, err := s.store.ListNodes()
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"nodes": nodes})
@@ -697,15 +717,20 @@ func (s *Server) handleAdminDeleteNode(c *gin.Context) {
 	}
 	id := c.Param("node")
 	if !projectNameRe.MatchString(id) {
-		abort(c, http.StatusBadRequest, "invalid node name")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_node_delete_name_invalid", "invalid node name", map[string]any{"node": id}))
 		return
 	}
 	s.nodesMu.Lock()
 	defer s.nodesMu.Unlock()
 	if err := s.store.DeleteNode(id); err != nil {
-		abort(c, http.StatusNotFound, err.Error())
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_node_not_found", err.Error(), map[string]any{"node": id, "detail": err.Error()}))
 		return
 	}
 	delete(s.lastPoll, id)
 	c.JSON(http.StatusOK, gin.H{"revoked": id})
+}
+
+// versionUnknownMessage 是「unknown version」（无版本名回显）的稳定消息。
+func versionUnknownMessage(ref model.VersionRef) models.Message {
+	return models.Msg("dist_unknown_version", "unknown version", map[string]any{"project": ref.Project, "channel": ref.Channel, "version": ref.Version})
 }

@@ -26,6 +26,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"HA-Cupbearer/internal/models"
 )
 
 // Config 是面板监督的配置（Cupbearer config webui 段，旧名 maintenance_view
@@ -52,15 +54,16 @@ type Manager struct {
 	cupbearerURL string
 	deployToken  string
 
-	mu       sync.Mutex
-	mode     string // managed | reused | disabled | unavailable
-	address  string
-	pid      int
-	detail   string
-	cmd      *exec.Cmd
-	logFile  *os.File
-	stopping bool
-	stopCh   chan struct{}
+	mu        sync.Mutex
+	mode      string // managed | reused | disabled | unavailable
+	address   string
+	pid       int
+	detail    string
+	detailMsg models.Message // detail 的稳定消息键伴生（i18n，锁内写）
+	cmd       *exec.Cmd
+	logFile   *os.File
+	stopping  bool
+	stopCh    chan struct{}
 }
 
 // New 构造监督器。cupbearerURL 是面板要回连的 Cupbearer 地址，
@@ -76,13 +79,16 @@ func New(cfg Config, cupbearerURL, deployToken string) *Manager {
 }
 
 // StatusView 是只读状态视图（契约：GET /api/v1/deploy/webui）。
+// Detail 保留中文原文不动（兼容扩展原则）；DetailMsg 是伴生的结构化
+// 消息键（code/params/text），面板端按 code 查字典渲染，未登记回退 text。
 type StatusView struct {
-	Mode       string `json:"mode"`
-	Address    string `json:"address,omitempty"`
-	PID        int    `json:"pid,omitempty"`
-	Healthy    *bool  `json:"healthy,omitempty"`
-	BinaryPath string `json:"binary_path,omitempty"`
-	Detail     string `json:"detail,omitempty"`
+	Mode       string          `json:"mode"`
+	Address    string          `json:"address,omitempty"`
+	PID        int             `json:"pid,omitempty"`
+	Healthy    *bool           `json:"healthy,omitempty"`
+	BinaryPath string          `json:"binary_path,omitempty"`
+	Detail     string          `json:"detail,omitempty"`
+	DetailMsg  *models.Message `json:"detail_message,omitempty"`
 }
 
 // Start 执行识别/拉起流程（Cupbearer 启动时调用一次）。
@@ -92,7 +98,7 @@ func (m *Manager) Start(ctx context.Context) {
 
 	if !m.cfg.Enabled {
 		m.mode = "disabled"
-		m.detail = "webui.enabled=false"
+		m.setDetail(models.Msg("panel_disabled", "webui.enabled=false", nil))
 		return
 	}
 
@@ -100,7 +106,7 @@ func (m *Manager) Start(ctx context.Context) {
 	if probeWebUI(ctx, "http://"+m.cfg.Listen) {
 		m.mode = "reused"
 		m.address = m.cfg.Listen
-		m.detail = "已有健康的 Cupbearer WebUI 在运行，直接复用（不起第二份）"
+		m.setDetail(models.Msg("panel_reused_existing", "已有健康的 Cupbearer WebUI 在运行，直接复用（不起第二份）", nil))
 		log.Printf("webuimanager: reusing existing Cupbearer WebUI at %s", m.cfg.Listen)
 		return
 	}
@@ -109,8 +115,8 @@ func (m *Manager) Start(ctx context.Context) {
 	binary := m.findBinary()
 	if binary == "" {
 		m.mode = "unavailable"
-		m.detail = "未找到 Cupbearer WebUI 二进制：请把二进制放到 Cupbearer 同目录，" +
-			"或在配置 webui.binary_path 指定路径（容器形态可忽略：面板是独立 compose 服务）"
+		m.setDetail(models.Msg("panel_binary_missing", "未找到 Cupbearer WebUI 二进制：请把二进制放到 Cupbearer 同目录，"+
+			"或在配置 webui.binary_path 指定路径（容器形态可忽略：面板是独立 compose 服务）", nil))
 		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
@@ -123,7 +129,9 @@ func (m *Manager) Start(ctx context.Context) {
 	}
 	if listen == "" {
 		m.mode = "unavailable"
-		m.detail = fmt.Sprintf("从 %s 起 %d 个端口均被占用且都不是面板，放弃自动拉起", m.cfg.Listen, maxPortProbe)
+		m.setDetail(models.Msg("panel_ports_occupied",
+			fmt.Sprintf("从 %s 起 %d 个端口均被占用且都不是面板，放弃自动拉起", m.cfg.Listen, maxPortProbe),
+			map[string]any{"listen": m.cfg.Listen, "probe_count": maxPortProbe}))
 		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
@@ -131,19 +139,21 @@ func (m *Manager) Start(ctx context.Context) {
 	// 4. 生成面板配置并拉起受管子进程。
 	if err := m.writeWebUIConfig(listen); err != nil {
 		m.mode = "unavailable"
-		m.detail = "生成 Cupbearer WebUI 配置失败：" + err.Error()
+		m.setDetail(models.Msg("panel_config_write_failed", "生成 Cupbearer WebUI 配置失败："+err.Error(),
+			map[string]any{"error": err.Error()}))
 		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 	if err := m.spawn(binary, listen); err != nil {
 		m.mode = "unavailable"
-		m.detail = "拉起 Cupbearer WebUI 失败：" + err.Error()
+		m.setDetail(models.Msg("panel_spawn_failed", "拉起 Cupbearer WebUI 失败："+err.Error(),
+			map[string]any{"error": err.Error()}))
 		log.Printf("webuimanager: %s", m.detail)
 		return
 	}
 	m.mode = "managed"
 	m.address = listen
-	m.detail = "受管子进程（配置自动生成，凭据服务端持有）"
+	m.setDetail(models.Msg("panel_managed", "受管子进程（配置自动生成，凭据服务端持有）", nil))
 	log.Printf("webuimanager: started Cupbearer WebUI (pid %d) at %s", m.pid, listen)
 	go m.supervise(binary)
 }
@@ -174,7 +184,7 @@ func (m *Manager) Stop() {
 // Status 返回当前监督状态（含一次主动健康探测）。
 func (m *Manager) Status(ctx context.Context) StatusView {
 	m.mu.Lock()
-	view := StatusView{Mode: m.mode, Address: m.address, PID: m.pid, Detail: m.detail, BinaryPath: m.cfg.BinaryPath}
+	view := StatusView{Mode: m.mode, Address: m.address, PID: m.pid, Detail: m.detail, DetailMsg: m.detailMsg.Ref(), BinaryPath: m.cfg.BinaryPath}
 	m.mu.Unlock()
 	if view.Address != "" && (view.Mode == "managed" || view.Mode == "reused") {
 		healthy := probeWebUI(ctx, "http://"+view.Address)
@@ -184,6 +194,12 @@ func (m *Manager) Status(ctx context.Context) StatusView {
 }
 
 // --- 内部 ---
+
+// setDetail 同步写入 detail 原文与结构化消息伴生（调用方需持锁）。
+func (m *Manager) setDetail(msg models.Message) {
+	m.detail = msg.Text
+	m.detailMsg = msg
+}
 
 func (m *Manager) findBinary() string {
 	if m.cfg.BinaryPath != "" {
@@ -230,7 +246,9 @@ func (m *Manager) pickListen() (string, bool) {
 			// 顺延口上已有健康的面板：同样复用，不起第二份。
 			m.mode = "reused"
 			m.address = addr
-			m.detail = fmt.Sprintf("端口 %d 已有健康的 Cupbearer WebUI，直接复用", base+i)
+			m.setDetail(models.Msg("panel_reused_port",
+				fmt.Sprintf("端口 %d 已有健康的 Cupbearer WebUI，直接复用", base+i),
+				map[string]any{"port": base + i}))
 			return "", true
 		}
 		ln, err := net.Listen("tcp", addr)
@@ -365,8 +383,10 @@ func (m *Manager) supervise(binary string) {
 		if len(fastFails) > maxFastRestarts {
 			m.mode = "unavailable"
 			m.pid = 0
-			m.detail = fmt.Sprintf("Cupbearer WebUI 在 %s 内连续退出超过 %d 次，停止自动重启（见工作目录日志）",
-				fastRestartWindow, maxFastRestarts)
+			m.setDetail(models.Msg("panel_restart_abandoned",
+				fmt.Sprintf("Cupbearer WebUI 在 %s 内连续退出超过 %d 次，停止自动重启（见工作目录日志）",
+					fastRestartWindow, maxFastRestarts),
+				map[string]any{"window": fastRestartWindow.String(), "max_restarts": maxFastRestarts}))
 			m.mu.Unlock()
 			log.Printf("webuimanager: giving up on supervised Cupbearer WebUI: %s", m.detail)
 			return
@@ -385,11 +405,12 @@ func (m *Manager) supervise(binary string) {
 			return
 		}
 		if err := m.spawn(binary, listen); err != nil {
-			m.detail = "重启 Cupbearer WebUI 失败：" + err.Error()
+			m.setDetail(models.Msg("panel_restart_failed", "重启 Cupbearer WebUI 失败："+err.Error(),
+				map[string]any{"error": err.Error()}))
 			log.Printf("webuimanager: restart failed: %v", err)
 		} else {
 			m.mode = "managed"
-			m.detail = "受管子进程（发生过自动重启）"
+			m.setDetail(models.Msg("panel_managed_restarted", "受管子进程（发生过自动重启）", nil))
 			backoff = time.Second
 		}
 		m.mu.Unlock()

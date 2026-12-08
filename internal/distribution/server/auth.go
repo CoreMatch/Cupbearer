@@ -23,6 +23,7 @@ import (
 	"HA-Cupbearer/internal/distribution/config"
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/signing"
+	"HA-Cupbearer/internal/models"
 )
 
 const nodeSigWindow = 300 * time.Second
@@ -69,7 +70,7 @@ func tokenMatchesAny(entries []config.TokenEntry, token string) bool {
 func (s *Server) requireAdmin(c *gin.Context) bool {
 	if s.creds.AdminToken == "" ||
 		subtle.ConstantTimeCompare([]byte(s.creds.AdminToken), []byte(bearerOf(c))) != 1 {
-		abort(c, http.StatusUnauthorized, "admin token required")
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_admin_token_required", "admin token required", nil))
 		return false
 	}
 	return true
@@ -78,7 +79,7 @@ func (s *Server) requireAdmin(c *gin.Context) bool {
 // requireOrigin 将发布、项目密钥管理和版本维护限制在原站。
 func (s *Server) requireOrigin(c *gin.Context) bool {
 	if s.cfg.Node.Role != "root" {
-		abort(c, http.StatusForbidden, "this node is a mirror: publish/maintenance is served by the origin")
+		abortMsg(c, http.StatusForbidden, models.Msg("dist_origin_required", "this node is a mirror: publish/maintenance is served by the origin", nil))
 		return false
 	}
 	return true
@@ -87,7 +88,7 @@ func (s *Server) requireOrigin(c *gin.Context) bool {
 // requirePublish 校验发布令牌的渠道范围。
 func (s *Server) requirePublish(c *gin.Context, channel string) bool {
 	if !tokenMatches(s.creds.PublishTokens, bearerOf(c), channel) {
-		abort(c, http.StatusUnauthorized, "publish token required for channel "+channel)
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_publish_channel_token_required", "publish token required for channel "+channel, map[string]any{"channel": channel}))
 		return false
 	}
 	return true
@@ -104,14 +105,14 @@ func (s *Server) requireRead(c *gin.Context, channel string) bool {
 	if _, ok := s.verifyNodeIdentity(c, channel); ok {
 		return true
 	}
-	abort(c, http.StatusUnauthorized, "channel "+channel+" requires read credentials")
+	abortMsg(c, http.StatusUnauthorized, models.Msg("dist_read_credentials_required", "channel "+channel+" requires read credentials", map[string]any{"channel": channel}))
 	return false
 }
 
 // requireNode 仅放行持有效节点身份且渠道权限覆盖的请求。
 func (s *Server) requireNode(c *gin.Context, channel string) bool {
 	if _, ok := s.verifyNodeIdentity(c, channel); !ok {
-		abort(c, http.StatusUnauthorized, "registered node identity required")
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_node_identity_required", "registered node identity required", nil))
 		return false
 	}
 	return true
@@ -129,7 +130,7 @@ func (s *Server) allowSyncPoll(c *gin.Context, id string) bool {
 	if last, ok := s.lastPoll[id]; ok {
 		if elapsed := int64(now.Sub(last) / time.Second); elapsed < interval {
 			c.Header("Retry-After", strconv.FormatInt(interval-elapsed, 10))
-			abort(c, http.StatusTooManyRequests, "sync polling too frequently")
+			abortMsg(c, http.StatusTooManyRequests, models.Msg("dist_sync_poll_too_frequent", "sync polling too frequently", map[string]any{"retry_after_seconds": interval - elapsed}))
 			return false
 		}
 	}
@@ -189,8 +190,18 @@ func nodeChannelAllowed(channels []string, channel string) bool {
 }
 
 func abort(c *gin.Context, status int, msg string) {
+	abortMsg(c, status, models.Plain(msg))
+}
+
+// abortMsg 是带稳定消息键（i18n 伴生）的错误出口。兼容扩展：既有
+// success/code/message 与 error 字段的类型与内容保持不变；结构化键
+// 以伴生字段下发——运维侧为顶层 message_code/message_params，
+// 节点原始面为顶层 code/params（该信封此前没有 code 字段）。
+// m.Text 必须与既有 message/error 字段逐字一致（前端回退渲染用）。
+func abortMsg(c *gin.Context, status int, m models.Message) {
 	if c.GetBool(operatorRequest) {
 		code := "invalid_request"
+		text := m.Text
 		switch status {
 		case http.StatusUnauthorized:
 			code = "invalid_credentials"
@@ -199,12 +210,26 @@ func abort(c *gin.Context, status int, msg string) {
 		case http.StatusNotFound:
 			code = "distribution_version_not_found"
 		case http.StatusInternalServerError:
-			code, msg = "internal_error", "artifact distribution operation failed"
+			code, text = "internal_error", "artifact distribution operation failed"
 		}
-		c.AbortWithStatusJSON(status, gin.H{"success": false, "code": code, "message": msg})
+		out := gin.H{"success": false, "code": code, "message": text}
+		if m.Code != "" {
+			out["message_code"] = m.Code
+			if len(m.Params) > 0 {
+				out["message_params"] = m.Params
+			}
+		}
+		c.AbortWithStatusJSON(status, out)
 		return
 	}
-	c.AbortWithStatusJSON(status, gin.H{"error": msg})
+	out := gin.H{"error": m.Text}
+	if m.Code != "" {
+		out["code"] = m.Code
+		if len(m.Params) > 0 {
+			out["params"] = m.Params
+		}
+	}
+	c.AbortWithStatusJSON(status, out)
 }
 
 func abortf(c *gin.Context, status int, format string, args ...any) {

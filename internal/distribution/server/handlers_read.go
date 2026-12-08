@@ -10,6 +10,7 @@ import (
 
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/store"
+	"HA-Cupbearer/internal/models"
 )
 
 func (s *Server) handleHealthz(c *gin.Context) {
@@ -25,7 +26,7 @@ func (s *Server) handleHealthz(c *gin.Context) {
 func (s *Server) handleKeyring(c *gin.Context) {
 	env := s.store.Keyring()
 	if env == nil {
-		abort(c, http.StatusNotFound, "keyring not initialized on this node")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_keyring_not_initialized_node", "keyring not initialized on this node", nil))
 		return
 	}
 	c.JSON(http.StatusOK, env)
@@ -34,7 +35,7 @@ func (s *Server) handleKeyring(c *gin.Context) {
 func (s *Server) handleRevocations(c *gin.Context) {
 	env := s.store.States()
 	if env == nil {
-		abort(c, http.StatusNotFound, "states document not initialized on this node")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_states_not_initialized_node", "states document not initialized on this node", nil))
 		return
 	}
 	c.JSON(http.StatusOK, env)
@@ -53,7 +54,7 @@ func (s *Server) handleListVersions(c *gin.Context) {
 	project := c.Param("project")
 	channel := c.Param("channel")
 	if !store.ValidChannel(channel) {
-		abort(c, http.StatusNotFound, "unknown channel")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_channel", "unknown channel", map[string]any{"channel": channel}))
 		return
 	}
 	if !s.requireRead(c, channel) {
@@ -61,7 +62,7 @@ func (s *Server) handleListVersions(c *gin.Context) {
 	}
 	recs, err := s.store.ListVersions(project, channel)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	includeAll := c.Query("include_unselectable") == "true"
@@ -136,7 +137,7 @@ func (s *Server) handleResolve(c *gin.Context) {
 	project := c.Param("project")
 	channel := c.Param("channel")
 	if !store.ValidChannel(channel) {
-		abort(c, http.StatusNotFound, "unknown channel")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_channel", "unknown channel", map[string]any{"channel": channel}))
 		return
 	}
 	if !s.requireRead(c, channel) {
@@ -150,7 +151,7 @@ func (s *Server) handleResolve(c *gin.Context) {
 	if version == "latest" {
 		recs, err := s.store.ListVersions(project, channel)
 		if err != nil {
-			abort(c, http.StatusInternalServerError, err.Error())
+			abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 			return
 		}
 		for _, r := range recs { // seq 倒序
@@ -165,8 +166,8 @@ func (s *Server) handleResolve(c *gin.Context) {
 			break
 		}
 		if rec == nil {
-			abort(c, http.StatusNotFound, "no selectable version in "+project+"/"+channel+
-				" (all yanked/in grace, or none match platform)")
+			abortMsg(c, http.StatusNotFound, models.Msg("dist_no_selectable_version", "no selectable version in "+project+"/"+channel+
+				" (all yanked/in grace, or none match platform)", map[string]any{"project": project, "channel": channel}))
 			return
 		}
 		resolvedFrom = "latest"
@@ -174,11 +175,11 @@ func (s *Server) handleResolve(c *gin.Context) {
 		var err error
 		rec, err = s.store.GetVersion(project, channel, version)
 		if err != nil {
-			abort(c, http.StatusInternalServerError, err.Error())
+			abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 			return
 		}
 		if rec == nil {
-			abort(c, http.StatusNotFound, "unknown version "+version)
+			abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_version_named", "unknown version "+version, map[string]any{"project": project, "channel": channel, "version": version}))
 			return
 		}
 		resolvedFrom = "pinned"
@@ -208,7 +209,7 @@ func (s *Server) handleGetVersion(c *gin.Context) {
 	channel := c.Param("channel")
 	version := c.Param("version")
 	if !store.ValidChannel(channel) {
-		abort(c, http.StatusNotFound, "unknown channel")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_channel", "unknown channel", map[string]any{"channel": channel}))
 		return
 	}
 	if !s.requireRead(c, channel) {
@@ -216,11 +217,11 @@ func (s *Server) handleGetVersion(c *gin.Context) {
 	}
 	rec, err := s.store.GetVersion(project, channel, version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version "+version)
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_version_named", "unknown version "+version, map[string]any{"project": project, "channel": channel, "version": version}))
 		return
 	}
 	c.JSON(http.StatusOK, rec.Envelope)
@@ -235,7 +236,7 @@ func (s *Server) handleCanonical(c *gin.Context) {
 	version := c.Param("version")
 	platform := c.Param("platform")
 	if !store.ValidChannel(channel) {
-		abort(c, http.StatusNotFound, "unknown channel")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_channel", "unknown channel", map[string]any{"channel": channel}))
 		return
 	}
 	if !s.requireRead(c, channel) {
@@ -243,11 +244,11 @@ func (s *Server) handleCanonical(c *gin.Context) {
 	}
 	rec, err := s.store.GetVersion(project, channel, version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil {
-		abort(c, http.StatusNotFound, "unknown version")
+		abortMsg(c, http.StatusNotFound, versionUnknownMessage(ref2(project, channel, version)))
 		return
 	}
 	var res *model.Resource
@@ -258,7 +259,7 @@ func (s *Server) handleCanonical(c *gin.Context) {
 		}
 	}
 	if res == nil {
-		abort(c, http.StatusNotFound, "no resource for platform "+platform)
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_no_resource_for_platform", "no resource for platform "+platform, map[string]any{"project": project, "channel": channel, "version": version, "platform": platform}))
 		return
 	}
 	if rec.State.Yanked {
@@ -271,7 +272,7 @@ func (s *Server) handleCanonical(c *gin.Context) {
 	if s.store.HasBlob(res.Digest) {
 		f, size, err := s.store.OpenBlob(res.Digest)
 		if err != nil {
-			abort(c, http.StatusInternalServerError, err.Error())
+			abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 			return
 		}
 		defer f.Close()
@@ -285,7 +286,7 @@ func (s *Server) handleCanonical(c *gin.Context) {
 			c.Redirect(http.StatusFound, ext)
 			return
 		}
-		abort(c, http.StatusNotFound, "bytes not available on origin (no blob, no external)")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_bytes_unavailable_origin", "bytes not available on origin (no blob, no external)", map[string]any{"project": project, "channel": channel, "version": version, "platform": platform}))
 		return
 	}
 	// 镜像未持有字节：转上级节点的对应规范 URL（设计稿 8.5）。
@@ -296,7 +297,7 @@ func (s *Server) handleCanonical(c *gin.Context) {
 func (s *Server) handleBlobGet(c *gin.Context) {
 	project, channel, version := c.Query("project"), c.Query("channel"), c.Query("version")
 	if !projectNameRe.MatchString(project) || !store.ValidChannel(channel) || !store.VersionRe.MatchString(version) {
-		abort(c, http.StatusBadRequest, "project, channel and version are required")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_blob_query_params_required", "project, channel and version are required", nil))
 		return
 	}
 	if !s.requireNode(c, channel) {
@@ -304,29 +305,34 @@ func (s *Server) handleBlobGet(c *gin.Context) {
 	}
 	digest := c.Param("digest")
 	if !store.DigestRe.MatchString(digest) {
-		abort(c, http.StatusNotFound, "malformed digest")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_digest_malformed", "malformed digest", map[string]any{"digest": digest}))
 		return
 	}
 	rec, err := s.store.GetVersion(project, channel, version)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	if rec == nil || !slices.ContainsFunc(rec.Manifest.Resources, func(res model.Resource) bool {
 		return res.Digest == digest
 	}) {
-		abort(c, http.StatusNotFound, "blob not referenced by this version")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_blob_not_referenced", "blob not referenced by this version", map[string]any{"digest": digest}))
 		return
 	}
 	if !s.store.HasBlob(digest) {
-		abort(c, http.StatusNotFound, "blob not stored on this node")
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_blob_not_stored", "blob not stored on this node", map[string]any{"digest": digest}))
 		return
 	}
 	f, size, err := s.store.OpenBlob(digest)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	defer f.Close()
 	c.DataFromReader(http.StatusOK, size, "application/octet-stream", f, nil)
+}
+
+// ref2 便捷构造版本引用（读侧消息参数用）。
+func ref2(project, channel, version string) model.VersionRef {
+	return model.VersionRef{Project: project, Channel: channel, Version: version}
 }

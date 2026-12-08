@@ -9,6 +9,7 @@ import (
 
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/store"
+	"HA-Cupbearer/internal/models"
 	"github.com/gin-gonic/gin"
 )
 
@@ -36,7 +37,7 @@ func (s *Server) ListArtifacts(c *gin.Context) {
 	if envelope := s.store.Keyring(); envelope != nil {
 		var keyring model.KeyringPayload
 		if err := json.Unmarshal(envelope.Payload, &keyring); err != nil {
-			abort(c, http.StatusInternalServerError, err.Error())
+			abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 			return
 		}
 		projects = slices.Sorted(maps.Keys(keyring.Projects))
@@ -45,11 +46,11 @@ func (s *Server) ListArtifacts(c *gin.Context) {
 	data := gin.H{"projects": projects, "versions": []artifactVersion{}, "next_cursor": ""}
 	project, channel := c.Query("project"), c.Query("channel")
 	if project == "" && channel == "" && c.Query("cursor") == "" {
-		operatorSuccess(c, "distribution projects listed", data)
+		operatorSuccess(c, models.Msg("dist_projects_listed", "distribution projects listed", nil), data)
 		return
 	}
 	if !projectNameRe.MatchString(project) || !store.ValidChannel(channel) {
-		abort(c, http.StatusBadRequest, "valid project and channel are required")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_artifact_query_required", "valid project and channel are required", map[string]any{"project": project, "channel": channel}))
 		return
 	}
 
@@ -58,13 +59,13 @@ func (s *Server) ListArtifacts(c *gin.Context) {
 		var err error
 		cursor, err = strconv.ParseInt(value, 10, 64)
 		if err != nil || cursor < 1 {
-			abort(c, http.StatusBadRequest, "invalid artifact catalog cursor")
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_artifact_cursor_invalid", "invalid artifact catalog cursor", map[string]any{"cursor": value}))
 			return
 		}
 	}
 	records, err := s.store.ListVersions(project, channel)
 	if err != nil {
-		abort(c, http.StatusInternalServerError, err.Error())
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
 		return
 	}
 	versions := make([]artifactVersion, 0, artifactPageSize)
@@ -86,7 +87,7 @@ func (s *Server) ListArtifacts(c *gin.Context) {
 		lastSeq = m.Seq
 	}
 	data["versions"] = versions
-	operatorSuccess(c, "distribution artifacts listed", data)
+	operatorSuccess(c, models.Msg("dist_artifacts_listed", "distribution artifacts listed", map[string]any{"project": project, "channel": channel}), data)
 }
 
 // ChangeArtifactState applies the existing Grail maintenance operations with the
@@ -98,7 +99,7 @@ func (s *Server) ChangeArtifactState(c *gin.Context) {
 	}
 	ref := refOf(c)
 	if !projectNameRe.MatchString(ref.Project) || !store.ValidChannel(ref.Channel) || !store.VersionRe.MatchString(ref.Version) {
-		abort(c, http.StatusBadRequest, "invalid artifact version reference")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_artifact_ref_invalid", "invalid artifact version reference", map[string]any{"project": ref.Project, "channel": ref.Channel, "version": ref.Version}))
 		return
 	}
 	switch c.Param("action") {
@@ -111,17 +112,26 @@ func (s *Server) ChangeArtifactState(c *gin.Context) {
 	case "cancel-deprecate":
 		s.handleCancelDeprecate(c)
 	default:
-		abort(c, http.StatusBadRequest, "unknown artifact maintenance action")
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_maintenance_action_unknown", "unknown artifact maintenance action", map[string]any{"action": c.Param("action")}))
 	}
 }
 
-func operatorSuccess(c *gin.Context, message string, data gin.H) {
-	c.JSON(http.StatusOK, gin.H{"success": true, "message": message, "data": data})
+// operatorSuccess 兼容扩展：既有 success/message/data 字段不变，
+// 稳定消息键以 message_code/message_params 伴生字段下发。
+func operatorSuccess(c *gin.Context, message models.Message, data gin.H) {
+	out := gin.H{"success": true, "message": message.Text, "data": data}
+	if message.Code != "" {
+		out["message_code"] = message.Code
+		if len(message.Params) > 0 {
+			out["message_params"] = message.Params
+		}
+	}
+	c.JSON(http.StatusOK, out)
 }
 
 func artifactActionSuccess(c *gin.Context, data gin.H) {
 	if c.GetBool(operatorRequest) {
-		operatorSuccess(c, "artifact state updated", data)
+		operatorSuccess(c, models.Msg("dist_artifact_state_updated", "artifact state updated", nil), data)
 		return
 	}
 	c.JSON(http.StatusOK, data)
@@ -132,9 +142,13 @@ func artifactReferenced(c *gin.Context, refs []model.VersionRef) {
 	if c.GetBool(operatorRequest) {
 		c.JSON(http.StatusConflict, gin.H{
 			"success": false, "code": "distribution_version_referenced", "message": message,
-			"data": gin.H{"referenced_by": refs},
+			"message_code": "dist_version_referenced_by_lineage",
+			"data":         gin.H{"referenced_by": refs},
 		})
 		return
 	}
-	c.JSON(http.StatusConflict, gin.H{"error": message, "referenced_by": refs})
+	c.JSON(http.StatusConflict, gin.H{
+		"error": message, "code": "dist_version_referenced_by_lineage",
+		"referenced_by": refs,
+	})
 }
