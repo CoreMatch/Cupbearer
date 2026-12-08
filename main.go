@@ -19,6 +19,7 @@ import (
 	"HA-Cupbearer/internal/config"
 	"HA-Cupbearer/internal/distribution"
 	distributionconfig "HA-Cupbearer/internal/distribution/config"
+	distributionserver "HA-Cupbearer/internal/distribution/server"
 	"HA-Cupbearer/internal/docker"
 	"HA-Cupbearer/internal/orchestrator"
 	"HA-Cupbearer/internal/server"
@@ -44,6 +45,7 @@ func main() {
 	}
 
 	var distributionDone chan error
+	var distributionNode *distributionserver.Server
 	distributionStatus := server.DistributionStatus{}
 	enabled := *distributionConfig != ""
 	if cfg.Distribution.Enabled != nil {
@@ -60,6 +62,10 @@ func main() {
 		if err != nil {
 			log.Fatalf("load distribution credentials: %v", err)
 		}
+		distributionNode, err = distribution.NewNode(node, credentials, credsPath)
+		if err != nil {
+			log.Fatalf("open distribution node: %v", err)
+		}
 		distributionStatus = server.DistributionStatus{
 			Enabled: true,
 			Role:    node.Node.Role,
@@ -71,7 +77,7 @@ func main() {
 		}
 		distributionDone = make(chan error, 1)
 		go func() {
-			distributionDone <- distribution.Serve(ctx, node, credentials, credsPath)
+			distributionDone <- distribution.Serve(ctx, node, distributionNode)
 		}()
 	}
 
@@ -128,7 +134,7 @@ func main() {
 	webui.Start(context.Background())
 	defer webui.Stop()
 
-	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus)
+	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus, distributionNode)
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
 	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的面板。

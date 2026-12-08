@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"HA-Cupbearer/internal/bootstrap"
+	distributionserver "HA-Cupbearer/internal/distribution/server"
 	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
 
@@ -12,22 +13,29 @@ import (
 )
 
 type Handler struct {
-	cfg          *models.Config
-	orch         *orchestrator.Orchestrator // nil = 编排关闭（零回归）
-	deployToken  string
-	boot         *bootstrap.Engine // nil = 初始化层未装配
-	webui        WebUIStatusSource // nil = 面板监督未装配
-	distribution DistributionStatus
+	cfg              *models.Config
+	orch             *orchestrator.Orchestrator // nil = 编排关闭（零回归）
+	deployToken      string
+	boot             *bootstrap.Engine // nil = 初始化层未装配
+	webui            WebUIStatusSource // nil = 面板监督未装配
+	distribution     DistributionStatus
+	distributionNode *distributionserver.Server
 }
 
 func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *Handler {
 	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, webui: webui}
 }
 
-func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus) *gin.Engine {
+func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus, distributionNode *distributionserver.Server) *gin.Engine {
 	router := gin.Default()
 	handler := NewHandler(cfg, orch, deployToken, boot, webui)
 	handler.distribution = distribution
+	handler.distributionNode = distributionNode
+
+	distributionAPI := router.Group("/api/v1/distribution")
+	distributionAPI.Use(handler.operatorAuth)
+	distributionAPI.GET("/artifacts", handler.getDistributionArtifacts)
+	distributionAPI.POST("/artifacts/:project/:channel/:version/:action", handler.changeDistributionArtifact)
 
 	router.GET("/healthz", handler.Healthz)
 
@@ -62,17 +70,17 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 		}
 
 		// 首次运行初始化面（独立于 orchestration.enabled；变更面经
-		// bootstrapAuth 强制 X-Deploy-Token，fail-closed）。组前缀写全路径，
+		// operatorAuth 强制 X-Deploy-Token，fail-closed）。组前缀写全路径，
 		// 与 MC-Contract 的路由级 drift 提取（单层 Group 前缀解析）保持可校验。
 		bootstrapGroup := router.Group("/api/v1/deploy/bootstrap")
 		{
 			bootstrapGroup.GET("/status", handler.GetBootstrapStatus)
 			bootstrapGroup.GET("/infra", handler.GetBootstrapInfra)
-			bootstrapGroup.POST("/infra/mysql", handler.bootstrapAuth, handler.PostBootstrapInfraMySQL)
-			bootstrapGroup.POST("/infra/redis", handler.bootstrapAuth, handler.PostBootstrapInfraRedis)
-			bootstrapGroup.POST("/credential-hints", handler.bootstrapAuth, handler.PostBootstrapCredentialHints)
-			bootstrapGroup.POST("/plan", handler.bootstrapAuth, handler.PostBootstrapPlan)
-			bootstrapGroup.POST("/run", handler.bootstrapAuth, handler.PostBootstrapRun)
+			bootstrapGroup.POST("/infra/mysql", handler.operatorAuth, handler.PostBootstrapInfraMySQL)
+			bootstrapGroup.POST("/infra/redis", handler.operatorAuth, handler.PostBootstrapInfraRedis)
+			bootstrapGroup.POST("/credential-hints", handler.operatorAuth, handler.PostBootstrapCredentialHints)
+			bootstrapGroup.POST("/plan", handler.operatorAuth, handler.PostBootstrapPlan)
+			bootstrapGroup.POST("/run", handler.operatorAuth, handler.PostBootstrapRun)
 			bootstrapGroup.GET("/runs", handler.GetBootstrapRuns)
 			bootstrapGroup.GET("/runs/:id", handler.GetBootstrapRun)
 		}

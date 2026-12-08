@@ -66,7 +66,7 @@ func startTinyvisorStub(t *testing.T, key string) *httptest.Server {
 func newDeployTestEnv(t *testing.T, orch *orchestrator.Orchestrator, cfg *models.Config) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	return NewRouter(cfg, orch, "test-deploy-token", nil, nil, DistributionStatus{})
+	return NewRouter(cfg, orch, "test-deploy-token", nil, nil, DistributionStatus{}, nil)
 }
 
 func buildOrchestrationEnv(t *testing.T) (*orchestrator.Orchestrator, *models.Config, int) {
@@ -326,7 +326,7 @@ func TestGetDeployPreflight(t *testing.T) {
 func TestGetDeployPreflightDisabled(t *testing.T) {
 	_, cfg, _ := buildOrchestrationEnv(t)
 	gin.SetMode(gin.TestMode)
-	router := NewRouter(cfg, nil, "", nil, nil, DistributionStatus{})
+	router := NewRouter(cfg, nil, "", nil, nil, DistributionStatus{}, nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/preflight", nil))
 	if w.Code != http.StatusServiceUnavailable {
@@ -468,7 +468,7 @@ func TestDeployReleaseChannelEndpoints(t *testing.T) {
 
 	// 编排关闭：GET/POST 均 503，不 panic。
 	gin.SetMode(gin.TestMode)
-	offRouter := NewRouter(cfg, nil, "test-deploy-token", nil, nil, DistributionStatus{})
+	offRouter := NewRouter(cfg, nil, "test-deploy-token", nil, nil, DistributionStatus{}, nil)
 	w = httptest.NewRecorder()
 	offRouter.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
 	if w.Code != http.StatusServiceUnavailable {

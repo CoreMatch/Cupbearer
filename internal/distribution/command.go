@@ -168,27 +168,28 @@ func cmdServer(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	return Serve(ctx, cfg, creds, *credsPath)
-}
-
-// Serve runs the distribution listener until its context is canceled.
-func Serve(ctx context.Context, cfg *config.Config, creds *config.Credentials, credsPath string) error {
-	st, err := store.Open(cfg.Node.DataDir)
+	node, err := NewNode(cfg, creds, *credsPath)
 	if err != nil {
 		return err
+	}
+	return Serve(ctx, cfg, node)
+}
+
+// NewNode opens the store shared by the listener and the operator API.
+func NewNode(cfg *config.Config, creds *config.Credentials, credsPath string) (*server.Server, error) {
+	st, err := store.Open(cfg.Node.DataDir)
+	if err != nil {
+		return nil, err
 	}
 	srv, err := server.New(cfg, creds, credsPath, st)
 	if err != nil {
-		return err
+		return nil, err
 	}
-
-	ctx, stop := context.WithCancel(ctx)
-	defer stop()
 
 	if cfg.Node.Role == "mirror" {
 		nodeKey, err := signing.DecodePrivateKey(creds.NodePrivateKey)
 		if err != nil || creds.NodeID == "" {
-			return fmt.Errorf("mirror requires node_id + node_private_key in credentials (register via `cupbearer distribution admin node add` on the upper tier)")
+			return nil, fmt.Errorf("mirror requires node_id + node_private_key in credentials (register via `cupbearer distribution admin node add` on the upper tier)")
 		}
 		cl := client.New(cfg.Mirror.UpstreamBaseURL).WithNodeIdentity(creds.NodeID, nodeKey)
 		srv.OnSyncOnce = func(syncCtx context.Context) error {
@@ -204,6 +205,13 @@ func Serve(ctx context.Context, cfg *config.Config, creds *config.Credentials, c
 			return nil
 		}
 	}
+	return srv, nil
+}
+
+// Serve runs the distribution listener until its context is canceled.
+func Serve(ctx context.Context, cfg *config.Config, srv *server.Server) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	go srv.RunBackgroundLoops(ctx)
 
 	httpSrv := &http.Server{

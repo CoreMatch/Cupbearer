@@ -189,6 +189,21 @@ func nodeChannelAllowed(channels []string, channel string) bool {
 }
 
 func abort(c *gin.Context, status int, msg string) {
+	if c.GetBool(operatorRequest) {
+		code := "invalid_request"
+		switch status {
+		case http.StatusUnauthorized:
+			code = "invalid_credentials"
+		case http.StatusForbidden:
+			code = "distribution_origin_required"
+		case http.StatusNotFound:
+			code = "distribution_version_not_found"
+		case http.StatusInternalServerError:
+			code, msg = "internal_error", "artifact distribution operation failed"
+		}
+		c.AbortWithStatusJSON(status, gin.H{"success": false, "code": code, "message": msg})
+		return
+	}
 	c.AbortWithStatusJSON(status, gin.H{"error": msg})
 }
 

@@ -40,13 +40,13 @@ type WebUIStatus struct {
 	Detail     string `json:"detail,omitempty"`
 }
 
-// bootstrapAuth 是初始化变更端点的令牌校验（只认 X-Deploy-Token，
+// operatorAuth 是运维端点的令牌校验（只认 X-Deploy-Token，
 // 与编排面同样的 fail-closed；不依赖 orchestration.enabled）。
-func (h *Handler) bootstrapAuth(c *gin.Context) {
+func (h *Handler) operatorAuth(c *gin.Context) {
 	if h.deployToken == "" {
 		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
 			"success": false,
-			"message": "deploy token not configured; refusing unauthenticated bootstrap (fail-closed)",
+			"message": "deploy token not configured; operator authentication is required",
 		})
 		return
 	}
@@ -342,7 +342,7 @@ func (h *Handler) GetBootstrapInfra(c *gin.Context) {
 
 // PostBootstrapCredentialHints 计算凭据预填提示（契约 1.7.0）：只读，
 // 仅回显"本工具生成且可追溯、且对目标账号验证通过"的明文，每次回显
-// 记审计日志；外部口令一律不预填不回显。鉴权走 bootstrapAuth（fail-closed）。
+// 记审计日志；外部口令一律不预填不回显。鉴权走 operatorAuth（fail-closed）。
 func (h *Handler) PostBootstrapCredentialHints(c *gin.Context) {
 	if h.bootstrapUnavailable(c) {
 		return

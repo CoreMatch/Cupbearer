@@ -330,6 +330,8 @@ func (s *Server) handleYank(c *gin.Context) {
 	if !s.requireOrigin(c) || !s.requireAdmin(c) {
 		return
 	}
+	s.publishMu.Lock()
+	defer s.publishMu.Unlock()
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
@@ -341,7 +343,7 @@ func (s *Server) handleYank(c *gin.Context) {
 		return
 	}
 	if rec.State.Yanked {
-		c.JSON(http.StatusOK, gin.H{"already": true})
+		artifactActionSuccess(c, gin.H{"already": true})
 		return
 	}
 	var body struct {
@@ -366,13 +368,15 @@ func (s *Server) handleYank(c *gin.Context) {
 		abort(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"yanked": true})
+	artifactActionSuccess(c, gin.H{"yanked": true})
 }
 
 func (s *Server) handleUnyank(c *gin.Context) {
 	if !s.requireOrigin(c) || !s.requireAdmin(c) {
 		return
 	}
+	s.publishMu.Lock()
+	defer s.publishMu.Unlock()
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
@@ -404,7 +408,7 @@ func (s *Server) handleUnyank(c *gin.Context) {
 		abort(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"yanked": false})
+	artifactActionSuccess(c, gin.H{"yanked": false})
 }
 
 // handleDeprecate 把版本置入宽限期（D15）。
@@ -413,6 +417,8 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 	if !s.requireOrigin(c) || !s.requireAdmin(c) {
 		return
 	}
+	s.publishMu.Lock()
+	defer s.publishMu.Unlock()
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
@@ -424,7 +430,7 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 		return
 	}
 	if rec.State.Grace {
-		c.JSON(http.StatusOK, gin.H{"already": true, "remove_at": rec.State.RemoveAt})
+		artifactActionSuccess(c, gin.H{"already": true, "remove_at": rec.State.RemoveAt})
 		return
 	}
 
@@ -434,17 +440,16 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 		return
 	}
 	if len(refs) > 0 {
-		c.JSON(http.StatusConflict, gin.H{
-			"error":         "version is referenced by lineage; cleanup refused",
-			"referenced_by": refs,
-		})
+		artifactReferenced(c, refs)
 		return
 	}
 
 	var body struct {
 		GraceSeconds int64 `json:"grace_seconds"`
 	}
-	_ = c.ShouldBindJSON(&body)
+	if !c.GetBool(operatorRequest) {
+		_ = c.ShouldBindJSON(&body)
+	}
 	if body.GraceSeconds <= 0 {
 		body.GraceSeconds = 7 * 24 * 3600 // 默认 7 天宽限
 	}
@@ -467,13 +472,15 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 		abort(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"grace": true, "remove_at": removeAt})
+	artifactActionSuccess(c, gin.H{"grace": true, "remove_at": removeAt})
 }
 
 func (s *Server) handleCancelDeprecate(c *gin.Context) {
 	if !s.requireOrigin(c) || !s.requireAdmin(c) {
 		return
 	}
+	s.publishMu.Lock()
+	defer s.publishMu.Unlock()
 	ref := refOf(c)
 	rec, err := s.store.GetVersion(ref.Project, ref.Channel, ref.Version)
 	if err != nil {
@@ -509,7 +516,7 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 		abort(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"grace": false})
+	artifactActionSuccess(c, gin.H{"grace": false})
 }
 
 // --- 镜像同步（只拉不推，D11） ---

@@ -3,8 +3,11 @@ package server_test
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 
 	"HA-Cupbearer/internal/distribution/client"
 	"HA-Cupbearer/internal/distribution/config"
@@ -16,6 +19,7 @@ import (
 )
 
 type mirrorFixture struct {
+	srv   *server.Server
 	url   string
 	store *store.Store
 	cfg   *config.Config
@@ -48,8 +52,34 @@ func newDownstream(t *testing.T, root *rootFixture, parentURL, parentToken, name
 		t.Fatal(err)
 	}
 	return &mirrorFixture{
-		url: root.network.node(name+".test", srv), store: st, cfg: cfg, creds: creds,
+		srv: srv, url: root.network.node(name+".test", srv), store: st, cfg: cfg, creds: creds,
 		cl: client.New(parentURL).WithNodeIdentity(node.NodeID, key),
+	}
+}
+
+func TestArtifactCatalogReadsSyncedKeyring(t *testing.T) {
+	f := newRootFixture(t)
+	mirror := newDownstream(t, f, f.url, "admin-tok", "catalog-mirror")
+	router := gin.New()
+	router.GET("/artifacts", mirror.srv.ListArtifacts)
+
+	catalog := func() string {
+		t.Helper()
+		res := httptest.NewRecorder()
+		router.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/artifacts", nil))
+		if res.Code != http.StatusOK {
+			t.Fatalf("artifact catalog: %d %s", res.Code, res.Body.String())
+		}
+		return res.Body.String()
+	}
+
+	if !strings.Contains(catalog(), `"projects":[]`) {
+		t.Fatal("a fresh mirror should start with an empty project catalog")
+	}
+	registerProject(t, f, "catalog-demo")
+	mirror.sync(t)
+	if !strings.Contains(catalog(), `"projects":["catalog-demo"]`) {
+		t.Fatal("artifact catalog did not pick up the mirror's synced keyring")
 	}
 }
 
