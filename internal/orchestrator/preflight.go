@@ -132,7 +132,7 @@ func (o *Orchestrator) PreflightDeploy(ctx context.Context, projects []string, g
 func (o *Orchestrator) preflight(ctx context.Context, projects []string, group, mode string, targets map[string]string) (*PreflightReport, error) {
 	ms, rep := o.Load()
 	if !rep.OK() {
-		return nil, &ErrValidation{Errors: rep.Errors}
+		return nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}
 	}
 	order, err := Plan(ms, projects, group)
 	if err != nil {

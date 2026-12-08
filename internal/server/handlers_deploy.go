@@ -124,6 +124,8 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			"count":    len(manifests),
 			"projects": views,
 			"errors":   loadErrors,
+			// i18n 伴生字段：与 errors 同序；旧客户端可忽略。
+			"error_messages": rep.ErrorMessages,
 		},
 	})
 }
@@ -140,6 +142,9 @@ func (h *Handler) GetDeployValidate(c *gin.Context) {
 			"ok":       rep.OK(),
 			"errors":   rep.Errors,
 			"warnings": rep.Warnings,
+			// i18n 伴生字段：与上方数组同序；旧客户端可忽略。
+			"error_messages":   rep.ErrorMessages,
+			"warning_messages": rep.WarningMessages,
 		},
 	})
 }
@@ -214,7 +219,7 @@ func (h *Handler) GetDeployPreflight(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
 				"message": "manifest validation failed",
-				"data":    gin.H{"errors": verr.Errors},
+				"data":    gin.H{"errors": verr.Errors, "error_messages": verr.Messages},
 			})
 			return
 		}
@@ -279,7 +284,7 @@ func (h *Handler) PostDeployRun(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
 				"message": "manifest validation failed; run refused",
-				"data":    gin.H{"errors": verr.Errors},
+				"data":    gin.H{"errors": verr.Errors, "error_messages": verr.Messages},
 			})
 			return
 		}
@@ -389,7 +394,7 @@ func (h *Handler) PostDeployRollback(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
 				"message": "manifest validation failed; rollback refused",
-				"data":    gin.H{"errors": verr.Errors},
+				"data":    gin.H{"errors": verr.Errors, "error_messages": verr.Messages},
 			})
 			return
 		}
@@ -444,7 +449,7 @@ func (h *Handler) PostDeployContainerTrigger(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false,
 				"message": "manifest validation failed; trigger refused",
-				"data":    gin.H{"errors": verr.Errors},
+				"data":    gin.H{"errors": verr.Errors, "error_messages": verr.Messages},
 			})
 			return
 		}

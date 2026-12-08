@@ -145,7 +145,7 @@ func tailText(s string, max int) string {
 func (o *Orchestrator) TriggerContainerStack() (*Run, error) {
 	ms, rep := o.Load()
 	if !rep.OK() {
-		return nil, &ErrValidation{Errors: rep.Errors}
+		return nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}
 	}
 
 	composeFile := o.composeFilePath()

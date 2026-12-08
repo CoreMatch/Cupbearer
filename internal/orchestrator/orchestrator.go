@@ -44,6 +44,8 @@ var ErrRunInProgress = errors.New("an orchestration run is already in progress")
 // ErrValidation 表示聚合校验未通过，拒绝执行。
 type ErrValidation struct {
 	Errors []string
+	// Messages 与 Errors 同序的结构化文案（i18n 伴生字段）。
+	Messages []models.Message
 }
 
 func (e *ErrValidation) Error() string {
@@ -380,7 +382,7 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) {
 	ms, rep := o.Load()
 	if !rep.OK() {
-		return nil, &ErrValidation{Errors: rep.Errors}
+		return nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}
 	}
 	byProject := indexByProject(ms)
 	rawM, ok := byProject[project]
@@ -528,7 +530,7 @@ func (o *Orchestrator) prepare(projects []string, group string) ([]*manifest.Man
 
 	ms, rep := o.Load()
 	if !rep.OK() {
-		return nil, rep, nil, &ErrValidation{Errors: rep.Errors}
+		return nil, rep, nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}
 	}
 	order, err := Plan(ms, projects, group)
 	if err != nil {
