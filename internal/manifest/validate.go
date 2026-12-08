@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"HA-Cupbearer/internal/models"
 )
 
 var (
@@ -37,26 +39,59 @@ var (
 
 // Report 是一次聚合校验的结果。Errors 为空即可执行（OK）；
 // Warnings 只提示不阻断。
+//
+// i18n 兼容扩展：Errors/Warnings 原文不动（中文，参数已代入）；
+// ErrorMessages/WarningMessages 为伴生结构化数组，与各自字符串数组
+// 按下标对齐（经 helper 注入的条目均带 code+params；外部直接 append
+// 进 Errors/Warnings 的条目不在两个伴生数组中留下空洞——伴生数组
+// 只收录经 addf/addwf/AddError/AddWarning 注入的条目，消费端按
+// code 查字典、缺登记回退 text）。
 type Report struct {
-	Errors    []string    `json:"errors"`
-	Warnings  []string    `json:"warnings"`
-	Manifests []*Manifest `json:"-"`
+	Errors          []string         `json:"errors"`
+	Warnings        []string         `json:"warnings"`
+	ErrorMessages   []models.Message `json:"error_messages,omitempty"`
+	WarningMessages []models.Message `json:"warning_messages,omitempty"`
+	Manifests       []*Manifest      `json:"-"`
 }
 
 func (r *Report) OK() bool { return len(r.Errors) == 0 }
 
-func (r *Report) addf(format string, args ...interface{}) {
-	r.Errors = append(r.Errors, fmt.Sprintf(format, args...))
+// ps 从交替的 key/value 构造字典插值参数表。
+func ps(kv ...interface{}) map[string]interface{} {
+	m := make(map[string]interface{}, len(kv)/2)
+	for i := 0; i+1 < len(kv); i += 2 {
+		if k, ok := kv[i].(string); ok {
+			m[k] = kv[i+1]
+		}
+	}
+	return m
 }
 
-func (r *Report) addwf(format string, args ...interface{}) {
-	r.Warnings = append(r.Warnings, fmt.Sprintf(format, args...))
+// addf 记录一条错误：text 是格式化后的中文原文（与旧 Errors 完全一致），
+// code 是稳定的 snake_case 字典键（validate_ 前缀），params 是代入值。
+func (r *Report) addf(code, format string, params map[string]interface{}, args ...interface{}) {
+	text := fmt.Sprintf(format, args...)
+	r.Errors = append(r.Errors, text)
+	r.ErrorMessages = append(r.ErrorMessages, models.Msg(code, text, params))
+}
+
+func (r *Report) addwf(code, format string, params map[string]interface{}, args ...interface{}) {
+	text := fmt.Sprintf(format, args...)
+	r.Warnings = append(r.Warnings, text)
+	r.WarningMessages = append(r.WarningMessages, models.Msg(code, text, params))
 }
 
 // AddError / AddWarning 供调用方（编排器）注入上下文相关的结论，
-// 如重名取舍在严格开关下的升降级。
-func (r *Report) AddError(msg string)   { r.Errors = append(r.Errors, msg) }
-func (r *Report) AddWarning(msg string) { r.Warnings = append(r.Warnings, msg) }
+// 如重名取舍在严格开关下的升降级。签名保持不变（兼容扩展）；伴生
+// 数组登记无 code 的纯回退条目，旧消费端不受影响。
+func (r *Report) AddError(msg string) {
+	r.Errors = append(r.Errors, msg)
+	r.ErrorMessages = append(r.ErrorMessages, models.Plain(msg))
+}
+func (r *Report) AddWarning(msg string) {
+	r.Warnings = append(r.Warnings, msg)
+	r.WarningMessages = append(r.WarningMessages, models.Plain(msg))
+}
 
 // ValidateAggregate 对装载结果做全量校验：单清单字段规则 +
 // 跨清单一致性（依赖存在性、依赖环、端口冲突）。
@@ -66,7 +101,7 @@ func (r *Report) AddWarning(msg string) { r.Warnings = append(r.Warnings, msg) }
 func ValidateAggregate(manifests []*Manifest, loadErrors []error) *Report {
 	rep := &Report{Manifests: manifests, Warnings: []string{}}
 	for _, err := range loadErrors {
-		rep.addf("load: %v", err)
+		rep.addf("validate_load_error", "load: %v", ps("error", err.Error()), err)
 	}
 
 	byProject := make(map[string]*Manifest)
@@ -99,41 +134,48 @@ func validateSingle(rep *Report, m *Manifest) {
 	}
 
 	if m.ManifestVersion != SchemaVersion {
-		rep.addf("%s: manifest_version 必须为 %d（当前 %d）", ctx, SchemaVersion, m.ManifestVersion)
+		rep.addf("validate_manifest_version_mismatch", "%s: manifest_version 必须为 %d（当前 %d）",
+			ps("at", ctx, "required", SchemaVersion, "current", m.ManifestVersion), ctx, SchemaVersion, m.ManifestVersion)
 	}
 	switch m.Kind {
 	case "service", "external", "plugin":
 	default:
-		rep.addf("%s: kind 必须为 service、external 或 plugin（当前 %q）", ctx, m.Kind)
+		rep.addf("validate_kind_invalid", "%s: kind 必须为 service、external 或 plugin（当前 %q）",
+			ps("at", ctx, "current", m.Kind), ctx, m.Kind)
 	}
 	if m.Project == "" {
-		rep.addf("%s: project 不能为空", m.SourcePath)
+		rep.addf("validate_project_empty", "%s: project 不能为空", ps("path", m.SourcePath), m.SourcePath)
 	} else if !IsValidProjectName(m.Project) {
-		rep.addf("%s: project 只能包含小写字母、数字与连字符且以字母数字开头", ctx)
+		rep.addf("validate_project_name_invalid", "%s: project 只能包含小写字母、数字与连字符且以字母数字开头", ps("at", ctx), ctx)
 	}
 	switch m.Runtime {
 	case "", "baremetal", "container":
 	default:
-		rep.addf("%s: runtime 必须为 baremetal 或 container（当前 %q）", ctx, m.Runtime)
+		rep.addf("validate_runtime_invalid", "%s: runtime 必须为 baremetal 或 container（当前 %q）",
+			ps("at", ctx, "current", m.Runtime), ctx, m.Runtime)
 	}
 	if m.Container.Enabled {
-		rep.addf("%s: container.enabled 已退役（2026-11-08 全仓扫描确认无清单在用），请改用顶层 runtime 选择器", ctx)
+		rep.addf("validate_container_enabled_retired", "%s: container.enabled 已退役（2026-11-08 全仓扫描确认无清单在用），请改用顶层 runtime 选择器",
+			ps("at", ctx), ctx)
 	}
 	if m.Discovery.Depth < 0 || m.Discovery.Depth > 8 {
-		rep.addf("%s: discovery.depth 必须在 0-8 之间（当前 %d）", ctx, m.Discovery.Depth)
+		rep.addf("validate_discovery_depth_range", "%s: discovery.depth 必须在 0-8 之间（当前 %d）",
+			ps("at", ctx, "current", m.Discovery.Depth), ctx, m.Discovery.Depth)
 	}
 	art := m.Baremetal.Artifact
 	for version, path := range art.LocalVersions {
 		if m.Kind != "service" || art.Source != "local_path" ||
 			!localVersionRe.MatchString(version) || version == m.ServiceVersion || strings.TrimSpace(path) == "" {
-			rep.addf("%s: baremetal.artifact.local_versions[%q] requires a service with source=local_path, a distinct version, and a path", ctx, version)
+			rep.addf("validate_local_version_entry", "%s: baremetal.artifact.local_versions[%q] requires a service with source=local_path, a distinct version, and a path",
+				ps("at", ctx, "version", version), ctx, version)
 		}
 	}
 	validateFileUpdateHooks(rep, m)
 	// digest 是生效引用（不是信息性声明）：无论 runtime 选择哪一段，
 	// 声明了就必须形态合法，否则宁可拒绝装载。
 	if m.Container.Image.Digest != "" && !imageDigestRe.MatchString(m.Container.Image.Digest) {
-		rep.addf("%s: container.image.digest 必须为 sha256:<64 位十六进制>（当前 %q）", ctx, m.Container.Image.Digest)
+		rep.addf("validate_image_digest_format", "%s: container.image.digest 必须为 sha256:<64 位十六进制>（当前 %q）",
+			ps("at", ctx, "current", m.Container.Image.Digest), ctx, m.Container.Image.Digest)
 	}
 
 	if m.IsExternal() {
@@ -142,17 +184,17 @@ func validateSingle(rep *Report, m *Manifest) {
 	}
 
 	if m.DisplayName == "" {
-		rep.addf("%s: display_name 不能为空", ctx)
+		rep.addf("validate_display_name_empty", "%s: display_name 不能为空", ps("at", ctx), ctx)
 	}
 	if !validGroups[m.Group] {
-		rep.addf("%s: group 非法（当前 %q）", ctx, m.Group)
+		rep.addf("validate_group_invalid", "%s: group 非法（当前 %q）", ps("at", ctx, "current", m.Group), ctx, m.Group)
 	}
 	if m.ServiceVersion == "" {
-		rep.addf("%s: service_version 不能为空", ctx)
+		rep.addf("validate_service_version_empty", "%s: service_version 不能为空", ps("at", ctx), ctx)
 	}
 
 	if !m.IsPlugin() && m.Plugin != nil {
-		rep.addf("%s: 仅 kind=plugin 清单可声明 plugin 段", ctx)
+		rep.addf("validate_plugin_section_kind", "%s: 仅 kind=plugin 清单可声明 plugin 段", ps("at", ctx), ctx)
 	}
 
 	validateFacts(rep, m)
@@ -181,99 +223,105 @@ func validateFileUpdateHooks(rep *Report, m *Manifest) {
 	// 的 aapanel（panel 声明在此按存在性判断，manager 可能被部署上下文覆盖）。
 	if m.Kind != "service" || m.Runtime == "container" ||
 		(m.Baremetal.Process.Manager != "tinyvisor" && m.Baremetal.Process.Panel == nil) {
-		rep.addf("%s: hooks.after_file_update 仅支持 baremetal 且由编排器重启（manager=tinyvisor 或声明 baremetal.process.panel）的 service 清单", ctx)
+		rep.addf("validate_after_file_update_scope", "%s: hooks.after_file_update 仅支持 baremetal 且由编排器重启（manager=tinyvisor 或声明 baremetal.process.panel）的 service 清单",
+			ps("at", ctx), ctx)
 	}
 	if len(hooks) > 16 {
-		rep.addf("%s: hooks.after_file_update 最多 16 个动作（当前 %d）", ctx, len(hooks))
+		rep.addf("validate_after_file_update_count", "%s: hooks.after_file_update 最多 16 个动作（当前 %d）",
+			ps("at", ctx, "current", len(hooks)), ctx, len(hooks))
 	}
 	for i, action := range hooks {
 		at := fmt.Sprintf("%s: hooks.after_file_update[%d]", ctx, i)
 		if action.Name != "" && strings.TrimSpace(action.Name) == "" {
-			rep.addf("%s: name 不能为空白", at)
+			rep.addf("validate_name_blank", "%s: name 不能为空白", ps("at", at), at)
 		}
 		if action.TimeoutSeconds < 0 || action.TimeoutSeconds > 300 {
-			rep.addf("%s: timeout_seconds 必须在 0-300 之间（当前 %d）", at, action.TimeoutSeconds)
+			rep.addf("validate_hook_timeout_range", "%s: timeout_seconds 必须在 0-300 之间（当前 %d）",
+				ps("at", at, "current", action.TimeoutSeconds), at, action.TimeoutSeconds)
 		}
 		switch action.Type {
 		case "shell":
 			if _, err := m.ResolveHookScript(action.Script); err != nil {
-				rep.addf("%s: %v", at, err)
+				rep.addf("validate_hook_script_resolve", "%s: %v", ps("at", at, "error", err.Error()), at, err)
 			}
 			if strings.Contains(action.Script, "${") {
-				rep.addf("%s: script 路径不允许占位符", at)
+				rep.addf("validate_hook_script_placeholder", "%s: script 路径不允许占位符", ps("at", at), at)
 			}
 			if len(action.Args) > 32 {
-				rep.addf("%s: args 最多 32 个", at)
+				rep.addf("validate_hook_args_count", "%s: args 最多 32 个", ps("at", at), at)
 			}
 			for _, arg := range action.Args {
 				if strings.Contains(arg, "${") {
-					rep.addf("%s: args 不允许密钥引用；请改用 env 注入，避免密钥进入进程参数", at)
+					rep.addf("validate_hook_args_secret", "%s: args 不允许密钥引用；请改用 env 注入，避免密钥进入进程参数", ps("at", at), at)
 				}
 			}
 			if len(action.Env) > 32 {
-				rep.addf("%s: env 最多 32 项", at)
+				rep.addf("validate_hook_env_count", "%s: env 最多 32 项", ps("at", at), at)
 			}
 			for key, value := range action.Env {
 				if !hookEnvNameRe.MatchString(key) {
-					rep.addf("%s: env 名称 %q 不是合法环境变量名", at, key)
+					rep.addf("validate_hook_env_name_invalid", "%s: env 名称 %q 不是合法环境变量名", ps("at", at, "name", key), at, key)
 				}
 				switch key {
 				case "HA_PROJECT", "HA_SERVICE_VERSION", "HA_DEPLOY_VERSION", "HA_RELEASE_DIR", "HA_ARTIFACT_PATH", "HA_ARTIFACT_SHA256":
-					rep.addf("%s: env 名称 %q 由编排器保留", at, key)
+					rep.addf("validate_hook_env_reserved", "%s: env 名称 %q 由编排器保留", ps("at", at, "name", key), at, key)
 				}
 				if strings.Contains(value, "${") && !smokeSecretRefRe.MatchString(value) {
-					rep.addf("%s: env[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用", at, key)
+					rep.addf("validate_hook_env_secret_ref", "%s: env[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用",
+						ps("at", at, "name", key), at, key)
 				}
 			}
 			if action.URL != "" || action.Method != "" || action.Headers != nil || action.Body != "" || action.ContentType != "" || action.ExpectStatus != 0 {
-				rep.addf("%s: shell 动作不允许声明 HTTP 专用字段", at)
+				rep.addf("validate_hook_shell_http_fields", "%s: shell 动作不允许声明 HTTP 专用字段", ps("at", at), at)
 			}
 		case "http":
 			if action.Script != "" || action.Args != nil || action.Env != nil {
-				rep.addf("%s: http 动作不允许声明 shell 专用字段", at)
+				rep.addf("validate_hook_http_shell_fields", "%s: http 动作不允许声明 shell 专用字段", ps("at", at), at)
 			}
 			parsed, err := url.Parse(action.URL)
 			if err != nil || parsed.Hostname() == "" || (!strings.EqualFold(parsed.Scheme, "http") && !strings.EqualFold(parsed.Scheme, "https")) {
-				rep.addf("%s: url 必须是带主机名的 http/https 绝对地址", at)
+				rep.addf("validate_hook_url_invalid", "%s: url 必须是带主机名的 http/https 绝对地址", ps("at", at), at)
 			} else {
 				if parsed.User != nil || parsed.Fragment != "" {
-					rep.addf("%s: url 不允许用户信息或 fragment", at)
+					rep.addf("validate_hook_url_userinfo_fragment", "%s: url 不允许用户信息或 fragment", ps("at", at), at)
 				}
 			}
 			if strings.Contains(action.URL, "${") {
-				rep.addf("%s: url 不允许密钥引用；请使用 headers", at)
+				rep.addf("validate_hook_url_secret", "%s: url 不允许密钥引用；请使用 headers", ps("at", at), at)
 			}
 			method := strings.ToUpper(action.Method)
 			if method == "" {
 				method = "GET"
 			}
 			if !validHookMethods[method] {
-				rep.addf("%s: method 非法（%q）", at, action.Method)
+				rep.addf("validate_hook_method_invalid", "%s: method 非法（%q）", ps("at", at, "current", action.Method), at, action.Method)
 			}
 			if len(action.Headers) > 32 {
-				rep.addf("%s: headers 最多 32 项", at)
+				rep.addf("validate_hook_headers_count", "%s: headers 最多 32 项", ps("at", at), at)
 			}
 			for key, value := range action.Headers {
 				if !hookHeaderNameRe.MatchString(key) || strings.ContainsAny(value, "\r\n") {
-					rep.addf("%s: headers[%q] 名称或值非法", at, key)
+					rep.addf("validate_hook_header_invalid", "%s: headers[%q] 名称或值非法", ps("at", at, "name", key), at, key)
 				}
 				if strings.Contains(value, "${") && !smokeSecretRefRe.MatchString(value) {
-					rep.addf("%s: headers[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用", at, key)
+					rep.addf("validate_headers_secret_ref", "%s: headers[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用",
+						ps("at", at, "name", key), at, key)
 				}
 			}
 			if strings.ContainsAny(action.ContentType, "\r\n") {
-				rep.addf("%s: content_type 不允许换行", at)
+				rep.addf("validate_hook_content_type_newline", "%s: content_type 不允许换行", ps("at", at), at)
 			}
 			for _, token := range smokeBraceTokenRe.FindAllString(action.Body, -1) {
 				if !smokeSecretAnyRe.MatchString(token) {
-					rep.addf("%s: body 含非法占位符 %q（只允许 ${secret:<name>}）", at, token)
+					rep.addf("validate_body_placeholder", "%s: body 含非法占位符 %q（只允许 ${secret:<name>}）",
+						ps("at", at, "token", token), at, token)
 				}
 			}
 			if action.ExpectStatus != 0 && (action.ExpectStatus < 100 || action.ExpectStatus > 599) {
-				rep.addf("%s: expect_status 越界（%d）", at, action.ExpectStatus)
+				rep.addf("validate_expect_status_out_of_range", "%s: expect_status 越界（%d）", ps("at", at, "current", action.ExpectStatus), at, action.ExpectStatus)
 			}
 		default:
-			rep.addf("%s: type 必须为 shell 或 http（当前 %q）", at, action.Type)
+			rep.addf("validate_hook_type_invalid", "%s: type 必须为 shell 或 http（当前 %q）", ps("at", at, "current", action.Type), at, action.Type)
 		}
 	}
 }
@@ -284,20 +332,22 @@ func validateFacts(rep *Report, m *Manifest) {
 	portNames := make(map[string]bool)
 	for _, p := range m.Facts.Ports {
 		if p.Name == "" {
-			rep.addf("%s: facts.ports 存在无名端口", ctx)
+			rep.addf("validate_port_name_missing", "%s: facts.ports 存在无名端口", ps("project", ctx), ctx)
 			continue
 		}
 		if portNames[p.Name] {
-			rep.addf("%s: facts.ports 端口名 %q 重复", ctx, p.Name)
+			rep.addf("validate_port_name_duplicate", "%s: facts.ports 端口名 %q 重复", ps("project", ctx, "name", p.Name), ctx, p.Name)
 		}
 		portNames[p.Name] = true
 		if p.Port < 1 || p.Port > 65535 {
-			rep.addf("%s: facts.ports[%s] 端口越界（%d）", ctx, p.Name, p.Port)
+			rep.addf("validate_port_out_of_range", "%s: facts.ports[%s] 端口越界（%d）",
+				ps("project", ctx, "name", p.Name, "port", p.Port), ctx, p.Name, p.Port)
 		}
 		switch p.Exposure {
 		case "", "public", "loopback":
 		default:
-			rep.addf("%s: facts.ports[%s] exposure 非法（%q）", ctx, p.Name, p.Exposure)
+			rep.addf("validate_port_exposure_invalid", "%s: facts.ports[%s] exposure 非法（%q）",
+				ps("project", ctx, "name", p.Name, "current", p.Exposure), ctx, p.Name, p.Exposure)
 		}
 	}
 
@@ -305,14 +355,15 @@ func validateFacts(rep *Report, m *Manifest) {
 	if probe == nil {
 		// 插件型产物没有自己的进程与健康面：豁免。
 		if !m.IsPlugin() {
-			rep.addf("%s: facts.health.http 必填（编排器健康判定与状态可见性依赖它）", ctx)
+			rep.addf("validate_health_http_required", "%s: facts.health.http 必填（编排器健康判定与状态可见性依赖它）", ps("project", ctx), ctx)
 		}
 	} else {
 		if !portNames[probe.PortName] {
-			rep.addf("%s: facts.health.http.port_name %q 未在 facts.ports 中声明", ctx, probe.PortName)
+			rep.addf("validate_health_port_undeclared", "%s: facts.health.http.port_name %q 未在 facts.ports 中声明",
+				ps("project", ctx, "name", probe.PortName), ctx, probe.PortName)
 		}
 		if !strings.HasPrefix(probe.Path, "/") {
-			rep.addf("%s: facts.health.http.path 必须以 / 开头", ctx)
+			rep.addf("validate_health_path_slash", "%s: facts.health.http.path 必须以 / 开头", ps("project", ctx), ctx)
 		}
 		if probe.ExpectStatus == 0 {
 			probe.ExpectStatus = 200
@@ -330,23 +381,25 @@ func validateFacts(rep *Report, m *Manifest) {
 
 	for _, d := range m.Facts.DependsOn {
 		if d.Project == "" {
-			rep.addf("%s: facts.depends_on 存在空依赖", ctx)
+			rep.addf("validate_dependency_empty", "%s: facts.depends_on 存在空依赖", ps("project", ctx), ctx)
 			continue
 		}
 		if d.Project == m.Project {
-			rep.addf("%s: 不能依赖自身", ctx)
+			rep.addf("validate_dependency_self", "%s: 不能依赖自身", ps("project", ctx), ctx)
 		}
 		switch d.Kind {
 		case "", "required", "optional":
 		default:
-			rep.addf("%s: facts.depends_on[%s] kind 非法（%q）", ctx, d.Project, d.Kind)
+			rep.addf("validate_dependency_kind_invalid", "%s: facts.depends_on[%s] kind 非法（%q）",
+				ps("project", ctx, "dependency", d.Project, "current", d.Kind), ctx, d.Project, d.Kind)
 		}
 	}
 
 	switch m.Facts.Migration.Mode {
 	case "", "auto_on_startup", "manual", "none":
 	default:
-		rep.addf("%s: facts.migration.mode 非法（%q）", ctx, m.Facts.Migration.Mode)
+		rep.addf("validate_migration_mode_invalid", "%s: facts.migration.mode 非法（%q）",
+			ps("project", ctx, "current", m.Facts.Migration.Mode), ctx, m.Facts.Migration.Mode)
 	}
 
 	validateSmoke(rep, m, portNames)
@@ -358,41 +411,41 @@ func validateSmoke(rep *Report, m *Manifest, portNames map[string]bool) {
 	for i, s := range m.Facts.Smoke {
 		ctx := fmt.Sprintf("%s: facts.smoke[%d]", m.Project, i)
 		if s.Name != "" && strings.TrimSpace(s.Name) == "" {
-			rep.addf("%s: name 不能为空白", ctx)
+			rep.addf("validate_name_blank", "%s: name 不能为空白", ps("at", ctx), ctx)
 		}
 		method := strings.ToUpper(s.Method)
 		if method == "" {
 			method = "GET"
 		}
 		if !validSmokeMethods[method] {
-			rep.addf("%s: method 非法（%q），支持 GET|POST|PUT|DELETE", ctx, s.Method)
+			rep.addf("validate_smoke_method_invalid", "%s: method 非法（%q），支持 GET|POST|PUT|DELETE", ps("at", ctx, "current", s.Method), ctx, s.Method)
 		}
 		if !strings.HasPrefix(s.Path, "/") {
-			rep.addf("%s: path 必须以 / 开头", ctx)
+			rep.addf("validate_smoke_path_slash", "%s: path 必须以 / 开头", ps("at", ctx), ctx)
 		}
 		if s.PortName != "" && !portNames[s.PortName] {
-			rep.addf("%s: port_name %q 未在 facts.ports 中声明", ctx, s.PortName)
+			rep.addf("validate_smoke_port_undeclared", "%s: port_name %q 未在 facts.ports 中声明", ps("at", ctx, "name", s.PortName), ctx, s.PortName)
 		}
 		if s.ExpectStatus == 0 {
 			s.ExpectStatus = 200
 		}
 		if s.ExpectStatus < 100 || s.ExpectStatus > 599 {
-			rep.addf("%s: expect_status 越界（%d）", ctx, s.ExpectStatus)
+			rep.addf("validate_expect_status_out_of_range", "%s: expect_status 越界（%d）", ps("at", ctx, "current", s.ExpectStatus), ctx, s.ExpectStatus)
 		}
 		if s.TimeoutSeconds < 0 {
-			rep.addf("%s: timeout_seconds 不能为负", ctx)
+			rep.addf("validate_smoke_timeout_negative", "%s: timeout_seconds 不能为负", ps("at", ctx), ctx)
 		}
 		for k, v := range s.Headers {
 			// 头值：要么纯字面量，要么整值密钥引用（不允许半截嵌入，
 			// 避免误把密钥片段当普通值提交进仓库）。
 			if strings.Contains(v, "${") && !smokeSecretRefRe.MatchString(v) {
-				rep.addf("%s: headers[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用", ctx, k)
+				rep.addf("validate_headers_secret_ref", "%s: headers[%s] 含 ${...} 但不是完整的 ${secret:<name>} 引用", ps("at", ctx, "name", k), ctx, k)
 			}
 		}
 		// 请求体：任何 ${...} 都必须是合法密钥引用。
 		for _, tok := range smokeBraceTokenRe.FindAllString(s.Body, -1) {
 			if !smokeSecretAnyRe.MatchString(tok) {
-				rep.addf("%s: body 含非法占位符 %q（只允许 ${secret:<name>}）", ctx, tok)
+				rep.addf("validate_body_placeholder", "%s: body 含非法占位符 %q（只允许 ${secret:<name>}）", ps("at", ctx, "token", tok), ctx, tok)
 			}
 		}
 	}
@@ -407,32 +460,34 @@ func validateContainer(rep *Report, m *Manifest) {
 
 	// install.root 对容器项目同样必填：它是卷宿主侧的根目录。
 	if m.Baremetal.Install.Root == "" || !strings.HasPrefix(m.Baremetal.Install.Root, "/") {
-		rep.addf("%s: 容器项目同样要求 baremetal.install.root 为绝对路径（卷的宿主侧根）", ctx)
+		rep.addf("validate_container_install_root", "%s: 容器项目同样要求 baremetal.install.root 为绝对路径（卷的宿主侧根）", ps("project", ctx), ctx)
 	}
 
 	if !validImageSources[c.Image.Source] {
-		rep.addf("%s: container.image.source 非法（当前 %q），支持 build | local_image | registry", ctx, c.Image.Source)
+		rep.addf("validate_image_source_invalid", "%s: container.image.source 非法（当前 %q），支持 build | local_image | registry",
+			ps("project", ctx, "current", c.Image.Source), ctx, c.Image.Source)
 	}
 	switch c.Image.Source {
 	case "build":
 		if c.Image.Context == "" {
-			rep.addf("%s: container.image.context 必填（build 来源）", ctx)
+			rep.addf("validate_image_context_required", "%s: container.image.context 必填（build 来源）", ps("project", ctx), ctx)
 		} else if filepath.IsAbs(c.Image.Context) || strings.HasPrefix(filepath.Clean(c.Image.Context), "..") {
-			rep.addf("%s: container.image.context 必须为仓库根内的相对路径", ctx)
+			rep.addf("validate_image_context_relative", "%s: container.image.context 必须为仓库根内的相对路径", ps("project", ctx), ctx)
 		}
 	case "local_image":
 		if c.Image.LocalPath == "" {
-			rep.addf("%s: container.image.local_path 必填（local_image 来源）", ctx)
+			rep.addf("validate_image_local_path_required", "%s: container.image.local_path 必填（local_image 来源）", ps("project", ctx), ctx)
 		}
 	case "registry":
 		if c.Image.Repo == "" {
-			rep.addf("%s: container.image.repo 必填（registry 来源）", ctx)
+			rep.addf("validate_image_repo_required", "%s: container.image.repo 必填（registry 来源）", ps("project", ctx), ctx)
 		}
 		if c.Image.Tag == "" && c.Image.Digest == "" {
-			rep.addf("%s: container.image.tag 与 digest 至少声明一个（registry 来源）", ctx)
+			rep.addf("validate_image_tag_or_digest", "%s: container.image.tag 与 digest 至少声明一个（registry 来源）", ps("project", ctx), ctx)
 		}
 		if c.Image.Digest != "" && !imageDigestRe.MatchString(c.Image.Digest) {
-			rep.addf("%s: container.image.digest 必须为 sha256:<64 位十六进制>（当前 %q）", ctx, c.Image.Digest)
+			rep.addf("validate_image_digest_format", "%s: container.image.digest 必须为 sha256:<64 位十六进制>（当前 %q）",
+				ps("project", ctx, "current", c.Image.Digest), ctx, c.Image.Digest)
 		}
 	}
 
@@ -442,19 +497,21 @@ func validateContainer(rep *Report, m *Manifest) {
 	}
 	for i, v := range c.Volumes {
 		if !strings.HasPrefix(v.Container, "/") {
-			rep.addf("%s: container.volumes[%d].container 必须为容器内绝对路径", ctx, i)
+			rep.addf("validate_volume_container_abs", "%s: container.volumes[%d].container 必须为容器内绝对路径", ps("project", ctx, "index", i), ctx, i)
 		}
 		if v.HostRelative == "" {
-			rep.addf("%s: container.volumes[%d].host_relative 必填", ctx, i)
+			rep.addf("validate_volume_host_relative_required", "%s: container.volumes[%d].host_relative 必填", ps("project", ctx, "index", i), ctx, i)
 			continue
 		}
 		if cleaned := filepath.Clean(v.HostRelative); filepath.IsAbs(v.HostRelative) || cleaned != v.HostRelative || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-			rep.addf("%s: container.volumes[%d].host_relative 必须为相对容器根的路径（不允许 ..）", ctx, i)
+			rep.addf("validate_volume_host_relative_escape", "%s: container.volumes[%d].host_relative 必须为相对容器根的路径（不允许 ..）",
+				ps("project", ctx, "index", i), ctx, i)
 		}
 	}
 	for name := range c.ContainerPorts {
 		if !portNames[name] {
-			rep.addf("%s: container.container_ports 端口名 %q 未在 facts.ports 中声明", ctx, name)
+			rep.addf("validate_container_port_undeclared", "%s: container.container_ports 端口名 %q 未在 facts.ports 中声明",
+				ps("project", ctx, "name", name), ctx, name)
 		}
 	}
 }
@@ -462,10 +519,10 @@ func validateContainer(rep *Report, m *Manifest) {
 func validateExternal(rep *Report, m *Manifest) {
 	ctx := m.Project
 	if len(m.Facts.Ports) == 0 {
-		rep.addf("%s: external 清单必须声明 facts.ports（可达性检查目标）", ctx)
+		rep.addf("validate_external_ports_required", "%s: external 清单必须声明 facts.ports（可达性检查目标）", ps("project", ctx), ctx)
 	}
 	if m.Facts.External == nil || m.Facts.External.Host == "" {
-		rep.addf("%s: external 清单必须声明 facts.external.host", ctx)
+		rep.addf("validate_external_host_required", "%s: external 清单必须声明 facts.external.host", ps("project", ctx), ctx)
 	}
 }
 
@@ -475,47 +532,48 @@ func validatePlugin(rep *Report, m *Manifest) {
 	ctx := m.Project
 	p := m.Plugin
 	if p == nil {
-		rep.addf("%s: kind=plugin 清单必须声明 plugin 段（runtime/plugins_dir/artifact）", ctx)
+		rep.addf("validate_plugin_section_required", "%s: kind=plugin 清单必须声明 plugin 段（runtime/plugins_dir/artifact）", ps("project", ctx), ctx)
 		return
 	}
 
 	// 插件没有自己的进程：裸金属/容器执行段对它无意义，出现即报错。
 	if m.Baremetal.Process.Manager != "" {
-		rep.addf("%s: kind=plugin 清单不应携带 baremetal.process.manager（插件没有自己的进程）", ctx)
+		rep.addf("validate_plugin_manager_forbidden", "%s: kind=plugin 清单不应携带 baremetal.process.manager（插件没有自己的进程）", ps("project", ctx), ctx)
 	}
 	if m.Runtime == "container" {
-		rep.addf("%s: kind=plugin 清单的 runtime 不能为 container（插件装进目标运行时，不是容器）", ctx)
+		rep.addf("validate_plugin_runtime_container", "%s: kind=plugin 清单的 runtime 不能为 container（插件装进目标运行时，不是容器）", ps("project", ctx), ctx)
 	}
 
 	if strings.TrimSpace(p.Runtime) == "" {
-		rep.addf("%s: plugin.runtime 必填（承载插件的目标运行时，如 velocity-proxy / bukkit-server）", ctx)
+		rep.addf("validate_plugin_runtime_required", "%s: plugin.runtime 必填（承载插件的目标运行时，如 velocity-proxy / bukkit-server）", ps("project", ctx), ctx)
 	}
 	if p.TargetProject == m.Project {
-		rep.addf("%s: plugin.target_project 不能指向自身", ctx)
+		rep.addf("validate_plugin_target_self", "%s: plugin.target_project 不能指向自身", ps("project", ctx), ctx)
 	}
 
 	dir := p.PluginsDir
 	if strings.TrimSpace(dir) == "" {
-		rep.addf("%s: plugin.plugins_dir 必填（插件产物放入的目录，相对目标运行时工作目录，如 plugins）", ctx)
+		rep.addf("validate_plugin_dir_required", "%s: plugin.plugins_dir 必填（插件产物放入的目录，相对目标运行时工作目录，如 plugins）", ps("project", ctx), ctx)
 	} else if filepath.IsAbs(dir) {
-		rep.addf("%s: plugin.plugins_dir 必须为相对目标运行时工作目录的路径", ctx)
+		rep.addf("validate_plugin_dir_relative", "%s: plugin.plugins_dir 必须为相对目标运行时工作目录的路径", ps("project", ctx), ctx)
 	} else if cleaned := filepath.Clean(dir); cleaned != dir || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-		rep.addf("%s: plugin.plugins_dir 非法（不允许 .. 或非规范路径）", ctx)
+		rep.addf("validate_plugin_dir_escape", "%s: plugin.plugins_dir 非法（不允许 .. 或非规范路径）", ps("project", ctx), ctx)
 	}
 
 	art := p.Artifact
 	if !validSources[art.Source] {
-		rep.addf("%s: plugin.artifact.source 非法（当前 %q），支持 ci_release | local_path | grail", ctx, art.Source)
+		rep.addf("validate_plugin_artifact_source_invalid", "%s: plugin.artifact.source 非法（当前 %q），支持 ci_release | local_path | grail",
+			ps("project", ctx, "current", art.Source), ctx, art.Source)
 		return
 	}
 	switch art.Source {
 	case "ci_release":
 		if art.Release.Repo == "" {
-			rep.addf("%s: plugin.artifact.release.repo 必填", ctx)
+			rep.addf("validate_plugin_release_repo_required", "%s: plugin.artifact.release.repo 必填", ps("project", ctx), ctx)
 		}
 	case "local_path":
 		if art.LocalPath == "" {
-			rep.addf("%s: plugin.artifact.local_path 必填", ctx)
+			rep.addf("validate_plugin_local_path_required", "%s: plugin.artifact.local_path 必填", ps("project", ctx), ctx)
 		}
 	case "grail":
 		validateGrailSpec(rep, ctx, "plugin.artifact.grail", art.Grail)
@@ -530,7 +588,7 @@ func validateBaremetal(rep *Report, m *Manifest) {
 
 	switch bm.Process.Manager {
 	case "":
-		rep.addf("%s: baremetal.process.manager 必填", ctx)
+		rep.addf("validate_manager_required", "%s: baremetal.process.manager 必填", ps("project", ctx), ctx)
 		return
 	case "aapanel", "manual":
 		// foreign：编排器只读，执行段可选；若声明了仍做基本检查。
@@ -539,7 +597,7 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		}
 	case "tinyvisor":
 	default:
-		rep.addf("%s: baremetal.process.manager 非法（%q）", ctx, bm.Process.Manager)
+		rep.addf("validate_manager_invalid", "%s: baremetal.process.manager 非法（%q）", ps("project", ctx, "current", bm.Process.Manager), ctx, bm.Process.Manager)
 		return
 	}
 
@@ -547,20 +605,23 @@ func validateBaremetal(rep *Report, m *Manifest) {
 	switch tv.RestartPolicy {
 	case "", "never", "always", "unless-stopped", "on-failure":
 	default:
-		rep.addf("%s: baremetal.process.tinyvisor.restart_policy 非法（%q）", ctx, tv.RestartPolicy)
+		rep.addf("validate_restart_policy_invalid", "%s: baremetal.process.tinyvisor.restart_policy 非法（%q）",
+			ps("project", ctx, "current", tv.RestartPolicy), ctx, tv.RestartPolicy)
 	}
 
 	if p := bm.Process.Panel; p != nil {
 		if bm.Process.Manager != "aapanel" {
-			rep.addwf("%s: baremetal.process.panel 仅在 manager=aapanel 时生效（当前 %q），按冗余声明忽略", ctx, bm.Process.Manager)
+			rep.addwf("validate_panel_ignored", "%s: baremetal.process.panel 仅在 manager=aapanel 时生效（当前 %q），按冗余声明忽略",
+				ps("project", ctx, "current", bm.Process.Manager), ctx, bm.Process.Manager)
 		}
 		switch p.StartMode {
 		case "", "panel", "native":
 		default:
-			rep.addf("%s: baremetal.process.panel.start_mode 非法（%q），支持 panel | native", ctx, p.StartMode)
+			rep.addf("validate_panel_start_mode_invalid", "%s: baremetal.process.panel.start_mode 非法（%q），支持 panel | native",
+				ps("project", ctx, "current", p.StartMode), ctx, p.StartMode)
 		}
 		if strings.ContainsAny(p.ProjectName, "/\\\x00") {
-			rep.addf("%s: baremetal.process.panel.project_name 不能包含路径分隔符", ctx)
+			rep.addf("validate_panel_project_name_path", "%s: baremetal.process.panel.project_name 不能包含路径分隔符", ps("project", ctx), ctx)
 		}
 	}
 
@@ -574,28 +635,28 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		// 不存在的 expected_exe（<root>/current/<bin>），强校验形同虚设，
 		// 所以这里把 unknown 视为未填。
 		if inst.Root == "" || inst.Root == "unknown" {
-			rep.addf("%s: baremetal.install.root 必填，纳管项目不能留 unknown（编排器要靠它拼 <root>/current/<bin>）", ctx)
+			rep.addf("validate_install_root_required", "%s: baremetal.install.root 必填，纳管项目不能留 unknown（编排器要靠它拼 <root>/current/<bin>）", ps("project", ctx), ctx)
 		} else if !strings.HasPrefix(inst.Root, "/") {
-			rep.addf("%s: baremetal.install.root 必须为绝对路径", ctx)
+			rep.addf("validate_install_root_abs", "%s: baremetal.install.root 必须为绝对路径", ps("project", ctx), ctx)
 		}
 		if inst.BinaryName == "" || inst.BinaryName == "unknown" {
-			rep.addf("%s: baremetal.install.binary_name 必填，纳管项目不能留 unknown（release 目录内的可执行文件名）", ctx)
+			rep.addf("validate_binary_name_required", "%s: baremetal.install.binary_name 必填，纳管项目不能留 unknown（release 目录内的可执行文件名）", ps("project", ctx), ctx)
 		} else if !binaryNameRe.MatchString(inst.BinaryName) || strings.Contains(inst.BinaryName, "..") {
-			rep.addf("%s: baremetal.install.binary_name 非法", ctx)
+			rep.addf("validate_binary_name_invalid", "%s: baremetal.install.binary_name 非法", ps("project", ctx), ctx)
 		}
 	} else {
 		// foreign（aapanel/manual）：执行段为信息性声明，允许以 "unknown"
 		// 如实记录未定项（现状文档化策略）；仅在有值且明显非法时报错。
 		if inst.Root != "" && inst.Root != "unknown" && !strings.HasPrefix(inst.Root, "/") {
-			rep.addf("%s: baremetal.install.root 必须为绝对路径或 unknown", ctx)
+			rep.addf("validate_install_root_abs_or_unknown", "%s: baremetal.install.root 必须为绝对路径或 unknown", ps("project", ctx), ctx)
 		}
 		if inst.BinaryName != "" && inst.BinaryName != "unknown" &&
 			(!binaryNameRe.MatchString(inst.BinaryName) || strings.Contains(inst.BinaryName, "..")) {
-			rep.addf("%s: baremetal.install.binary_name 非法", ctx)
+			rep.addf("validate_binary_name_invalid", "%s: baremetal.install.binary_name 非法", ps("project", ctx), ctx)
 		}
 	}
 	if inst.Layout != "" && inst.Layout != "releases" {
-		rep.addf("%s: baremetal.install.layout 当前仅支持 releases", ctx)
+		rep.addf("validate_layout_unsupported", "%s: baremetal.install.layout 当前仅支持 releases", ps("project", ctx), ctx)
 	}
 	if inst.KeepReleases <= 0 {
 		inst.KeepReleases = 5
@@ -603,9 +664,9 @@ func validateBaremetal(rep *Report, m *Manifest) {
 	if inst.SharedData != "" {
 		// 必须相对部署根、不含 ..（防止逃出部署根或被版本清理波及）。
 		if filepath.IsAbs(inst.SharedData) {
-			rep.addf("%s: baremetal.install.shared_data 必须为相对部署根的路径", ctx)
+			rep.addf("validate_shared_data_relative", "%s: baremetal.install.shared_data 必须为相对部署根的路径", ps("project", ctx), ctx)
 		} else if cleaned := filepath.Clean(inst.SharedData); cleaned != inst.SharedData || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-			rep.addf("%s: baremetal.install.shared_data 非法（不允许 .. 或非规范路径）", ctx)
+			rep.addf("validate_shared_data_escape", "%s: baremetal.install.shared_data 非法（不允许 .. 或非规范路径）", ps("project", ctx), ctx)
 		}
 	}
 
@@ -615,17 +676,18 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		return
 	}
 	if !validSources[art.Source] {
-		rep.addf("%s: baremetal.artifact.source 非法（%q），支持 ci_release | local_path | grail", ctx, art.Source)
+		rep.addf("validate_artifact_source_invalid", "%s: baremetal.artifact.source 非法（%q），支持 ci_release | local_path | grail",
+			ps("project", ctx, "current", art.Source), ctx, art.Source)
 		return
 	}
 	switch art.Source {
 	case "ci_release":
 		if art.Release.Repo == "" {
-			rep.addf("%s: baremetal.artifact.release.repo 必填", ctx)
+			rep.addf("validate_release_repo_required", "%s: baremetal.artifact.release.repo 必填", ps("project", ctx), ctx)
 		}
 	case "local_path":
 		if art.LocalPath == "" {
-			rep.addf("%s: baremetal.artifact.local_path 必填", ctx)
+			rep.addf("validate_local_path_required", "%s: baremetal.artifact.local_path 必填", ps("project", ctx), ctx)
 		}
 	case "grail":
 		validateGrailSpec(rep, ctx, "baremetal.artifact.grail", art.Grail)
@@ -637,18 +699,21 @@ func validateBaremetal(rep *Report, m *Manifest) {
 // 版本号按不透明标识符对待：只要求非空时可见字符合法，不解读数字。
 func validateGrailSpec(rep *Report, ctx, prefix string, g GrailSpec) {
 	if g.BaseURL == "" {
-		rep.addf("%s: %s.base_url 必填", ctx, prefix)
+		rep.addf("validate_grail_base_url_required", "%s: %s.base_url 必填", ps("project", ctx, "field", prefix+".base_url"), ctx, prefix)
 	} else if !strings.HasPrefix(g.BaseURL, "http://") && !strings.HasPrefix(g.BaseURL, "https://") {
-		rep.addf("%s: %s.base_url 必须为 http(s) 地址", ctx, prefix)
+		rep.addf("validate_grail_base_url_http", "%s: %s.base_url 必须为 http(s) 地址", ps("project", ctx, "field", prefix+".base_url"), ctx, prefix)
 	}
 	if g.Project == "" || !projectNameRe.MatchString(g.Project) {
-		rep.addf("%s: %s.project 必填且须匹配 %s", ctx, prefix, projectNameRe.String())
+		rep.addf("validate_grail_project_required", "%s: %s.project 必填且须匹配 %s",
+			ps("project", ctx, "field", prefix+".project", "pattern", projectNameRe.String()), ctx, prefix, projectNameRe.String())
 	}
 	if !validGrailChan[g.Channel] {
-		rep.addf("%s: %s.channel 非法（%q），支持 release | candidate | ci", ctx, prefix, g.Channel)
+		rep.addf("validate_grail_channel_invalid", "%s: %s.channel 非法（%q），支持 release | candidate | ci",
+			ps("project", ctx, "field", prefix+".channel", "current", g.Channel), ctx, prefix, g.Channel)
 	}
 	if g.Platform != "" && !grailPlatformRe.MatchString(g.Platform) {
-		rep.addf("%s: %s.platform 非法（%q）", ctx, prefix, g.Platform)
+		rep.addf("validate_grail_platform_invalid", "%s: %s.platform 非法（%q）",
+			ps("project", ctx, "field", prefix+".platform", "current", g.Platform), ctx, prefix, g.Platform)
 	}
 }
 
@@ -660,7 +725,8 @@ func validatePortsCrossProject(rep *Report, manifests []*Manifest) {
 				continue
 			}
 			if prev, conflict := seen[p.Port]; conflict && prev != m.Project {
-				rep.addf("port conflict: %d 同时被 %s 与 %s 声明", p.Port, prev, m.Project)
+				rep.addf("validate_port_conflict", "port conflict: %d 同时被 %s 与 %s 声明",
+					ps("port", p.Port, "previous", prev, "current", m.Project), p.Port, prev, m.Project)
 				continue
 			}
 			seen[p.Port] = m.Project
@@ -672,13 +738,14 @@ func validateDependencies(rep *Report, byProject map[string]*Manifest) {
 	for name, m := range byProject {
 		for _, d := range m.Facts.DependsOn {
 			if _, ok := byProject[d.Project]; !ok {
-				rep.addf("%s: 依赖 %q 不存在于聚合清单中", name, d.Project)
+				rep.addf("validate_dependency_missing", "%s: 依赖 %q 不存在于聚合清单中", ps("project", name, "dependency", d.Project), name, d.Project)
 			}
 		}
 		// 插件的安装目标若指向编排体系内的项目，该项目必须存在。
 		if m.IsPlugin() && m.Plugin != nil && m.Plugin.TargetProject != "" {
 			if _, ok := byProject[m.Plugin.TargetProject]; !ok {
-				rep.addf("%s: plugin.target_project %q 不存在于聚合清单中", name, m.Plugin.TargetProject)
+				rep.addf("validate_plugin_target_missing", "%s: plugin.target_project %q 不存在于聚合清单中",
+					ps("project", name, "dependency", m.Plugin.TargetProject), name, m.Plugin.TargetProject)
 			}
 		}
 	}
@@ -728,7 +795,7 @@ func validateDependencies(rep *Report, byProject map[string]*Manifest) {
 	for _, name := range names {
 		if color[name] == white {
 			if dfs(name) {
-				rep.addf("dependency cycle: %s", strings.Join(cycle, " -> "))
+				rep.addf("validate_dependency_cycle", "dependency cycle: %s", ps("cycle", strings.Join(cycle, " -> ")), strings.Join(cycle, " -> "))
 				break
 			}
 		}

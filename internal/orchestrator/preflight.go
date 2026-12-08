@@ -52,12 +52,30 @@ const (
 
 // CheckResult 是单条检查结果。失败时 Level 给出分级，Detail 必须落到
 // 具体路径/端口/地址。Project 为空表示全局检查（如 Tinyvisor）。
+//
+// i18n 兼容扩展：Detail 原文不动（消费端回退用）；DetailCode/DetailParams
+// 是伴生结构化字段（preflight_ 前缀 snake_case 字典键 + 插值参数），
+// 消费端按 code 查字典、缺登记回退 Detail。Name 是机器标识符
+// （"install-root"、"port" 等，非展示文案），不改不译。
 type CheckResult struct {
-	Project string     `json:"project,omitempty"`
-	Name    string     `json:"name"`
-	Level   CheckLevel `json:"level,omitempty"`
-	OK      bool       `json:"ok"`
-	Detail  string     `json:"detail"`
+	Project      string         `json:"project,omitempty"`
+	Name         string         `json:"name"`
+	Level        CheckLevel     `json:"level,omitempty"`
+	OK           bool           `json:"ok"`
+	Detail       string         `json:"detail"`
+	DetailCode   string         `json:"detail_code,omitempty"`
+	DetailParams map[string]any `json:"detail_params,omitempty"`
+}
+
+// pvs 从交替的 key/value 构造字典插值参数表。
+func pvs(kv ...any) map[string]any {
+	m := make(map[string]any, len(kv)/2)
+	for i := 0; i+1 < len(kv); i += 2 {
+		if k, ok := kv[i].(string); ok {
+			m[k] = kv[i+1]
+		}
+	}
+	return m
 }
 
 // PreflightReport 是一次前置检查的完整报告。
@@ -193,7 +211,8 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		if m.IsPlugin() {
 			// 插件型产物：只登记不部署，本阶段没有任何写入动作，
 			// 也就没有可检查的写入面；如实报登记结论即可。
-			report.add(CheckResult{Project: m.Project, Name: "plugin", OK: true, Detail: pluginDetail(m)})
+			report.add(CheckResult{Project: m.Project, Name: "plugin", OK: true, Detail: pluginDetail(m),
+				DetailCode: "preflight_plugin_registered"})
 			continue
 		}
 		eff := o.effective(m)
@@ -210,7 +229,8 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		if !eff.managed() {
 			// foreign：编排器只读，没有写入动作可检查。
 			report.add(CheckResult{Project: m.Project, Name: "foreign", OK: true,
-				Detail: fmt.Sprintf("manager=%s: read-only, write-side checks skipped", eff.manager)})
+				Detail:     fmt.Sprintf("manager=%s: read-only, write-side checks skipped", eff.manager),
+				DetailCode: "preflight_foreign_readonly", DetailParams: pvs("manager", eff.manager)})
 			continue
 		}
 		if eff.panelProject != "" {
@@ -222,7 +242,8 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 			report.add(CheckResult{Project: m.Project, Name: "self-update", Level: LevelWarning,
 				Detail: "deploying this project restarts the orchestrator itself: the run closes in place at " +
 					"the restart step (no health/smoke from the old process); deploy it alone and re-run " +
-					"any pending projects afterwards"})
+					"any pending projects afterwards",
+				DetailCode: "preflight_self_update"})
 		}
 		o.checkInstallPaths(ctx, m, eff, mode, report)
 		o.checkEnvFile(m, report)
@@ -242,10 +263,12 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 func (o *Orchestrator) checkDocker(ctx context.Context, report *PreflightReport) {
 	if err := o.docker.Info(ctx); err != nil {
 		report.add(CheckResult{Name: "docker", Level: LevelBlocker,
-			Detail: fmt.Sprintf("docker daemon unreachable or not permitted: %v", err)})
+			Detail:     fmt.Sprintf("docker daemon unreachable or not permitted: %v", err),
+			DetailCode: "preflight_docker_unreachable", DetailParams: pvs("error", err.Error())})
 		return
 	}
-	report.add(CheckResult{Name: "docker", OK: true, Detail: "daemon reachable with current credentials"})
+	report.add(CheckResult{Name: "docker", OK: true, Detail: "daemon reachable with current credentials",
+		DetailCode: "preflight_docker_ok"})
 }
 
 // checkContainerImage 按镜像来源检查部署可行性：
@@ -259,7 +282,8 @@ func (o *Orchestrator) checkContainerImage(m *manifest.Manifest, report *Preflig
 		contextDir := filepath.Join(repoDir, img.Context)
 		if info, err := os.Stat(contextDir); err != nil || !info.IsDir() {
 			report.add(CheckResult{Project: m.Project, Name: "image", Level: LevelBlocker,
-				Detail: fmt.Sprintf("build context %s missing or not a directory", contextDir)})
+				Detail:     fmt.Sprintf("build context %s missing or not a directory", contextDir),
+				DetailCode: "preflight_build_context_missing", DetailParams: pvs("path", contextDir)})
 			return
 		}
 		dockerfile := img.Dockerfile
@@ -268,50 +292,65 @@ func (o *Orchestrator) checkContainerImage(m *manifest.Manifest, report *Preflig
 		}
 		if _, err := os.Stat(filepath.Join(contextDir, dockerfile)); err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "image", Level: LevelBlocker,
-				Detail: fmt.Sprintf("dockerfile %s missing in build context %s", dockerfile, contextDir)})
+				Detail:     fmt.Sprintf("dockerfile %s missing in build context %s", dockerfile, contextDir),
+				DetailCode: "preflight_dockerfile_missing", DetailParams: pvs("dockerfile", dockerfile, "path", contextDir)})
 			return
 		}
 		report.add(CheckResult{Project: m.Project, Name: "image", OK: true,
-			Detail: fmt.Sprintf("build context %s with %s present", contextDir, dockerfile)})
+			Detail:     fmt.Sprintf("build context %s with %s present", contextDir, dockerfile),
+			DetailCode: "preflight_build_context_ok", DetailParams: pvs("path", contextDir, "dockerfile", dockerfile)})
 	case "local_image":
 		if _, err := os.Stat(img.LocalPath); err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "image", Level: LevelBlocker,
-				Detail: fmt.Sprintf("local_image tarball %s missing", img.LocalPath)})
+				Detail:     fmt.Sprintf("local_image tarball %s missing", img.LocalPath),
+				DetailCode: "preflight_local_image_missing", DetailParams: pvs("path", img.LocalPath)})
 			return
 		}
 		if _, err := os.Stat(img.LocalPath + ".sha256"); err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "image", Level: LevelBlocker,
-				Detail: fmt.Sprintf("local_image checksum sidecar %s.sha256 missing", img.LocalPath)})
+				Detail:     fmt.Sprintf("local_image checksum sidecar %s.sha256 missing", img.LocalPath),
+				DetailCode: "preflight_local_image_checksum_missing", DetailParams: pvs("path", img.LocalPath)})
 			return
 		}
 		report.add(CheckResult{Project: m.Project, Name: "image", OK: true,
-			Detail: fmt.Sprintf("local_image %s with checksum sidecar present", img.LocalPath)})
+			Detail:     fmt.Sprintf("local_image %s with checksum sidecar present", img.LocalPath),
+			DetailCode: "preflight_local_image_ok", DetailParams: pvs("path", img.LocalPath)})
 	case "registry":
 		// 拉取发生在部署时（鉴权沿用宿主 docker 登录态）；preflight 只
 		// 确认引用形态——repo 与 tag/digest 的完备性由 schema 校验强制。
 		report.add(CheckResult{Project: m.Project, Name: "image", OK: true,
-			Detail: fmt.Sprintf("registry source %s: pull at deploy time, auth follows host docker login", registryPullRef(m.Container.Image))})
+			Detail:     fmt.Sprintf("registry source %s: pull at deploy time, auth follows host docker login", registryPullRef(m.Container.Image)),
+			DetailCode: "preflight_registry_source", DetailParams: pvs("ref", registryPullRef(m.Container.Image))})
 	default:
 		report.add(CheckResult{Project: m.Project, Name: "image", Level: LevelBlocker,
-			Detail: fmt.Sprintf("unknown image source %q", img.Source)})
+			Detail:     fmt.Sprintf("unknown image source %q", img.Source),
+			DetailCode: "preflight_image_source_unknown", DetailParams: pvs("source", img.Source)})
 	}
 }
 
 // checkContainerVolumes 检查容器根与各卷宿主目录可写（不存在则须可创建）。
 func (o *Orchestrator) checkContainerVolumes(m *manifest.Manifest, eff effective, report *PreflightReport) {
-	if detail, err := probeWritable(eff.root); err != nil {
-		report.add(CheckResult{Project: m.Project, Name: "container-root", Level: LevelBlocker, Detail: err.Error()})
+	detail, code, params, err := probeWritable(eff.root)
+	if err != nil {
+		report.add(CheckResult{Project: m.Project, Name: "container-root", Level: LevelBlocker,
+			Detail: detail, DetailCode: code, DetailParams: params})
 	} else {
-		report.add(CheckResult{Project: m.Project, Name: "container-root", OK: true, Detail: detail})
+		report.add(CheckResult{Project: m.Project, Name: "container-root", OK: true,
+			Detail: detail, DetailCode: code, DetailParams: params})
 	}
 	for i, v := range m.Container.Volumes {
 		volDir := filepath.Join(eff.root, v.HostRelative)
-		if detail, err := probeWritable(volDir); err != nil {
+		detail, code, _, err := probeWritable(volDir)
+		if err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "volume", Level: LevelBlocker,
-				Detail: fmt.Sprintf("volumes[%d] %s: %v", i, volDir, err)})
+				Detail:       fmt.Sprintf("volumes[%d] %s: %v", i, volDir, err),
+				DetailCode:   "preflight_volume_check_failed",
+				DetailParams: pvs("index", i, "path", volDir, "reason_code", code, "reason", err.Error())})
 		} else {
 			report.add(CheckResult{Project: m.Project, Name: "volume", OK: true,
-				Detail: fmt.Sprintf("volumes[%d] %s -> %s (%s)", i, volDir, v.Container, briefDetail(detail))})
+				Detail:       fmt.Sprintf("volumes[%d] %s -> %s (%s)", i, volDir, v.Container, briefDetail(detail)),
+				DetailCode:   "preflight_volume_writable",
+				DetailParams: pvs("index", i, "host_path", volDir, "container_path", v.Container, "status", briefDetail(detail))})
 		}
 	}
 }
@@ -322,21 +361,25 @@ func (o *Orchestrator) checkTinyvisor(ctx context.Context, report *PreflightRepo
 	url := o.cfg.Orchestration.Tinyvisor.URL
 	if err := o.tv.Ping(ctx); err != nil {
 		report.add(CheckResult{Name: "tinyvisor", Level: LevelBlocker,
-			Detail: fmt.Sprintf("tinyvisor unreachable at %s: %v", url, err)})
+			Detail:     fmt.Sprintf("tinyvisor unreachable at %s: %v", url, err),
+			DetailCode: "preflight_tinyvisor_unreachable", DetailParams: pvs("url", url, "error", err.Error())})
 		return
 	}
 	if _, err := o.tv.List(ctx); err != nil {
 		if errors.Is(err, tinyvisor.ErrUnauthorized) {
 			report.add(CheckResult{Name: "tinyvisor", Level: LevelBlocker,
-				Detail: fmt.Sprintf("tinyvisor reachable at %s but apiKey is invalid (401 unauthorized)", url)})
+				Detail:     fmt.Sprintf("tinyvisor reachable at %s but apiKey is invalid (401 unauthorized)", url),
+				DetailCode: "preflight_tinyvisor_unauthorized", DetailParams: pvs("url", url)})
 			return
 		}
 		report.add(CheckResult{Name: "tinyvisor", Level: LevelBlocker,
-			Detail: fmt.Sprintf("tinyvisor reachable at %s but listing scripts failed: %v", url, err)})
+			Detail:     fmt.Sprintf("tinyvisor reachable at %s but listing scripts failed: %v", url, err),
+			DetailCode: "preflight_tinyvisor_list_failed", DetailParams: pvs("url", url, "error", err.Error())})
 		return
 	}
 	report.add(CheckResult{Name: "tinyvisor", OK: true,
-		Detail: fmt.Sprintf("reachable at %s, apiKey accepted", url)})
+		Detail:     fmt.Sprintf("reachable at %s, apiKey accepted", url),
+		DetailCode: "preflight_tinyvisor_ok", DetailParams: pvs("url", url)})
 }
 
 // checkExternalSelf 检查范围内的 external 项目自身可达性
@@ -344,11 +387,13 @@ func (o *Orchestrator) checkTinyvisor(ctx context.Context, report *PreflightRepo
 func (o *Orchestrator) checkExternalSelf(ctx context.Context, m *manifest.Manifest, report *PreflightReport) {
 	if err := o.checkExternal(ctx, m); err != nil {
 		report.add(CheckResult{Project: m.Project, Name: "reachability", Level: LevelBlocker,
-			Detail: fmt.Sprintf("external dependency unreachable: %v", err)})
+			Detail:     fmt.Sprintf("external dependency unreachable: %v", err),
+			DetailCode: "preflight_external_unreachable", DetailParams: pvs("error", err.Error())})
 		return
 	}
 	report.add(CheckResult{Project: m.Project, Name: "reachability", OK: true,
-		Detail: fmt.Sprintf("external reachable (%s)", m.Facts.External.Host)})
+		Detail:     fmt.Sprintf("external reachable (%s)", m.Facts.External.Host),
+		DetailCode: "preflight_external_reachable", DetailParams: pvs("host", m.Facts.External.Host)})
 }
 
 // effectiveDeployVersion 报告本次部署真正落版本目录的版本号：
@@ -371,18 +416,24 @@ func (o *Orchestrator) effectiveDeployVersion(ctx context.Context, m *manifest.M
 func (o *Orchestrator) checkInstallPaths(ctx context.Context, m *manifest.Manifest, eff effective, mode string, report *PreflightReport) {
 	root := eff.root
 
-	if detail, err := probeWritable(root); err != nil {
-		report.add(CheckResult{Project: m.Project, Name: "install-root", Level: LevelBlocker, Detail: err.Error()})
+	detail, code, params, err := probeWritable(root)
+	if err != nil {
+		report.add(CheckResult{Project: m.Project, Name: "install-root", Level: LevelBlocker,
+			Detail: detail, DetailCode: code, DetailParams: params})
 	} else {
-		report.add(CheckResult{Project: m.Project, Name: "install-root", OK: true, Detail: detail})
+		report.add(CheckResult{Project: m.Project, Name: "install-root", OK: true,
+			Detail: detail, DetailCode: code, DetailParams: params})
 	}
 
 	if mode == "deploy" {
 		relDir := releaseDir(root, o.effectiveDeployVersion(ctx, m))
-		if detail, err := probeWritable(relDir); err != nil {
-			report.add(CheckResult{Project: m.Project, Name: "version-dir", Level: LevelBlocker, Detail: err.Error()})
+		detail, code, params, err := probeWritable(relDir)
+		if err != nil {
+			report.add(CheckResult{Project: m.Project, Name: "version-dir", Level: LevelBlocker,
+				Detail: detail, DetailCode: code, DetailParams: params})
 		} else {
-			report.add(CheckResult{Project: m.Project, Name: "version-dir", OK: true, Detail: detail})
+			report.add(CheckResult{Project: m.Project, Name: "version-dir", OK: true,
+				Detail: detail, DetailCode: code, DetailParams: params})
 		}
 	}
 
@@ -390,10 +441,13 @@ func (o *Orchestrator) checkInstallPaths(ctx context.Context, m *manifest.Manife
 	// 不可创建即阻断（两种模式都查——回滚后进程同样要读写它）。
 	if shared := m.Baremetal.Install.SharedData; shared != "" {
 		sharedDir := filepath.Join(root, shared)
-		if detail, err := probeWritable(sharedDir); err != nil {
-			report.add(CheckResult{Project: m.Project, Name: "shared-data", Level: LevelBlocker, Detail: err.Error()})
+		detail, code, params, err := probeWritable(sharedDir)
+		if err != nil {
+			report.add(CheckResult{Project: m.Project, Name: "shared-data", Level: LevelBlocker,
+				Detail: detail, DetailCode: code, DetailParams: params})
 		} else {
-			report.add(CheckResult{Project: m.Project, Name: "shared-data", OK: true, Detail: detail})
+			report.add(CheckResult{Project: m.Project, Name: "shared-data", OK: true,
+				Detail: detail, DetailCode: code, DetailParams: params})
 		}
 	}
 
@@ -401,26 +455,34 @@ func (o *Orchestrator) checkInstallPaths(ctx context.Context, m *manifest.Manife
 	if info, err := os.Lstat(link); err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
 			report.add(CheckResult{Project: m.Project, Name: "current-link", Level: LevelBlocker,
-				Detail: fmt.Sprintf("%s exists but is not a symlink (%s); atomic switch impossible", link, info.Mode())})
+				Detail:     fmt.Sprintf("%s exists but is not a symlink (%s); atomic switch impossible", link, info.Mode()),
+				DetailCode: "preflight_current_link_not_symlink", DetailParams: pvs("path", link, "mode", info.Mode().String())})
 		} else {
-			report.add(CheckResult{Project: m.Project, Name: "current-link", OK: true, Detail: link + " is a symlink"})
+			report.add(CheckResult{Project: m.Project, Name: "current-link", OK: true, Detail: link + " is a symlink",
+				DetailCode: "preflight_current_link_symlink", DetailParams: pvs("path", link)})
 		}
 	} else if os.IsNotExist(err) {
 		report.add(CheckResult{Project: m.Project, Name: "current-link", OK: true,
-			Detail: link + " absent (first deploy creates it)"})
+			Detail:     link + " absent (first deploy creates it)",
+			DetailCode: "preflight_current_link_absent", DetailParams: pvs("path", link)})
 	} else {
 		report.add(CheckResult{Project: m.Project, Name: "current-link", Level: LevelBlocker,
-			Detail: fmt.Sprintf("lstat %s: %v", link, err)})
+			Detail:     fmt.Sprintf("lstat %s: %v", link, err),
+			DetailCode: "preflight_current_link_lstat", DetailParams: pvs("path", link, "error", err.Error())})
 	}
 
 	// workdir：Tinyvisor 登记的工作目录就是部署根。流水线先创建目录再登记，
 	// 因此结论与安装根一致——不可创建才阻断。
-	if detail, err := probeWritable(root); err != nil {
+	detail, code, params, err = probeWritable(root)
+	if err != nil {
 		report.add(CheckResult{Project: m.Project, Name: "workdir", Level: LevelBlocker,
-			Detail: fmt.Sprintf("workdir %s cannot be created: %v", root, err)})
+			Detail:       fmt.Sprintf("workdir %s cannot be created: %v", root, err),
+			DetailCode:   "preflight_workdir_not_creatable",
+			DetailParams: pvs("path", root, "reason_code", code, "reason", err.Error())})
 	} else {
 		report.add(CheckResult{Project: m.Project, Name: "workdir", OK: true,
-			Detail: fmt.Sprintf("workdir %s (%s); created by pipeline before script registration", root, briefDetail(detail))})
+			Detail:     fmt.Sprintf("workdir %s (%s); created by pipeline before script registration", root, briefDetail(detail)),
+			DetailCode: "preflight_workdir_ok", DetailParams: pvs("path", root, "status", briefDetail(detail))})
 	}
 }
 
@@ -436,28 +498,36 @@ func briefDetail(detail string) string {
 
 // probeWritable 校验路径可写并给出人类可读结论：
 // 路径存在须是目录且可写；不存在则向上找最近存在的祖先探写权限。
-func probeWritable(path string) (string, error) {
+// 返回 (detail, code, params, err)：detail 是原样输出的人类结论（失败时
+// 与 err.Error() 一致，保持旧消费端可见文本不变）；code/params 是伴生
+// 结构化字段（preflight_ 前缀）；err 非 nil 表示不可写/不可创建。
+func probeWritable(path string) (string, string, map[string]any, error) {
 	p := path
 	for {
 		info, err := os.Stat(p)
 		if err == nil {
 			if !info.IsDir() {
-				return "", fmt.Errorf("%s exists but is not a directory", p)
+				msg := fmt.Sprintf("%s exists but is not a directory", p)
+				return msg, "preflight_path_not_dir", pvs("path", p), errors.New(msg)
 			}
 			if err := syscall.Access(p, accessWOK); err != nil {
-				return "", fmt.Errorf("%s is not writable", p)
+				msg := fmt.Sprintf("%s is not writable", p)
+				return msg, "preflight_path_not_writable", pvs("path", p), errors.New(msg)
 			}
 			if p == path {
-				return path + " exists and is writable", nil
+				return path + " exists and is writable", "preflight_path_writable", pvs("path", path), nil
 			}
-			return fmt.Sprintf("%s will be created (nearest existing parent %s is writable)", path, p), nil
+			return fmt.Sprintf("%s will be created (nearest existing parent %s is writable)", path, p),
+				"preflight_path_creatable", pvs("path", path, "parent", p), nil
 		}
 		if !os.IsNotExist(err) {
-			return "", fmt.Errorf("stat %s: %v", p, err)
+			msg := fmt.Sprintf("stat %s: %v", p, err)
+			return msg, "preflight_path_stat_failed", pvs("path", p, "error", err.Error()), errors.New(msg)
 		}
 		parent := filepath.Dir(p)
 		if parent == p {
-			return "", fmt.Errorf("%s does not exist and has no creatable parent", path)
+			msg := fmt.Sprintf("%s does not exist and has no creatable parent", path)
+			return msg, "preflight_path_no_creatable_parent", pvs("path", path), errors.New(msg)
 		}
 		p = parent
 	}
@@ -474,24 +544,29 @@ func (o *Orchestrator) checkEnvFile(m *manifest.Manifest, report *PreflightRepor
 	if err != nil {
 		if os.IsNotExist(err) {
 			report.add(CheckResult{Project: m.Project, Name: "env-file", Level: LevelWarning,
-				Detail: fmt.Sprintf("%s missing; startup script tolerates absence (service starts without it)", envFile)})
+				Detail:     fmt.Sprintf("%s missing; startup script tolerates absence (service starts without it)", envFile),
+				DetailCode: "preflight_env_file_missing", DetailParams: pvs("path", envFile)})
 			return
 		}
 		report.add(CheckResult{Project: m.Project, Name: "env-file", Level: LevelBlocker,
-			Detail: fmt.Sprintf("stat %s: %v", envFile, err)})
+			Detail:     fmt.Sprintf("stat %s: %v", envFile, err),
+			DetailCode: "preflight_env_file_stat", DetailParams: pvs("path", envFile, "error", err.Error())})
 		return
 	}
 	if info.IsDir() {
 		report.add(CheckResult{Project: m.Project, Name: "env-file", Level: LevelBlocker,
-			Detail: envFile + " is a directory, not a file"})
+			Detail:     envFile + " is a directory, not a file",
+			DetailCode: "preflight_env_file_is_dir", DetailParams: pvs("path", envFile)})
 		return
 	}
 	if err := syscall.Access(envFile, accessROK); err != nil {
 		report.add(CheckResult{Project: m.Project, Name: "env-file", Level: LevelBlocker,
-			Detail: fmt.Sprintf("%s exists but is not readable; startup script (set -e) would fail on it", envFile)})
+			Detail:     fmt.Sprintf("%s exists but is not readable; startup script (set -e) would fail on it", envFile),
+			DetailCode: "preflight_env_file_not_readable", DetailParams: pvs("path", envFile)})
 		return
 	}
-	report.add(CheckResult{Project: m.Project, Name: "env-file", OK: true, Detail: envFile + " exists and is readable"})
+	report.add(CheckResult{Project: m.Project, Name: "env-file", OK: true, Detail: envFile + " exists and is readable",
+		DetailCode: "preflight_env_file_ok", DetailParams: pvs("path", envFile)})
 }
 
 // checkSmokeSecrets 校验 smoke 引用的 ${secret:<name>} 都能在凭据文件解析。
@@ -525,11 +600,13 @@ func (o *Orchestrator) checkSmokeSecrets(m *manifest.Manifest, report *Preflight
 		}
 		sort.Strings(names)
 		report.add(CheckResult{Project: m.Project, Name: "smoke-secrets", Level: LevelBlocker,
-			Detail: fmt.Sprintf("smoke secret(s) %v referenced by facts.smoke not configured in credentials file (smoke_secrets)", names)})
+			Detail:     fmt.Sprintf("smoke secret(s) %v referenced by facts.smoke not configured in credentials file (smoke_secrets)", names),
+			DetailCode: "preflight_smoke_secrets_missing", DetailParams: pvs("secrets", names)})
 		return
 	}
 	report.add(CheckResult{Project: m.Project, Name: "smoke-secrets", OK: true,
-		Detail: fmt.Sprintf("all smoke secrets for %d check(s) resolve from credentials file", len(m.Facts.Smoke))})
+		Detail:     fmt.Sprintf("all smoke secrets for %d check(s) resolve from credentials file", len(m.Facts.Smoke)),
+		DetailCode: "preflight_smoke_secrets_ok", DetailParams: pvs("count", len(m.Facts.Smoke))})
 }
 
 // checkPorts 以绑定测试检查声明端口是否被占用；占用者就是项目自己
@@ -567,16 +644,20 @@ func (o *Orchestrator) checkPorts(ctx context.Context, m *manifest.Manifest, eff
 		if err == nil {
 			ln.Close()
 			report.add(CheckResult{Project: m.Project, Name: "port", OK: true,
-				Detail: fmt.Sprintf("port %d (%s) is free", port, p.Name)})
+				Detail:     fmt.Sprintf("port %d (%s) is free", port, p.Name),
+				DetailCode: "preflight_port_free", DetailParams: pvs("port", port, "port_name", p.Name)})
 			continue
 		}
 		if selfRunning {
 			report.add(CheckResult{Project: m.Project, Name: "port", OK: true,
-				Detail: fmt.Sprintf("port %d (%s) held by %s itself (running; will be restarted/recreated)", port, p.Name, m.Project)})
+				Detail:     fmt.Sprintf("port %d (%s) held by %s itself (running; will be restarted/recreated)", port, p.Name, m.Project),
+				DetailCode: "preflight_port_held_self", DetailParams: pvs("port", port, "port_name", p.Name, "project", m.Project)})
 			continue
 		}
 		report.add(CheckResult{Project: m.Project, Name: "port", Level: LevelBlocker,
-			Detail: fmt.Sprintf("port %d (%s) already in use by another process (bind %s: %v)", port, p.Name, addr, err)})
+			Detail:       fmt.Sprintf("port %d (%s) already in use by another process (bind %s: %v)", port, p.Name, addr, err),
+			DetailCode:   "preflight_port_in_use",
+			DetailParams: pvs("port", port, "port_name", p.Name, "addr", addr, "error", err.Error())})
 	}
 }
 
@@ -586,15 +667,18 @@ func (o *Orchestrator) checkDiskSpace(ctx context.Context, m *manifest.Manifest,
 	destDir := releaseDir(eff.root, o.effectiveDeployVersion(ctx, m))
 	checked, err := diskSpaceCheck(ctx, m, destDir, o.creds)
 	if err != nil {
-		report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelBlocker, Detail: err.Error()})
+		report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelBlocker, Detail: err.Error(),
+			DetailCode: "preflight_disk_space_failed", DetailParams: pvs("path", destDir, "error", err.Error())})
 		return
 	}
 	if !checked {
 		report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelWarning,
-			Detail: fmt.Sprintf("artifact size unknown for source %s; disk space not prechecked", m.Baremetal.Artifact.Source)})
+			Detail:     fmt.Sprintf("artifact size unknown for source %s; disk space not prechecked", m.Baremetal.Artifact.Source),
+			DetailCode: "preflight_disk_space_unknown", DetailParams: pvs("source", m.Baremetal.Artifact.Source)})
 		return
 	}
-	report.add(CheckResult{Project: m.Project, Name: "disk-space", OK: true, Detail: "enough free space for artifact at " + destDir})
+	report.add(CheckResult{Project: m.Project, Name: "disk-space", OK: true, Detail: "enough free space for artifact at " + destDir,
+		DetailCode: "preflight_disk_space_ok", DetailParams: pvs("path", destDir)})
 }
 
 // checkArtifact 检查产物来源的可部署性（部署模式）：
@@ -613,18 +697,22 @@ func (o *Orchestrator) checkArtifact(ctx context.Context, m *manifest.Manifest, 
 			err = artifact.VerifyLocalArtifact(m)
 		}
 		if err != nil {
-			report.add(CheckResult{Project: m.Project, Name: "artifact", Level: LevelBlocker, Detail: err.Error()})
+			report.add(CheckResult{Project: m.Project, Name: "artifact", Level: LevelBlocker, Detail: err.Error(),
+				DetailCode: "preflight_artifact_local_invalid", DetailParams: pvs("error", err.Error())})
 			return
 		}
 		report.add(CheckResult{Project: m.Project, Name: "artifact", OK: true,
-			Detail: fmt.Sprintf("local_path artifact %s present; checksum sidecar matches", m.ResolveLocalPath())})
+			Detail:     fmt.Sprintf("local_path artifact %s present; checksum sidecar matches", m.ResolveLocalPath()),
+			DetailCode: "preflight_artifact_local_ok", DetailParams: pvs("path", m.ResolveLocalPath())})
 	case "grail":
 		detail, err := artifact.VerifyGrailSource(ctx, m, o.creds)
 		if err != nil {
-			report.add(CheckResult{Project: m.Project, Name: "artifact", Level: LevelBlocker, Detail: err.Error()})
+			report.add(CheckResult{Project: m.Project, Name: "artifact", Level: LevelBlocker, Detail: err.Error(),
+				DetailCode: "preflight_artifact_grail_invalid", DetailParams: pvs("error", err.Error())})
 			return
 		}
-		report.add(CheckResult{Project: m.Project, Name: "artifact", OK: true, Detail: detail})
+		report.add(CheckResult{Project: m.Project, Name: "artifact", OK: true, Detail: detail,
+			DetailCode: "preflight_artifact_grail_ok", DetailParams: pvs("status", detail)})
 	}
 }
 
@@ -638,12 +726,14 @@ func (o *Orchestrator) checkFileUpdateHooks(m *manifest.Manifest, report *Prefli
 			var err error
 			script, err = hookScriptPath(m, &action)
 			if err != nil {
-				report.add(CheckResult{Project: m.Project, Name: name, Level: LevelBlocker, Detail: err.Error()})
+				report.add(CheckResult{Project: m.Project, Name: name, Level: LevelBlocker, Detail: err.Error(),
+					DetailCode: "preflight_hook_script_path_failed", DetailParams: pvs("error", err.Error())})
 				continue
 			}
 			if err := syscall.Access(script, accessROK); err != nil {
 				report.add(CheckResult{Project: m.Project, Name: name, Level: LevelBlocker,
-					Detail: fmt.Sprintf("hook script %s exists but is not readable: %v", script, err)})
+					Detail:     fmt.Sprintf("hook script %s exists but is not readable: %v", script, err),
+					DetailCode: "preflight_hook_script_not_readable", DetailParams: pvs("path", script, "error", err.Error())})
 				continue
 			}
 			for _, value := range action.Env {
@@ -657,14 +747,22 @@ func (o *Orchestrator) checkFileUpdateHooks(m *manifest.Manifest, report *Prefli
 		}
 		if missing := o.hookSecretValues(texts...); len(missing) > 0 {
 			report.add(CheckResult{Project: m.Project, Name: name, Level: LevelBlocker,
-				Detail: fmt.Sprintf("hook secret(s) %v not configured in credentials file (smoke_secrets)", missing)})
+				Detail:     fmt.Sprintf("hook secret(s) %v not configured in credentials file (smoke_secrets)", missing),
+				DetailCode: "preflight_hook_secrets_missing", DetailParams: pvs("secrets", missing)})
 			continue
 		}
 		detail := fmt.Sprintf("shell script %s readable; secrets resolve; runs only after an artifact update or unfinished hook attempt", script)
 		if action.Type == "http" {
 			detail = "HTTP request validated; secrets resolve; request is deferred until an artifact update or unfinished hook attempt"
 		}
-		report.add(CheckResult{Project: m.Project, Name: name, OK: true, Detail: detail})
+		res := CheckResult{Project: m.Project, Name: name, OK: true, Detail: detail}
+		if action.Type == "http" {
+			res.DetailCode = "preflight_hook_http_ok"
+		} else {
+			res.DetailCode = "preflight_hook_shell_ok"
+			res.DetailParams = pvs("path", script)
+		}
+		report.add(res)
 	}
 }
 
@@ -678,27 +776,35 @@ func (o *Orchestrator) checkDependencies(ctx context.Context, m *manifest.Manife
 		if !ok {
 			// 聚合校验应已拦截依赖缺失；双保险。
 			report.add(CheckResult{Project: m.Project, Name: "dependency", Level: LevelBlocker,
-				Detail: fmt.Sprintf("declared dependency %q not found in aggregated manifests", d.Project)})
+				Detail:     fmt.Sprintf("declared dependency %q not found in aggregated manifests", d.Project),
+				DetailCode: "preflight_dependency_not_found", DetailParams: pvs("dependency", d.Project)})
 			continue
 		}
 		dep := o.resolveManifest(depRaw)
 		err := o.checkDependencyLive(ctx, dep)
 		if err == nil {
 			report.add(CheckResult{Project: m.Project, Name: "dependency", OK: true,
-				Detail: fmt.Sprintf("dependency %s (%s) reachable", d.Project, d.Kind)})
+				Detail:     fmt.Sprintf("dependency %s (%s) reachable", d.Project, d.Kind),
+				DetailCode: "preflight_dependency_ok", DetailParams: pvs("dependency", d.Project, "kind", d.Kind)})
 			continue
 		}
 		if d.Kind == "optional" {
 			report.add(CheckResult{Project: m.Project, Name: "dependency", Level: LevelWarning,
-				Detail: fmt.Sprintf("optional dependency %s not reachable: %v", d.Project, err)})
+				Detail:       fmt.Sprintf("optional dependency %s not reachable: %v", d.Project, err),
+				DetailCode:   "preflight_dependency_optional_unreachable",
+				DetailParams: pvs("dependency", d.Project, "error", err.Error())})
 			continue
 		}
 		if scopeSet[d.Project] && !dep.IsExternal() {
 			report.add(CheckResult{Project: m.Project, Name: "dependency", Level: LevelWarning,
-				Detail: fmt.Sprintf("required dependency %s not reachable now (%v), but it is in this run's scope and will be deployed first", d.Project, err)})
+				Detail:       fmt.Sprintf("required dependency %s not reachable now (%v), but it is in this run's scope and will be deployed first", d.Project, err),
+				DetailCode:   "preflight_dependency_in_scope",
+				DetailParams: pvs("dependency", d.Project, "error", err.Error())})
 			continue
 		}
 		report.add(CheckResult{Project: m.Project, Name: "dependency", Level: LevelBlocker,
-			Detail: fmt.Sprintf("required dependency %s not reachable and not started by this run: %v", d.Project, err)})
+			Detail:       fmt.Sprintf("required dependency %s not reachable and not started by this run: %v", d.Project, err),
+			DetailCode:   "preflight_dependency_required_unreachable",
+			DetailParams: pvs("dependency", d.Project, "error", err.Error())})
 	}
 }
