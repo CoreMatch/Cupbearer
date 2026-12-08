@@ -30,11 +30,9 @@ auth:
     base_url: "${HRPAUTH_URL}"
     # OAuth2 public client_id（第一方 refresh_token 流程），与 HRPAuth 对齐。
     public_client_id: "${HRPAUTH_PUBLIC_CLIENT_ID}"
-    # 服务身份（config 1.5.0，client_credentials）：取 HRPAuth 内置 super
-    # client 凭据，与 Yggdrasil-API 的 core_api.client_id/secret 同源；
-    # 由 compose 以 ${VAR:?} 注入，缺值时容器直接启动失败。
-    service_client_id: "${HRPAUTH_SUPER_CLIENT_ID}"
-    service_client_secret: "${HRPAUTH_SUPER_CLIENT_SECRET}"
+    # Core credentials are provided by the deployment environment.
+    service_client_id: ""
+    service_client_secret: ""
   # 运维超级凭据。代码迁移在缺失时会自动生成随机值，但容器内配置
   # 非持久，重启即变，故显式由 .env 注入（MCA_MAINTENANCE_TOKEN）。
   maintenance_token: "${MCA_MAINTENANCE_TOKEN}"

@@ -21,7 +21,7 @@ services:
   hrpauth:
     image: ha/hrpauth:${VERSION:-latest}
     build:
-      context: ../../../hrpauth/HRPAuth
+      context: ../../../hrpauth/Armorial-Core
 
   hrpauth-yggdrasil-api:
     image: ha/hrpauth-yggdrasil-api:${VERSION:-latest}

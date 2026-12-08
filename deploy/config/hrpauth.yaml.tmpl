@@ -1,4 +1,4 @@
-version: "15"
+version: "16"
 
 server:
     port: :2778
@@ -72,54 +72,10 @@ oauth2:
     super_client_secret: "${HRPAUTH_SUPER_CLIENT_SECRET}"
     # v7 新增（v6->v7 迁移项）：超级客户端额外授权范围，默认空。
     super_client_extra_scopes: []
-    # v13 新增（v12->v13 迁移项）：服务客户端种子列表。启动时幂等登记到
-    # oauth2_clients（confidential / client_credentials / is_super=false）；
-    # 已存在的行不会被覆盖（secret 漂移只告警，需人工对账）。
-    # 每对的 client_id/client_secret 与对应服务自己配置中的凭据同源
-    # （同一个 .env 变量），保证"种子里的 secret"与"服务拿来换令牌的
-    # secret"永远一致。MCA 不在此列：它继续共用 super client（作者口径：
-    # 开发环境共用即可）。
-    # 命名约定：种子 client_id（取自 env）与各服务 presence 自报名逐字一致
-    # （WinnerProxy / HRPAuth-Yggdrasil-API / HASkinProxy；SDKHandler 无 presence、
-    # 不走自助，名字与 presence 无关）——因此 v14 自助注册 get-or-create
-    # 直接命中种子行，不会新建第二行。旧名行（winnerproxy /
-    # hrpauth-yggdrasil-api / yggdrasil-api / haskinproxy）不会自动改名，
-    # 升级时需人工清掉旧行或忽略（不做自动迁移）。
-    # 一致性防呆：若某条目的 client_secret 填成了 super secret，HRPAuth 会
-    # 跳过该种子条目并告警（避免把 super secret 复制成普通客户端行）；
-    # 对应服务随后走自助注册拿到独立 secret——启动日志里看到"种子里
-    # 没建出这行"即为此。
-    service_clients:
-        - client_id: "${WINNERPROXY_CLIENT_ID}"
-          client_secret: "${WINNERPROXY_CLIENT_SECRET}"
-          name: WinnerProxy
-        - client_id: "${YGG_CLIENT_ID}"
-          client_secret: "${YGG_CLIENT_SECRET}"
-          name: HRPAuth-Yggdrasil-API
-        - client_id: "${HASKINPROXY_CLIENT_ID}"
-          client_secret: "${HASKINPROXY_CLIENT_SECRET}"
-          name: HASkinProxy
-        - client_id: "${SDKHANDLER_CLIENT_ID}"
-          client_secret: "${SDKHANDLER_CLIENT_SECRET}"
-          name: HA-WebUI-SDKHandler
-        # HASkinLib 无 presence、不走自助换取：凭据单一来源直接注入它自己的
-        # core_api 段（haskinlib.yaml.tmpl），与此种子行同源同一 .env 变量，
-        # 天然满足"种子 secret 与服务凭据同值"。
-        - client_id: "${HASKINLIB_CLIENT_ID}"
-          client_secret: "${HASKINLIB_CLIENT_SECRET}"
-          name: HASkinLib
-    # v14 新增（v13->v14 迁移项）：自助客户端注册（POST /oauth/register，
-    # 仅内置 super client 可发起）的 scope 允许列表，键为服务 presence 名。
-    # 键必须与 presence 名逐字一致：WinnerProxy / HASkinProxy 为各自模板
-    # presence.name 默认名；HRPAuth-Yggdrasil-API 为 YGG 的 microservice.name
-    # （presence 登记名；yggdrasil-api 只是它申请 scope 时用的名字，不是登记名）。
-    # 实测结论：三个服务所需 scope 均为空（运维级检查只看"是否服务令牌"，
-    # 不查 scope 列表），故全部给空列表。SDKHandler 不在列表内：它不能
-    # 自助注册，仍由上方 service_clients 种子预置。
-    service_scope_allowlist:
-        WinnerProxy: []
-        HRPAuth-Yggdrasil-API: []
-        HASkinProxy: []
+    # Credentials are created through Armorial's service-client API.
+    # Enable scope enforcement per operation after its callers are migrated.
+    enforced_ops_scopes: []
+    disable_legacy_client_registration: true
 
 # v8 引入（v7->v8 迁移）：解耦后的 Yggdrasil-API 服务地址。
 # 心跳等主程序 -> Yggdrasil-API 调用使用该地址。容器形态默认 compose

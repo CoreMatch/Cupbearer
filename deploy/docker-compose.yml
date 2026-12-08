@@ -1,19 +1,17 @@
 # Armorial 平台容器编排模板
 #
-# 默认用法（拉取已发布镜像，不构建）:
-#   cp .env.example .env && 编辑 .env (数据库/Redis 地址、密钥、上游 URL)
+# Armorial credentials must be issued by Core before starting its clients.
+# Use images that support Core config v16 and environment-injected client
+# credentials. The fallback digests are the previous published release;
+# override ARMORIAL_*_IMAGE with upgraded digests or use the local build file.
+#
+# Bootstrap with the selected images:
+#   docker compose up -d hrpauth
+#   python3 provision-armorial-clients.py
 #   docker compose up -d
 #
-# 说明:
-#   - 默认形态消费已发布到 Docker Hub 的多架构镜像（limeight/ha-*，
-#     linux/amd64 + linux/arm64），image 一律钉 manifest list digest
-#     （repo@sha256:...）——与各仓 deploy-manifest.yaml 的
-#     container.image.digest 同源；镜像重发布后两处须同步更新。
-#   - 本地构建是显式可选路径（无网络/改代码验证时用），不在默认步骤内:
-#     docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-#   - MySQL / Redis 不在本编排内启动, 通过 .env 中的 DB_* / REDIS_* 指向外部实例。
-#   - 每个服务的 YAML 配置由 deploy/config/*.yaml.tmpl 渲染而成, 容器启动时
-#     用 envsubst 把 ${VAR} 替换为环境变量值, 因此所有可变项都由 .env 控制。
+# With local builds, add -f docker-compose.yml -f docker-compose.build.yml
+# and --build to the up commands. MySQL and Redis are supplied separately.
 
 name: ha-platform
 
@@ -38,7 +36,7 @@ x-common-logging: &common-logging
 
 services:
   hrpauth:
-    image: limeight/ha-hrpauth@sha256:c2bfab07b7e57dbf0d878a317029b3c789305529fc8feeced588d300dcef659a
+    image: ${ARMORIAL_CORE_IMAGE:-limeight/ha-hrpauth@sha256:c2bfab07b7e57dbf0d878a317029b3c789305529fc8feeced588d300dcef659a}
     restart: unless-stopped
     ports:
       - "${HRPAUTH_PORT:-2778}:2778"
@@ -63,25 +61,9 @@ services:
       HRPAUTH_PUBLIC_URL: ${HRPAUTH_PUBLIC_URL}
       HRPAUTH_FRONTEND_URL: ${HRPAUTH_FRONTEND_URL}
       HRPAUTH_PUBLIC_CLIENT_ID: ${HRPAUTH_PUBLIC_CLIENT_ID:?missing HRPAUTH_PUBLIC_CLIENT_ID - set it in deploy/.env (see deploy/.env.example)}
-      # super 凭据空值=安全缺口（空 secret 对空 secret 校验放行），宁可 compose
-      # 起不来也不静默放过；值与 mca-server 段同源同一 .env 变量。
+      # The built-in Super Client is used to administer service credentials.
       HRPAUTH_SUPER_CLIENT_ID: ${HRPAUTH_SUPER_CLIENT_ID:?missing HRPAUTH_SUPER_CLIENT_ID - set it in deploy/.env (see deploy/.env.example)}
-      HRPAUTH_SUPER_CLIENT_SECRET: ${HRPAUTH_SUPER_CLIENT_SECRET:?missing HRPAUTH_SUPER_CLIENT_SECRET - set it in deploy/.env (see deploy/.env.example); an empty super secret would authenticate empty-secret clients}
-      # v13 oauth2.service_clients 种子：四个卫星服务 + HASkinLib 的专用客户端凭据。
-      # 每对变量与对应服务自己配置中的凭据同源（同一个 .env 变量），
-      # 保证"种子里的 secret"与"服务换令牌用的 secret"永远一致。
-      # :? 语法保证缺值时 compose 直接报错，而不是带空值启动。
-      WINNERPROXY_CLIENT_ID: ${WINNERPROXY_CLIENT_ID:?Armorial Core requires WINNERPROXY_CLIENT_ID (oauth2.service_clients seed)}
-      WINNERPROXY_CLIENT_SECRET: ${WINNERPROXY_CLIENT_SECRET:?Armorial Core requires WINNERPROXY_CLIENT_SECRET (oauth2.service_clients seed)}
-      YGG_CLIENT_ID: ${YGG_CLIENT_ID:?Armorial Core requires YGG_CLIENT_ID (oauth2.service_clients seed)}
-      YGG_CLIENT_SECRET: ${YGG_CLIENT_SECRET:?Armorial Core requires YGG_CLIENT_SECRET (oauth2.service_clients seed)}
-      HASKINPROXY_CLIENT_ID: ${HASKINPROXY_CLIENT_ID:?Armorial Core requires HASKINPROXY_CLIENT_ID (oauth2.service_clients seed)}
-      HASKINPROXY_CLIENT_SECRET: ${HASKINPROXY_CLIENT_SECRET:?Armorial Core requires HASKINPROXY_CLIENT_SECRET (oauth2.service_clients seed)}
-      SDKHANDLER_CLIENT_ID: ${SDKHANDLER_CLIENT_ID:?Armorial Core requires SDKHANDLER_CLIENT_ID (oauth2.service_clients seed)}
-      SDKHANDLER_CLIENT_SECRET: ${SDKHANDLER_CLIENT_SECRET:?Armorial Core requires SDKHANDLER_CLIENT_SECRET (oauth2.service_clients seed)}
-      # HASkinLib 种子行：与 haskinlib 服务自身 core_api 凭据同源同一 .env 变量。
-      HASKINLIB_CLIENT_ID: ${HASKINLIB_CLIENT_ID:?Armorial Core requires HASKINLIB_CLIENT_ID (oauth2.service_clients seed)}
-      HASKINLIB_CLIENT_SECRET: ${HASKINLIB_CLIENT_SECRET:?Armorial Core requires HASKINLIB_CLIENT_SECRET (oauth2.service_clients seed)}
+      HRPAUTH_SUPER_CLIENT_SECRET: ${HRPAUTH_SUPER_CLIENT_SECRET:?missing HRPAUTH_SUPER_CLIENT_SECRET - set it in deploy/.env (see deploy/.env.example)}
       MANAGE_TOKEN: ${MANAGE_TOKEN}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT:-25}
@@ -100,7 +82,7 @@ services:
     logging: *common-logging
 
   hrpauth-yggdrasil-api:
-    image: limeight/ha-hrpauth-yggdrasil-api@sha256:fe1b123c3178d3a0be16c06ac43fb5dc0a24abddd11d0087a14c77b7722ec521
+    image: ${ARMORIAL_YGG_IMAGE:-limeight/ha-hrpauth-yggdrasil-api@sha256:fe1b123c3178d3a0be16c06ac43fb5dc0a24abddd11d0087a14c77b7722ec521}
     restart: unless-stopped
     ports:
       - "${YGG_PORT:-2770}:2770"
@@ -118,16 +100,9 @@ services:
       RENDERED_CONFIG: /app/config.yaml
       HRPAUTH_URL: http://hrpauth:2778
       YGG_PUBLIC_URL: ${YGG_PUBLIC_URL}
-      # 服务凭据（v14 语义，必填）：填什么就按什么，运行时由服务自己判断——
-      # 填 super 凭据 → 启动时经 POST /oauth/register 换取本服务低权限客户端
-      # （client_id = presence 名 HRPAuth-Yggdrasil-API）；填本服务专用低权限对 →
-      # 校验通过后直接使用（幂等路径，不发换取请求）。详见 .env.example。
-      # 防呆：若把 super secret 填进这里，HRPAuth 种子会跳过本服务的种子条目
-      # 并告警（避免 super secret 被复制成普通客户端行），本服务随后走自助
-      # 注册拿到独立 secret。容器内配置写回不持久化，属预期。
-      # :? 语法保证缺值时 compose 直接报错，而不是带空值启动。
-      YGG_CLIENT_ID: ${YGG_CLIENT_ID:?Armorial Yggdrasil API requires YGG_CLIENT_ID (fill super creds or the dedicated low-priv pair, see .env.example)}
-      YGG_CLIENT_SECRET: ${YGG_CLIENT_SECRET:?Armorial Yggdrasil API requires YGG_CLIENT_SECRET (fill super creds or the dedicated low-priv pair, see .env.example)}
+      # Dedicated credentials issued by Armorial and injected into this process.
+      YGG_CLIENT_ID: ${YGG_CLIENT_ID:-}
+      YGG_CLIENT_SECRET: ${YGG_CLIENT_SECRET:-}
     volumes:
       - ./config/hrpauth-yggdrasil-api.yaml.tmpl:/etc/ha/config.yaml.tmpl:ro
       - ./secrets:/app/secrets:ro
@@ -140,7 +115,7 @@ services:
     logging: *common-logging
 
   haskinlib:
-    image: limeight/ha-haskinlib@sha256:9e121bf266c5698af5dac2ed88ac00859f043c68c60bfa07321b9747f2e14d15
+    image: ${ARMORIAL_SKINLIB_IMAGE:-limeight/ha-haskinlib@sha256:9e121bf266c5698af5dac2ed88ac00859f043c68c60bfa07321b9747f2e14d15}
     restart: unless-stopped
     ports:
       - "${HASKINLIB_PORT:-2701}:2701"
@@ -158,12 +133,9 @@ services:
       RENDERED_CONFIG: /app/config.yaml
       # 模板 core_api.base_url 消费（运行时调 HRPAuth /internal/verify-token 等）。
       HRPAUTH_URL: http://hrpauth:2778
-      # 专用服务客户端凭据（HRPAuth 种子 client_id=haskinlib）：HASkinLib 无
-      # presence、不走自助换取，直接注入（同 SDKHandler 模式）。secret 必须与
-      # HRPAuth 渲染配置中种子行同值；:? 保证缺值时 compose 直接报错，而不是
-      # 带空凭据启动后退化为无鉴权调用（运行时 401）。
-      HASKINLIB_CLIENT_ID: ${HASKINLIB_CLIENT_ID:?haskinlib requires HASKINLIB_CLIENT_ID (dedicated seed pair, see .env.example)}
-      HASKINLIB_CLIENT_SECRET: ${HASKINLIB_CLIENT_SECRET:?haskinlib requires HASKINLIB_CLIENT_SECRET (must equal the haskinlib seed secret in Armorial Core rendered config)}
+      # Dedicated credentials issued by Armorial and injected into this process.
+      HASKINLIB_CLIENT_ID: ${HASKINLIB_CLIENT_ID:-}
+      HASKINLIB_CLIENT_SECRET: ${HASKINLIB_CLIENT_SECRET:-}
     volumes:
       - ./config/haskinlib.yaml.tmpl:/etc/ha/config.yaml.tmpl:ro
       # 与 hrpauth-yggdrasil-api 共享同一份纹理存储（见 volumes.haskin-textures 注释）：
@@ -172,7 +144,7 @@ services:
     logging: *common-logging
 
   haskinproxy:
-    image: limeight/ha-haskinproxy@sha256:cc602d6e90c2b0400574ab58208887110c272b3fdc43dc57678a30b969dae06a
+    image: ${ARMORIAL_SKINPROXY_IMAGE:-limeight/ha-haskinproxy@sha256:cc602d6e90c2b0400574ab58208887110c272b3fdc43dc57678a30b969dae06a}
     restart: unless-stopped
     ports:
       - "${HASKINPROXY_PORT:-2702}:2702"
@@ -188,16 +160,9 @@ services:
       RENDERED_CONFIG: /app/config.yaml
       HRPAUTH_URL: http://hrpauth:2778
       HASKINPROXY_PUBLIC_URL: ${HASKINPROXY_PUBLIC_URL:?missing HASKINPROXY_PUBLIC_URL - set it in deploy/.env (see deploy/.env.example); empty silently skips relay registration}
-      # 服务凭据（v14 语义，必填）：填什么就按什么，运行时由服务自己判断——
-      # 填 super 凭据 → 启动时经 POST /oauth/register 换取本服务低权限客户端
-      # （client_id = presence 名 HASkinProxy）；填本服务专用低权限对 →
-      # 校验通过后直接使用（幂等路径，不发换取请求）。详见 .env.example。
-      # 防呆：若把 super secret 填进这里，HRPAuth 种子会跳过本服务的种子条目
-      # 并告警（避免 super secret 被复制成普通客户端行），本服务随后走自助
-      # 注册拿到独立 secret。容器内配置写回不持久化，属预期。
-      # :? 语法保证缺值时 compose 直接报错，而不是带空值启动。
-      HASKINPROXY_CLIENT_ID: ${HASKINPROXY_CLIENT_ID:?haskinproxy requires HASKINPROXY_CLIENT_ID (fill super creds or the dedicated low-priv pair, see .env.example)}
-      HASKINPROXY_CLIENT_SECRET: ${HASKINPROXY_CLIENT_SECRET:?haskinproxy requires HASKINPROXY_CLIENT_SECRET (fill super creds or the dedicated low-priv pair, see .env.example)}
+      # Dedicated credentials issued by Armorial and injected into this process.
+      HASKINPROXY_CLIENT_ID: ${HASKINPROXY_CLIENT_ID:-}
+      HASKINPROXY_CLIENT_SECRET: ${HASKINPROXY_CLIENT_SECRET:-}
     volumes:
       # 缺失该挂载时 entrypoint 的 [ -f ] 守卫会静默跳过渲染，服务退化为
       # 代码默认配置（upstream 不可达、凭据为空）且 /health 仍 200 掩盖坏状态。
@@ -208,7 +173,7 @@ services:
     logging: *common-logging
 
   winnerproxy:
-    image: limeight/ha-winnerproxy@sha256:1ec004a4f53561f120a26ab42810c7c00f35842633adcf7bbb4e6b1b82a6dd06
+    image: ${ARMORIAL_WINNERPROXY_IMAGE:-limeight/ha-winnerproxy@sha256:1ec004a4f53561f120a26ab42810c7c00f35842633adcf7bbb4e6b1b82a6dd06}
     restart: unless-stopped
     ports:
       - "${WINNERPROXY_PORT:-2777}:2777"
@@ -229,16 +194,9 @@ services:
       # 见 WinnerProxy knowledge/0004 第 5 项）。
       HRPAUTH_YGG_URL: http://hrpauth-yggdrasil-api:2770
       WINNERPROXY_PUBLIC_URL: ${WINNERPROXY_PUBLIC_URL:?missing WINNERPROXY_PUBLIC_URL - set it in deploy/.env (see deploy/.env.example); empty silently skips relay registration}
-      # 服务凭据（v14 语义，必填）：填什么就按什么，运行时由服务自己判断——
-      # 填 super 凭据 → 启动时经 POST /oauth/register 换取本服务低权限客户端
-      # （client_id = presence 名 WinnerProxy）；填本服务专用低权限对 →
-      # 校验通过后直接使用（幂等路径，不发换取请求）。详见 .env.example。
-      # 防呆：若把 super secret 填进这里，HRPAuth 种子会跳过本服务的种子条目
-      # 并告警（避免 super secret 被复制成普通客户端行），本服务随后走自助
-      # 注册拿到独立 secret。容器内配置写回不持久化，属预期。
-      # :? 语法保证缺值时 compose 直接报错，而不是带空值启动。
-      WINNERPROXY_CLIENT_ID: ${WINNERPROXY_CLIENT_ID:?winnerproxy requires WINNERPROXY_CLIENT_ID (fill super creds or the dedicated low-priv pair, see .env.example)}
-      WINNERPROXY_CLIENT_SECRET: ${WINNERPROXY_CLIENT_SECRET:?winnerproxy requires WINNERPROXY_CLIENT_SECRET (fill super creds or the dedicated low-priv pair, see .env.example)}
+      # Dedicated credentials issued by Armorial and injected into this process.
+      WINNERPROXY_CLIENT_ID: ${WINNERPROXY_CLIENT_ID:-}
+      WINNERPROXY_CLIENT_SECRET: ${WINNERPROXY_CLIENT_SECRET:-}
     volumes:
       # 缺失该挂载时 entrypoint 的 [ -f ] 守卫会静默跳过渲染，服务以代码默认
       # 配置启动：upstreams.hrpauth 默认 enabled 且凭据为空 → 启动即 fatal
@@ -252,7 +210,7 @@ services:
     logging: *common-logging
 
   mca-server:
-    image: limeight/ha-mca-server@sha256:4b45285991bdcc7a1ff1f76d744575be62531afdc1ba2736beeafb023893b99c
+    image: ${ARMORIAL_MCA_IMAGE:-limeight/ha-mca-server@sha256:4b45285991bdcc7a1ff1f76d744575be62531afdc1ba2736beeafb023893b99c}
     restart: unless-stopped
     ports:
       - "${MCA_SERVER_PORT:-9178}:9178"
@@ -279,10 +237,9 @@ services:
       HRPAUTH_URL: http://hrpauth:2778
       HRPAUTH_PUBLIC_CLIENT_ID: ${HRPAUTH_PUBLIC_CLIENT_ID}
       MCA_MAINTENANCE_TOKEN: ${MCA_MAINTENANCE_TOKEN:?missing MCA_MAINTENANCE_TOKEN - set it in deploy/.env (see deploy/.env.example); empty silently disables OPS maintenance-token auth}
-      # 服务身份（config 1.5.0）：注入 HRPAuth 内置 super client 凭据。
-      # :? 语法保证缺值时 compose 直接报错，而不是带空值启动。
-      HRPAUTH_SUPER_CLIENT_ID: ${HRPAUTH_SUPER_CLIENT_ID:?mca-server requires HRPAUTH_SUPER_CLIENT_ID (Armorial Core oauth2.super_client_id)}
-      HRPAUTH_SUPER_CLIENT_SECRET: ${HRPAUTH_SUPER_CLIENT_SECRET:?mca-server requires HRPAUTH_SUPER_CLIENT_SECRET (Armorial Core oauth2.super_client_secret)}
+      # Dedicated Armorial service identity, issued by Core.
+      MCA_CLIENT_ID: ${MCA_CLIENT_ID:-}
+      MCA_CLIENT_SECRET: ${MCA_CLIENT_SECRET:-}
       # 成局下发的游戏服务器地址（config 1.8.0 matchmaking.join_target）：
       # 留空 host 表示不启用，成局记录不带地址，客户端回落本地配置。
       MCA_JOIN_TARGET_HOST: ${MCA_JOIN_TARGET_HOST:-}
@@ -297,7 +254,7 @@ services:
     logging: *common-logging
 
   ha-webui-sdkhandler:
-    image: limeight/ha-webui-sdkhandler@sha256:5a31850590442f5ec7659fa088a7030072bf2cd39e49d89d811805009e055bce
+    image: ${ARMORIAL_SDKHANDLER_IMAGE:-limeight/ha-webui-sdkhandler@sha256:5a31850590442f5ec7659fa088a7030072bf2cd39e49d89d811805009e055bce}
     restart: unless-stopped
     ports:
       # 内部构建服务：默认仅绑定回环，服务间调用走 compose 网络，无需宿主暴露。
@@ -317,8 +274,8 @@ services:
       RENDERED_CONFIG: /app/config.yaml
       SDKHANDLER_CONFIG: /app/config.yaml
       HRPAUTH_URL: http://hrpauth:2778
-      SDKHANDLER_CLIENT_ID: ${SDKHANDLER_CLIENT_ID}
-      SDKHANDLER_CLIENT_SECRET: ${SDKHANDLER_CLIENT_SECRET}
+      SDKHANDLER_CLIENT_ID: ${SDKHANDLER_CLIENT_ID:-}
+      SDKHANDLER_CLIENT_SECRET: ${SDKHANDLER_CLIENT_SECRET:-}
       SDKHANDLER_INTERNAL_KEY: ${SDKHANDLER_INTERNAL_KEY}
       # 默认把模板克隆到可写卷 /app/template-src（容器以非 root 运行，
       # 代码默认值 ../HRPAuth-WebUI 落在根目录、不可写）。预置模板时

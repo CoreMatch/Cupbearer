@@ -28,11 +28,6 @@ const (
 // secretKeys 是全部需要生成的机密值（顺序即生成顺序）。
 var secretKeys = []string{
 	KeySuperClientSecret,
-	KeyWinnerProxySecret,
-	KeyYGGSecret,
-	KeySkinProxySecret,
-	KeySDKHandlerSecret,
-	KeySkinLibSecret,
 	KeyManageToken,
 	KeyMCAMaintenanceToken,
 	KeySDKHandlerInternalKey,

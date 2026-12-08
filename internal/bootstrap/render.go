@@ -11,11 +11,8 @@ import (
 	"strings"
 )
 
-// 配置供给的单一事实源：全部变量由 Inputs + 生成的机密值推导，
-// 容器路径经 .env 注入（模板仍由容器 entrypoint 渲染——既有设计不变），
-// 裸金属路径由本层直接渲染 deploy/config/*.tmpl（此前 Go 代码零引用，
-// 自本层起真正被消费）。同一份字典喂两侧，"同一对凭据同时落到 Armorial
-// service_clients 与消费方配置"由构造保证，不存在只写一半。
+// Derive config values for Compose and bare-metal installations. Armorial
+// service credentials are injected separately after Core issues them.
 
 // TemplateServices 是模板文件 → 服务名映射（渲染输出按服务名索引）。
 var TemplateServices = map[string]string{
@@ -90,6 +87,8 @@ func EnvForContainer(in *Inputs, secrets map[string]string, facts *InfraFacts) m
 		"SDKHANDLER_CLIENT_SECRET":  secrets[KeySDKHandlerSecret],
 		"HASKINLIB_CLIENT_ID":       in.ClientIDs.HASkinLib,
 		"HASKINLIB_CLIENT_SECRET":   secrets[KeySkinLibSecret],
+		"MCA_CLIENT_ID":             "matchcore-arena",
+		"MCA_CLIENT_SECRET":         "",
 
 		"SDKHANDLER_INTERNAL_KEY": secrets[KeySDKHandlerInternalKey],
 		"MCA_MAINTENANCE_TOKEN":   secrets[KeyMCAMaintenanceToken],
