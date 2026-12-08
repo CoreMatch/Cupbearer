@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"HA-Cupbearer/internal/manifest"
+	"HA-Cupbearer/internal/models"
 )
 
 // OutcomeTriggered 表示该项目经一键触发交给 compose 执行（结果如实回报）。
@@ -200,9 +201,11 @@ func (o *Orchestrator) TriggerContainerStack() (*Run, error) {
 
 	if len(noService) > 0 {
 		sort.Strings(noService)
-		run.Notes = append(run.Notes, fmt.Sprintf(
+		text := fmt.Sprintf(
 			"以下项目声明了已发布镜像引用但 compose 模板（%s）无同名服务，未触发：%s",
-			composeFile, strings.Join(noService, ", ")))
+			composeFile, strings.Join(noService, ", "))
+		run.addNote(models.Msg("run_trigger_unmatched_services", text,
+			map[string]any{"compose_file": composeFile, "projects": append([]string(nil), noService...)}))
 	}
 	// 模板有服务但清单无已发布引用的，按模板自身声明的镜像执行
 	//（模板默认形态同样钉已发布 digest），记入备注保证可见。
@@ -214,9 +217,11 @@ func (o *Orchestrator) TriggerContainerStack() (*Run, error) {
 	}
 	if len(templateOnly) > 0 {
 		sort.Strings(templateOnly)
-		run.Notes = append(run.Notes, fmt.Sprintf(
+		text := fmt.Sprintf(
 			"以下 compose 服务无清单已发布镜像引用，按模板自身声明的镜像执行（未经清单覆盖）：%s",
-			strings.Join(templateOnly, ", ")))
+			strings.Join(templateOnly, ", "))
+		run.addNote(models.Msg("run_trigger_template_only_services", text,
+			map[string]any{"compose_file": composeFile, "services": append([]string(nil), templateOnly...)}))
 	}
 	_ = o.store.SaveRun(run)
 
@@ -248,6 +253,7 @@ func (o *Orchestrator) executeContainerTrigger(run *Run, composeFile string, pin
 		step := StepRecord{Name: name, OK: err == nil, Detail: detail}
 		if err != nil {
 			step.Detail = fmt.Sprintf("%s: %v", detail, err)
+			applyErrorDetail(&step, err)
 		}
 		stack.Steps = append(stack.Steps, step)
 		return err == nil
@@ -262,7 +268,8 @@ func (o *Orchestrator) executeContainerTrigger(run *Run, composeFile string, pin
 		return
 	}
 	if attachInfra {
-		run.Notes = append(run.Notes, "基础设施网络 ha-infra 存在：主栈已挂入（容器编排按服务名解析 mysql/redis）")
+		run.addNote(models.Msg("run_trigger_infra_attached",
+			"基础设施网络 ha-infra 存在：主栈已挂入（容器编排按服务名解析 mysql/redis）", nil))
 	}
 	allServices := make([]string, 0, len(services))
 	for s := range services {

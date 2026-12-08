@@ -568,6 +568,9 @@ func TestContainerAutoRollbackRefusesWhenDigestGone(t *testing.T) {
 	if !strings.Contains(res2.Detail, "目标镜像已不存在") {
 		t.Fatalf("must explicitly report the missing target image: %s", res2.Detail)
 	}
+	if res2.DetailCode != "container_rollback_skipped_image_missing" || res2.DetailParams["base"] == nil || res2.DetailParams["digest"] == nil {
+		t.Fatalf("missing-target detail must carry companion code/params: %+v / %+v / %+v", res2.Detail, res2.DetailCode, res2.DetailParams)
+	}
 	if len(env.fake.creates) != createsBefore+1 { // 只有坏版本那一次 create，没有回滚 create
 		t.Fatalf("no rollback create may happen when the digest is gone, creates=%d", len(env.fake.creates))
 	}

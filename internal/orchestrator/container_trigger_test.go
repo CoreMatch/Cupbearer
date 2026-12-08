@@ -182,6 +182,21 @@ container:
 	if !strings.Contains(notes, "svc-e") || !strings.Contains(notes, "svc-d") {
 		t.Fatalf("notes must surface svc-e (no template service) and svc-d (no published ref):\n%s", notes)
 	}
+
+	// i18n 伴生：note_messages 与 notes 同序、Text 逐字一致，中文模板带 code。
+	if len(run.NoteMessages) != len(run.Notes) {
+		t.Fatalf("note messages must align 1:1 with notes: %d vs %d", len(run.NoteMessages), len(run.Notes))
+	}
+	noteCodes := map[string]bool{}
+	for i, msg := range run.NoteMessages {
+		if msg.Text != run.Notes[i] {
+			t.Errorf("note message %d text mismatch: %q != %q", i, msg.Text, run.Notes[i])
+		}
+		noteCodes[msg.Code] = true
+	}
+	if !noteCodes["run_trigger_unmatched_services"] || !noteCodes["run_trigger_template_only_services"] {
+		t.Errorf("Chinese trigger notes must carry dictionary codes: %+v", run.NoteMessages)
+	}
 }
 
 func TestTriggerContainerStack_NoPublishedRefsRefused(t *testing.T) {

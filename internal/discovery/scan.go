@@ -15,9 +15,20 @@ import (
 	"unicode"
 
 	"HA-Cupbearer/internal/manifest"
+	"HA-Cupbearer/internal/models"
 
 	"github.com/goccy/go-yaml"
 )
+
+// messageCodes 提取结构化文案列表中的字典键（与入参同序；无 code 的
+// 条目留空串占位），供复合文本的 params 透传底层条目键。
+func messageCodes(msgs []models.Message) []string {
+	out := make([]string, 0, len(msgs))
+	for _, m := range msgs {
+		out = append(out, m.Code)
+	}
+	return out
+}
 
 var excludedDirectories = map[string]bool{
 	"build": true, "dist": true, "out": true, "target": true,
@@ -57,14 +68,14 @@ func Scan(ctx context.Context, roots []string, importedDir string, snapshot Snap
 		rootReport := RootReport{Root: configuredRoot, DiscoveryDepth: 1, Candidates: []Candidate{}, Errors: []string{}}
 		root, err := canonicalRoot(configuredRoot)
 		if err != nil {
-			rootReport.Errors = append(rootReport.Errors, err.Error())
+			rootReport.addError(err)
 			report.Roots = append(report.Roots, rootReport)
 			continue
 		}
 		rootReport.Root = root
 		depth, err := discoveryDepth(root)
 		if err != nil {
-			rootReport.Errors = append(rootReport.Errors, err.Error())
+			rootReport.addError(err)
 			report.Roots = append(report.Roots, rootReport)
 			continue
 		}
@@ -72,7 +83,7 @@ func Scan(ctx context.Context, roots []string, importedDir string, snapshot Snap
 		dirs, truncated, err := discoverDirectories(root, depth)
 		rootReport.Truncated = truncated
 		if err != nil {
-			rootReport.Errors = append(rootReport.Errors, err.Error())
+			rootReport.addError(err)
 		}
 
 		byDir := make(map[string]*signals)
@@ -108,7 +119,9 @@ func discoveryDepth(root string) (int, error) {
 		return 0, fmt.Errorf("read discovery manifest: %w", err)
 	}
 	if !info.Mode().IsRegular() || info.Size() > MaxConfigBytes {
-		return 0, fmt.Errorf("%s 必须是大小不超过 %d 字节的普通文件", path, MaxConfigBytes)
+		return 0, userErr("discovery_manifest_file_invalid",
+			fmt.Sprintf("%s 必须是大小不超过 %d 字节的普通文件", path, MaxConfigBytes),
+			map[string]any{"path": path, "max_bytes": MaxConfigBytes})
 	}
 	file, err := os.Open(path)
 	if err != nil {
@@ -120,10 +133,14 @@ func discoveryDepth(root string) (int, error) {
 	}
 	decoder := yaml.NewDecoder(io.LimitReader(file, MaxConfigBytes+1))
 	if err := decoder.Decode(&control); err != nil {
-		return 0, fmt.Errorf("解析 %s 失败：%w", path, err)
+		return 0, userErrWrap("discovery_manifest_parse_failed",
+			fmt.Sprintf("解析 %s 失败：%v", path, err),
+			map[string]any{"path": path, "cause": err.Error()}, err)
 	}
 	if control.Discovery.Depth < 0 || control.Discovery.Depth > MaxDiscoveryDepth {
-		return 0, fmt.Errorf("%s: discovery.depth 必须在 0-%d 之间", path, MaxDiscoveryDepth)
+		return 0, userErr("discovery_depth_out_of_range",
+			fmt.Sprintf("%s: discovery.depth 必须在 0-%d 之间", path, MaxDiscoveryDepth),
+			map[string]any{"path": path, "depth": control.Discovery.Depth, "max_depth": MaxDiscoveryDepth})
 	}
 	if control.Discovery.Depth > 0 {
 		depth = control.Discovery.Depth
@@ -171,18 +188,24 @@ func discoverDirectories(root string, depth int) ([]string, bool, error) {
 
 func canonicalRoot(path string) (string, error) {
 	if strings.TrimSpace(path) == "" {
-		return "", fmt.Errorf("deployment root 不能为空")
+		return "", userErr("discovery_root_empty", "deployment root 不能为空", nil)
 	}
 	canonical, err := canonicalPath(path)
 	if err != nil {
-		return "", fmt.Errorf("deployment root %s: %w", path, err)
+		return "", userErrWrap("discovery_root_unreadable",
+			fmt.Sprintf("deployment root %s: %v", path, err),
+			map[string]any{"path": path, "cause": err.Error()}, err)
 	}
 	info, err := os.Stat(canonical)
 	if err != nil {
-		return "", fmt.Errorf("deployment root %s: %w", path, err)
+		return "", userErrWrap("discovery_root_unreadable",
+			fmt.Sprintf("deployment root %s: %v", path, err),
+			map[string]any{"path": path, "cause": err.Error()}, err)
 	}
 	if !info.IsDir() {
-		return "", fmt.Errorf("deployment root %s 不是目录", path)
+		return "", userErr("discovery_root_not_directory",
+			fmt.Sprintf("deployment root %s 不是目录", path),
+			map[string]any{"path": path})
 	}
 	return canonical, nil
 }
@@ -325,12 +348,14 @@ func applyManifestCandidate(candidate *Candidate, m *manifest.Manifest) {
 	}
 	switch {
 	case m.Kind != "service":
-		candidate.Blockers = append(candidate.Blockers, "仅支持 kind=service 清单的只读导入")
+		candidate.addBlocker("discovery_blocker_kind_unsupported", "仅支持 kind=service 清单的只读导入", map[string]any{"kind": m.Kind})
 	case m.Runtime == "container":
 		candidate.Runtime = "container"
-		candidate.Blockers = append(candidate.Blockers, "容器项目需要确认镜像与卷，第 1 期不自动导入")
+		candidate.addBlocker("discovery_blocker_container_manual", "容器项目需要确认镜像与卷，第 1 期不自动导入", nil)
 	case m.Baremetal.Process.Manager != "manual" && m.Baremetal.Process.Manager != "aapanel":
-		candidate.Blockers = append(candidate.Blockers, "清单由 "+m.Baremetal.Process.Manager+" 管理；批量导入仅登记 manual/aapanel 只读项目，请使用 scan_roots 原生装载")
+		candidate.addBlocker("discovery_blocker_manager_unsupported",
+			"清单由 "+m.Baremetal.Process.Manager+" 管理；批量导入仅登记 manual/aapanel 只读项目，请使用 scan_roots 原生装载",
+			map[string]any{"manager": m.Baremetal.Process.Manager})
 	}
 }
 
@@ -352,14 +377,30 @@ func buildCandidate(ctx context.Context, dir, importedDir string, sig *signals, 
 		candidate.ExistingManifest = true
 		candidate.Evidence = append(candidate.Evidence, "已有 "+manifestPath)
 		if !info.Mode().IsRegular() || info.Size() > MaxConfigBytes {
-			candidate.Blockers = append(candidate.Blockers, fmt.Sprintf("部署清单必须是大小不超过 %d 字节的普通文件", MaxConfigBytes))
+			candidate.addBlocker("discovery_blocker_manifest_file_invalid",
+				fmt.Sprintf("部署清单必须是大小不超过 %d 字节的普通文件", MaxConfigBytes),
+				map[string]any{"max_bytes": MaxConfigBytes})
 		} else if m, err := manifest.LoadFile(manifestPath); err != nil {
-			candidate.Blockers = append(candidate.Blockers, "现有清单无法装载："+err.Error())
+			candidate.addBlocker("discovery_blocker_manifest_load_failed",
+				"现有清单无法装载："+err.Error(),
+				map[string]any{"cause": err.Error()})
 		} else if rep := manifest.ValidateServiceFile(m); !rep.OK() {
-			candidate.Blockers = append(candidate.Blockers, "现有清单校验失败："+strings.Join(rep.Errors, "；"))
+			details := strings.Join(rep.Errors, "；")
+			params := map[string]any{"details": details}
+			if len(rep.ErrorMessages) > 0 {
+				params["detail_codes"] = messageCodes(rep.ErrorMessages)
+			}
+			candidate.addBlocker("discovery_blocker_manifest_invalid",
+				"现有清单校验失败："+details, params)
 		} else {
 			applyManifestCandidate(&candidate, m)
-			candidate.Settings, candidate.SettingsError = readLiveSettings(dir, m)
+			liveSettings, smsg := readLiveSettings(dir, m)
+			candidate.Settings = liveSettings
+			if smsg.Code != "" || smsg.Text != "" {
+				candidate.SettingsError = smsg.Text
+				candidate.SettingsCode = smsg.Code
+				candidate.SettingsParams = smsg.Params
+			}
 		}
 	}
 
@@ -431,30 +472,30 @@ func buildCandidate(ctx context.Context, dir, importedDir string, sig *signals, 
 		candidate.Imported = true
 	}
 	if candidate.ExistingManifest && len(sig.scripts) > 0 {
-		candidate.Blockers = append(candidate.Blockers, "运行时证据显示 Tinyvisor 管理，与清单声明的只读导入方式冲突")
+		candidate.addBlocker("discovery_blocker_conflict_tinyvisor", "运行时证据显示 Tinyvisor 管理，与清单声明的只读导入方式冲突", nil)
 	}
 	if candidate.ExistingManifest && len(sig.containers) > 0 {
-		candidate.Blockers = append(candidate.Blockers, "运行时证据显示容器管理，与清单声明的只读导入方式冲突")
+		candidate.addBlocker("discovery_blocker_conflict_container", "运行时证据显示容器管理，与清单声明的只读导入方式冲突", nil)
 	}
 	if !candidate.Imported && existingProjects[candidate.Project] != "" {
-		candidate.Blockers = append(candidate.Blockers, "项目名已被现有清单占用")
+		candidate.addBlocker("discovery_blocker_project_taken", "项目名已被现有清单占用", map[string]any{"project": candidate.Project})
 	}
 
 	switch {
 	case candidate.Imported:
-		candidate.Blockers = append(candidate.Blockers, "已导入或已被现有清单声明")
+		candidate.addBlocker("discovery_blocker_already_imported", "已导入或已被现有清单声明", nil)
 	case candidate.ExistingManifest:
 		if len(candidate.Blockers) == 0 {
 			candidate.Importable = true
 		}
 	case candidate.Runtime == "container":
-		candidate.Blockers = append(candidate.Blockers, "容器项目需要确认镜像与卷，第 1 期不自动导入")
+		candidate.addBlocker("discovery_blocker_container_manual", "容器项目需要确认镜像与卷，第 1 期不自动导入", nil)
 	case len(sig.processes) == 0 && len(sig.scripts) == 0 && len(sig.executables) == 0:
-		candidate.Blockers = append(candidate.Blockers, "未发现可执行文件或运行进程")
+		candidate.addBlocker("discovery_blocker_no_executable", "未发现可执行文件或运行进程", nil)
 	}
 	if !candidate.ExistingManifest && !candidate.Imported && candidate.Runtime != "container" {
 		if candidate.Port == 0 {
-			candidate.Blockers = append(candidate.Blockers, "未发现可用 HTTP 健康端点，请填写端口与路径")
+			candidate.addBlocker("discovery_blocker_no_health_endpoint", "未发现可用 HTTP 健康端点，请填写端口与路径", nil)
 		}
 	}
 	if len(candidate.Evidence) > 16 {

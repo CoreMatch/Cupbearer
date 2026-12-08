@@ -23,7 +23,7 @@ func ValidateRoot(configured []string, requested string) (string, error) {
 		}
 		return canonical, nil
 	}
-	return "", &ValidationError{Field: "root", Message: "目录不在 orchestration.deployment_roots 中"}
+	return "", NewValidationError("discovery_validate_root_unconfigured", "root", "目录不在 orchestration.deployment_roots 中", map[string]any{"requested": requested})
 }
 
 func ValidateDirectory(root, requested string) (string, error) {
@@ -37,7 +37,7 @@ func ValidateImportDirectory(root, requested string, allowExistingManifest bool)
 func validateImportDirectory(root, requested string, allowExistingManifest bool) (string, error) {
 	canonical, err := canonicalPath(requested)
 	if err != nil {
-		return "", &ValidationError{Field: "directory", Message: "目录不存在或无法解析"}
+		return "", NewValidationError("discovery_validate_directory_unresolvable", "directory", "目录不存在或无法解析", map[string]any{"requested": requested, "cause": err.Error()})
 	}
 	depth, err := discoveryDepth(root)
 	if err != nil {
@@ -45,17 +45,17 @@ func validateImportDirectory(root, requested string, allowExistingManifest bool)
 	}
 	rel, err := filepath.Rel(root, canonical)
 	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", &ValidationError{Field: "directory", Message: "导入目标不在部署根目录内"}
+		return "", NewValidationError("discovery_validate_directory_outside_root", "directory", "导入目标不在部署根目录内", map[string]any{"requested": requested, "root": root})
 	}
 	if level := len(strings.Split(rel, string(filepath.Separator))); level > depth {
-		return "", &ValidationError{Field: "directory", Message: fmt.Sprintf("目标深度 %d 超过清单声明的 discovery.depth=%d", level, depth)}
+		return "", NewValidationError("discovery_validate_directory_too_deep", "directory", fmt.Sprintf("目标深度 %d 超过清单声明的 discovery.depth=%d", level, depth), map[string]any{"level": level, "depth": depth, "requested": requested})
 	}
 	info, err := os.Stat(canonical)
 	if err != nil || !info.IsDir() {
-		return "", &ValidationError{Field: "directory", Message: "导入目标不是目录"}
+		return "", NewValidationError("discovery_validate_target_not_directory", "directory", "导入目标不是目录", map[string]any{"requested": requested})
 	}
 	if _, err := os.Stat(filepath.Join(canonical, manifest.FileName)); err == nil && !allowExistingManifest {
-		return "", &ValidationError{Field: "directory", Message: "目标目录已有 deploy-manifest.yaml，请使用清单批量导入"}
+		return "", NewValidationError("discovery_validate_manifest_exists", "directory", "目标目录已有 deploy-manifest.yaml，请使用清单批量导入", map[string]any{"directory": canonical})
 	}
 	return canonical, nil
 }

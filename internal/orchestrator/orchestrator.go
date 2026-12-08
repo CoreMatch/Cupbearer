@@ -68,16 +68,26 @@ const (
 	OutcomeRestarting ProjectOutcome = "restarting"
 )
 
+// StepRecord 是流水线单步记录。Detail 中文/英文原文不动；
+// DetailCode/DetailParams 为 i18n 伴生字段（仅能确定性归入单一模板的
+// 步骤填写，消费端缺 code 时回退 Detail 原文）。
 type StepRecord struct {
-	Name   string `json:"name"`
-	OK     bool   `json:"ok"`
-	Detail string `json:"detail,omitempty"`
+	Name         string         `json:"name"`
+	OK           bool           `json:"ok"`
+	Detail       string         `json:"detail,omitempty"`
+	DetailCode   string         `json:"detail_code,omitempty"`
+	DetailParams map[string]any `json:"detail_params,omitempty"`
 }
 
+// ProjectResult 是单项目运行结果。Detail 原文不动；
+// DetailCode/DetailParams 描述 Detail 的结构化模板（run_ / container_ 前缀），
+// Detail 为多段拼接时模板以 {base} 参数携带既有前段文本。
 type ProjectResult struct {
 	Project         string         `json:"project"`
 	Outcome         ProjectOutcome `json:"outcome"`
 	Detail          string         `json:"detail,omitempty"`
+	DetailCode      string         `json:"detail_code,omitempty"`
+	DetailParams    map[string]any `json:"detail_params,omitempty"`
 	DeclaredVersion string         `json:"declared_version"`
 	ActiveVersion   string         `json:"active_version,omitempty"`
 	// ActiveImageID 是容器项目实际运行的镜像内容摘要（sha256:...）。
@@ -109,9 +119,18 @@ type Run struct {
 	Preflight *PreflightReport `json:"preflight,omitempty"`
 	// Notes 记录本次运行需要上报的异常事件（如 state.json 损坏后的恢复动作）。
 	// 失败与降级必须可被看见，不静默。
-	Notes      []string   `json:"notes,omitempty"`
-	StartedAt  time.Time  `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	Notes []string `json:"notes,omitempty"`
+	// NoteMessages 是 Notes 的同序结构化伴生（i18n 兼容扩展）：每条与
+	// 对应 Note 文本一致，带 code 的条目可字典翻译，无 code 为纯回退。
+	NoteMessages []models.Message `json:"note_messages,omitempty"`
+	StartedAt    time.Time        `json:"started_at"`
+	FinishedAt   *time.Time       `json:"finished_at,omitempty"`
+}
+
+// addNote 同步追加运行备注的原文与结构化伴生条目。
+func (r *Run) addNote(msg models.Message) {
+	r.Notes = append(r.Notes, msg.Text)
+	r.NoteMessages = append(r.NoteMessages, msg)
 }
 
 type Orchestrator struct {
@@ -244,10 +263,15 @@ func (o *Orchestrator) Load() ([]*manifest.Manifest, *manifest.Report) {
 	for _, d := range dups {
 		msg := fmt.Sprintf("项目 %q 清单重名：采用 %s，忽略 %s",
 			d.Project, d.Kept, strings.Join(d.Ignored, ", "))
+		params := map[string]any{"project": d.Project, "kept": d.Kept,
+			"ignored": append([]string(nil), d.Ignored...)}
 		if o.cfg.Orchestration.StrictProjectNames {
-			rep.AddError(msg + "（strict_project_names 开启，重名即失败）")
+			text := msg + "（strict_project_names 开启，重名即失败）"
+			rep.Errors = append(rep.Errors, text)
+			rep.ErrorMessages = append(rep.ErrorMessages, models.Msg("run_manifest_duplicate_strict", text, params))
 		} else {
-			rep.AddWarning(msg)
+			rep.Warnings = append(rep.Warnings, msg)
+			rep.WarningMessages = append(rep.WarningMessages, models.Msg("run_manifest_duplicate_name", msg, params))
 		}
 	}
 	return ms, rep
@@ -519,7 +543,9 @@ func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest) {
 	byProject := indexByProject(ms)
 	state, notes := o.loadStateRecovered()
 	if len(notes) > 0 {
-		run.Notes = append(run.Notes, notes...)
+		for _, n := range notes {
+			run.addNote(models.Plain(n))
+		}
 		_ = o.store.SaveRun(run)
 	}
 
@@ -615,7 +641,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 	// 完成（阶段未设）。依赖隔离照常生效（上面已处理）。
 	if m.IsPlugin() {
 		res.Outcome = OutcomePlugin
-		res.Detail = pluginDetail(m)
+		res.Detail, res.DetailCode, res.DetailParams = pluginDetailFor(m)
 		return res
 	}
 
@@ -699,6 +725,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		step := StepRecord{Name: name, OK: err == nil, Detail: detail}
 		if err != nil {
 			step.Detail = fmt.Sprintf("%s: %v", detail, err)
+			applyErrorDetail(&step, err)
 		}
 		res.Steps = append(res.Steps, step)
 		return err == nil
@@ -1035,7 +1062,9 @@ func (o *Orchestrator) finishRollbackRun(run *Run) {
 	_ = o.store.SaveRun(run)
 	state, notes := o.loadStateRecovered()
 	if len(notes) > 0 {
-		run.Notes = append(run.Notes, notes...)
+		for _, n := range notes {
+			run.addNote(models.Plain(n))
+		}
 		_ = o.store.SaveRun(run)
 	}
 	for name, r := range run.Results {
@@ -1094,8 +1123,12 @@ type ProjectStatusView struct {
 	// ActiveImageID 容器项目当前运行的镜像摘要（回滚定位依据，供核对）。
 	ActiveImageID  string `json:"active_image_id,omitempty"`
 	TinyvisorState string `json:"tinyvisor_state,omitempty"`
-	Healthy        *bool  `json:"healthy,omitempty"`
-	Detail         string `json:"detail,omitempty"`
+	// Healthy 判定结果与健康探测原文。
+	Healthy *bool  `json:"healthy,omitempty"`
+	Detail  string `json:"detail,omitempty"`
+	// DetailCode/DetailParams 是 Detail 的 i18n 结构化伴生（可编码时填写）。
+	DetailCode   string         `json:"detail_code,omitempty"`
+	DetailParams map[string]any `json:"detail_params,omitempty"`
 }
 
 type ProcessManagerStatus struct {
@@ -1161,7 +1194,7 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		if m.IsPlugin() {
 			// 插件没有自己的进程与健康面：不做探测，只报登记事实。
 			view.Manager = "plugin"
-			view.Detail = pluginDetail(m)
+			view.Detail, view.DetailCode, view.DetailParams = pluginDetailFor(m)
 			report.Projects = append(report.Projects, view)
 			continue
 		}
@@ -1257,15 +1290,31 @@ func shortSHA(sha string) string {
 
 // pluginDetail 是插件条目在执行记录与状态报告中的一句话描述。
 func pluginDetail(m *manifest.Manifest) string {
+	d, _ := pluginDetailMsg(m)
+	return d
+}
+
+// pluginDetailMsg 同 pluginDetail，另返回结构化伴生文案：Text 与返回的
+// 中文原文完全一致；plugin 段缺失的分支为纯英文提示，不带 code。
+func pluginDetailMsg(m *manifest.Manifest) (string, models.Message) {
 	if m.Plugin == nil {
-		return "plugin artifact (plugin section missing)"
+		return "plugin artifact (plugin section missing)", models.Message{}
 	}
 	target := m.Plugin.Runtime
 	if m.Plugin.TargetProject != "" {
 		target = m.Plugin.TargetProject + " (" + m.Plugin.Runtime + ")"
 	}
-	return fmt.Sprintf("plugin artifact: install target %s, plugins dir %s/; 编排器只登记不部署插件型产物（阶段未设）",
+	text := fmt.Sprintf("plugin artifact: install target %s, plugins dir %s/; 编排器只登记不部署插件型产物（阶段未设）",
 		target, m.Plugin.PluginsDir)
+	return text, models.Msg("run_plugin_registered", text,
+		map[string]any{"target": target, "plugins_dir": m.Plugin.PluginsDir})
+}
+
+// pluginDetailFor 把 pluginDetailMsg 拆成（原文, 字典键, 参数）三元组，
+// 便于同步写入 Detail 与其伴生字段。
+func pluginDetailFor(m *manifest.Manifest) (string, string, map[string]any) {
+	d, msg := pluginDetailMsg(m)
+	return d, msg.Code, msg.Params
 }
 
 func orNone(s string) string {

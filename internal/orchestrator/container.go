@@ -30,7 +30,17 @@ import (
 
 	"HA-Cupbearer/internal/docker"
 	"HA-Cupbearer/internal/manifest"
+	"HA-Cupbearer/internal/models"
 )
+
+// applyErrorDetail 把 docker 层结构化错误（UserError）的字典键与参数
+// 写入步骤记录的伴生字段；Detail 原文不动，消费端缺 code 时照旧回退。
+func applyErrorDetail(step *StepRecord, err error) {
+	if ue := docker.AsUserError(err); ue != nil && ue.Message.Code != "" {
+		step.DetailCode = ue.Message.Code
+		step.DetailParams = ue.Message.Params
+	}
+}
 
 // containerKeepImages 是镜像保留数（类比 keep_releases）。
 const containerKeepImages = 5
@@ -110,6 +120,7 @@ func (o *Orchestrator) deployContainer(ctx context.Context, run *Run, m *manifes
 		step := StepRecord{Name: name, OK: err == nil, Detail: detail}
 		if err != nil {
 			step.Detail = fmt.Sprintf("%s: %v", detail, err)
+			applyErrorDetail(&step, err)
 		}
 		res.Steps = append(res.Steps, step)
 		return err == nil
@@ -328,7 +339,10 @@ func (o *Orchestrator) autoRollbackContainer(ctx context.Context, m *manifest.Ma
 		return
 	}
 	if exists, err := o.docker.ImageExists(ctx, activeBeforeImageID); err != nil || !exists {
+		base := res.Detail
 		res.Detail += fmt.Sprintf("; auto-rollback skipped: 目标镜像已不存在（摘要 %s），拒绝回滚到任何其它镜像", shortID(activeBeforeImageID))
+		res.DetailCode = "container_rollback_skipped_image_missing"
+		res.DetailParams = map[string]any{"base": base, "digest": shortID(activeBeforeImageID)}
 		return
 	}
 	if err := o.docker.Remove(ctx, m.Project); err != nil {
@@ -387,9 +401,11 @@ func (o *Orchestrator) executeRollbackContainer(run *Run, m *manifest.Manifest, 
 	res := &ProjectResult{Project: m.Project, DeclaredVersion: m.ServiceVersion, StartedAt: now}
 	activeBefore, activeBeforeImageID := o.containerActiveVersionAndImage(ctx, m)
 
-	finishFailed := func(detail string) {
+	finishFailed := func(msg models.Message) {
 		res.Outcome = OutcomeFailed
-		res.Detail = detail
+		res.Detail = msg.Text
+		res.DetailCode = msg.Code
+		res.DetailParams = msg.Params
 		res.FinishedAt = time.Now()
 		run.Results[m.Project] = res
 		o.finishRollbackRun(run)
@@ -403,21 +419,23 @@ func (o *Orchestrator) executeRollbackContainer(run *Run, m *manifest.Manifest, 
 	// 复核目标镜像仍在（入口校验与执行之间存在时间窗）。已不存在则明确
 	// 报错——绝不退回按标签定位，绝不落到别的东西上。
 	if exists, err := o.docker.ImageExists(ctx, targetDigest); err != nil || !exists {
-		finishFailed(fmt.Sprintf("目标镜像已不存在：版本 %s 的镜像摘要 %s 不在本机——拒绝回滚，不会回滚到任何其它镜像", target, shortID(targetDigest)))
+		text := fmt.Sprintf("目标镜像已不存在：版本 %s 的镜像摘要 %s 不在本机——拒绝回滚，不会回滚到任何其它镜像", target, shortID(targetDigest))
+		finishFailed(models.Msg("container_rollback_target_image_missing", text,
+			map[string]any{"project": m.Project, "version": target, "digest": shortID(targetDigest)}))
 		return
 	}
 	if err := o.docker.Remove(ctx, m.Project); err != nil {
-		finishFailed("remove old container failed: " + err.Error())
+		finishFailed(models.Plain("remove old container failed: " + err.Error()))
 		return
 	}
 	res.Steps = append(res.Steps, StepRecord{Name: "remove-old", OK: true, Detail: m.Project})
 	id, err := o.docker.Create(ctx, o.containerCreateOptions(m, eff, targetDigest))
 	if err != nil {
-		finishFailed("container create failed: " + err.Error())
+		finishFailed(models.Plain("container create failed: " + err.Error()))
 		return
 	}
 	if err := o.docker.Start(ctx, m.Project); err != nil {
-		finishFailed("container start failed: " + err.Error())
+		finishFailed(models.Plain("container start failed: " + err.Error()))
 		return
 	}
 	res.Steps = append(res.Steps, StepRecord{Name: "recreate", OK: true,
@@ -426,7 +444,7 @@ func (o *Orchestrator) executeRollbackContainer(run *Run, m *manifest.Manifest, 
 	if err := o.probeUntilHealthy(ctx, m, eff.healthPort); err != nil {
 		res.ActiveVersion = target
 		res.ActiveImageID = targetDigest
-		finishFailed("health check failed after rollback: " + err.Error())
+		finishFailed(models.Plain("health check failed after rollback: " + err.Error()))
 		return
 	}
 	res.Steps = append(res.Steps, StepRecord{Name: "health", OK: true, Detail: "healthy after rollback"})
@@ -435,7 +453,7 @@ func (o *Orchestrator) executeRollbackContainer(run *Run, m *manifest.Manifest, 
 		if err := o.runSmoke(ctx, m, eff.healthPort); err != nil {
 			res.ActiveVersion = target
 			res.ActiveImageID = targetDigest
-			finishFailed(fmt.Sprintf("rolled back to %s, healthy, but smoke failed: %v", target, err))
+			finishFailed(models.Plain(fmt.Sprintf("rolled back to %s, healthy, but smoke failed: %v", target, err)))
 			return
 		}
 		res.Steps = append(res.Steps, StepRecord{Name: "smoke", OK: true,
@@ -499,6 +517,8 @@ func (o *Orchestrator) restartDependentContainer(ctx context.Context, m *manifes
 	if exists, eerr := o.docker.ImageExists(ctx, pinID); eerr != nil || !exists {
 		res.Outcome = OutcomeFailed
 		res.Detail = fmt.Sprintf("cascade recreate refused: 目标镜像已不存在（摘要 %s），不会按任何标签重建", shortID(pinID))
+		res.DetailCode = "container_cascade_refused_image_missing"
+		res.DetailParams = map[string]any{"project": m.Project, "digest": shortID(pinID)}
 		res.FinishedAt = time.Now()
 		return res
 	}
@@ -562,7 +582,7 @@ func (o *Orchestrator) reconcileOrphanContainers(ctx context.Context, run *Run, 
 	}
 	list, err := o.docker.ListManaged(ctx)
 	if err != nil {
-		run.Notes = append(run.Notes, fmt.Sprintf("orphan reconcile failed: %v", err))
+		run.addNote(models.Plain(fmt.Sprintf("orphan reconcile failed: %v", err)))
 		return
 	}
 	for _, c := range list {
@@ -571,13 +591,13 @@ func (o *Orchestrator) reconcileOrphanContainers(ctx context.Context, run *Run, 
 		}
 		if o.cfg.Orchestration.Container.OrphanPolicy == "remove" {
 			if err := o.docker.Remove(ctx, c.Name); err != nil {
-				run.Notes = append(run.Notes, fmt.Sprintf("orphan container %s (project %s) remove failed: %v", c.Name, c.Project, err))
+				run.addNote(models.Plain(fmt.Sprintf("orphan container %s (project %s) remove failed: %v", c.Name, c.Project, err)))
 			} else {
-				run.Notes = append(run.Notes, fmt.Sprintf("orphan container %s (project %s not in manifests) removed", c.Name, c.Project))
+				run.addNote(models.Plain(fmt.Sprintf("orphan container %s (project %s not in manifests) removed", c.Name, c.Project)))
 			}
 			continue
 		}
-		run.Notes = append(run.Notes, fmt.Sprintf("orphan container %s (project %s not in manifests) — report-only, not removed", c.Name, c.Project))
+		run.addNote(models.Plain(fmt.Sprintf("orphan container %s (project %s not in manifests) — report-only, not removed", c.Name, c.Project)))
 	}
 }
 

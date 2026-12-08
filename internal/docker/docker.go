@@ -13,7 +13,29 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"HA-Cupbearer/internal/models"
 )
+
+// UserError 是携带结构化用户可见文案的容器层错误（i18n 兼容扩展）：
+// Error() 与既有输出逐字一致（Text 已代入原因），Message 供运行记录
+// 伴生字段按 code 查字典，Unwrap 保留底层错误链（errors.Is 语义不变）。
+type UserError struct {
+	Message models.Message
+	Err     error
+}
+
+func (e *UserError) Error() string { return e.Message.Text }
+func (e *UserError) Unwrap() error { return e.Err }
+
+// AsUserError 沿错误链提取结构化容器层错误；不存在返回 nil。
+func AsUserError(err error) *UserError {
+	var ue *UserError
+	if errors.As(err, &ue) {
+		return ue
+	}
+	return nil
+}
 
 // ErrNotFound 表示容器/镜像不存在。
 var ErrNotFound = errors.New("docker: not found")
@@ -250,6 +272,9 @@ func (c *CLI) Pull(ctx context.Context, ref string) error {
 
 // ClassifyPullError 把 registry 返回的原始错误映射为可读原因。
 // 导出供测试与上层报告复用。
+//
+// i18n 兼容扩展：错误文本逐字不变；返回 *UserError 携带 docker_pull_*
+// 字典键与参数（ref/cause），经运行记录步骤的伴生字段下发。
 func ClassifyPullError(ref string, err error) error {
 	if err == nil {
 		return nil
@@ -257,17 +282,26 @@ func ClassifyPullError(ref string, err error) error {
 	lower := strings.ToLower(err.Error())
 	switch {
 	case strings.Contains(lower, "unauthorized") || strings.Contains(lower, "authentication required"):
-		return fmt.Errorf("registry 认证失败（401）：拉取 %s 需要先 docker login，或登录态已过期: %w", ref, err)
+		return userPullErr("docker_pull_unauthorized", "registry 认证失败（401）：拉取 %s 需要先 docker login，或登录态已过期: %v", ref, err)
 	case strings.Contains(lower, "pull access denied") ||
 		strings.Contains(lower, "requested access to the resource is denied") ||
 		strings.Contains(lower, "forbidden"):
-		return fmt.Errorf("没有权限拉取 %s（403）：命名空间或仓库不对当前账号开放: %w", ref, err)
+		return userPullErr("docker_pull_forbidden", "没有权限拉取 %s（403）：命名空间或仓库不对当前账号开放: %v", ref, err)
 	case strings.Contains(lower, "manifest unknown") || strings.Contains(lower, "not found"):
-		return fmt.Errorf("registry 中不存在 %s（404）：repo/tag/digest 有一个不对: %w", ref, err)
+		return userPullErr("docker_pull_not_found", "registry 中不存在 %s（404）：repo/tag/digest 有一个不对: %v", ref, err)
 	case strings.Contains(lower, "toomanyrequests") || strings.Contains(lower, "rate limit"):
-		return fmt.Errorf("registry 限流（429）：拉取 %s 被拒，稍后重试或改用已认证身份: %w", ref, err)
+		return userPullErr("docker_pull_rate_limited", "registry 限流（429）：拉取 %s 被拒，稍后重试或改用已认证身份: %v", ref, err)
 	}
-	return fmt.Errorf("拉取 %s 失败: %w", ref, err)
+	return userPullErr("docker_pull_failed", "拉取 %s 失败: %v", ref, err)
+}
+
+// userPullErr 构造保持原文文本的结构化拉取错误（%w 渲染等价 %v）。
+func userPullErr(code, format, ref string, cause error) *UserError {
+	text := fmt.Sprintf(format, ref, cause)
+	return &UserError{
+		Message: models.Msg(code, text, map[string]any{"ref": ref, "cause": cause.Error()}),
+		Err:     cause,
+	}
 }
 
 // RepoDigests 返回镜像所属的 registry 摘要列表（repo@sha256:... 形态）。

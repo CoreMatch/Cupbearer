@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"HA-Cupbearer/internal/manifest"
+	"HA-Cupbearer/internal/models"
 )
 
 // isSelfProject 判定被部署项目是否就是本进程：在位可执行文件与
@@ -58,10 +59,10 @@ func (o *Orchestrator) finishSelfRestart(ctx context.Context, run *Run, m *manif
 	res.Steps = append(res.Steps, StepRecord{Name: "restart", OK: true, Detail: "issued (self): restart via " + restartChannel(eff)})
 	res.FinishedAt = time.Now()
 	run.Results[m.Project] = res
-	run.Notes = append(run.Notes,
-		fmt.Sprintf("self-update run closed in place at restart (version %s): no post-restart verification from the old process", target))
+	run.addNote(models.Plain(
+		fmt.Sprintf("self-update run closed in place at restart (version %s): no post-restart verification from the old process", target)))
 	if len(run.Order) > len(run.Results) {
-		run.Notes = append(run.Notes, "projects after self in this run were not deployed; re-run them once the new version is up")
+		run.addNote(models.Plain("projects after self in this run were not deployed; re-run them once the new version is up"))
 	}
 	now := time.Now()
 	run.State = "done"

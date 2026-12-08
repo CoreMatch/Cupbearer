@@ -236,6 +236,76 @@ func onlyCandidate(t *testing.T, report DiscoveryReport) Candidate {
 	return report.Roots[0].Candidates[0]
 }
 
+// i18n 伴生：BlockerMessages 与 Blockers 同序、Text 逐字一致、条目带 code。
+func TestBlockerMessagesStayAlignedWithBlockers(t *testing.T) {
+	root := t.TempDir()
+	containerDir := filepath.Join(root, "web")
+	if err := os.Mkdir(containerDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(containerDir, "web"), []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := Snapshot{Containers: []Container{{Name: "web-1", Project: "web", WorkingDir: containerDir}}}
+	candidate := onlyCandidate(t, Scan(context.Background(), []string{root}, "", snapshot, nil))
+	if len(candidate.BlockerMessages) != len(candidate.Blockers) || len(candidate.Blockers) == 0 {
+		t.Fatalf("blocker messages must align 1:1 with blockers: %v vs %+v", candidate.Blockers, candidate.BlockerMessages)
+	}
+	for i, msg := range candidate.BlockerMessages {
+		if msg.Text != candidate.Blockers[i] {
+			t.Errorf("blocker message %d text mismatch: %q != %q", i, msg.Text, candidate.Blockers[i])
+		}
+		if msg.Code == "" || !strings.HasPrefix(msg.Code, "discovery_blocker_") {
+			t.Errorf("blocker message %d missing discovery_blocker_ code: %+v", i, msg)
+		}
+	}
+}
+
+// i18n 伴生：根目录错误进 ErrorMessages 时带 code+params，无 code 条目以纯回退保持同序。
+func TestRootErrorMessagesCarryCodes(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "not-a-dir")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	report := Scan(context.Background(), []string{file, ""}, "", Snapshot{}, nil)
+	if len(report.Roots) != 2 {
+		t.Fatalf("expected two root reports: %+v", report.Roots)
+	}
+	notDir, empty := report.Roots[0], report.Roots[1]
+	if len(notDir.Errors) != 1 || len(notDir.ErrorMessages) != 1 {
+		t.Fatalf("not-a-directory error pair missing: %+v / %+v", notDir.Errors, notDir.ErrorMessages)
+	}
+	if got := notDir.ErrorMessages[0]; got.Code != "discovery_root_not_directory" || got.Text != notDir.Errors[0] || got.Params["path"] != file {
+		t.Fatalf("unexpected coded root error: %+v (errors=%v)", got, notDir.Errors)
+	}
+	if len(empty.Errors) != 1 || len(empty.ErrorMessages) != 1 {
+		t.Fatalf("empty root error pair missing: %+v / %+v", empty.Errors, empty.ErrorMessages)
+	}
+	if got := empty.ErrorMessages[0]; got.Code != "discovery_root_empty" || got.Text != empty.Errors[0] {
+		t.Fatalf("unexpected empty root error message: %+v", got)
+	}
+}
+
+// i18n 伴生：字段级校验错误携带字典键（Message 文本不变）。
+func TestValidationErrorCarriesCode(t *testing.T) {
+	item := ImportItem{Directory: "/srv/demo", Project: "demo", DisplayName: "Demo", Manager: "tinyvisor", Port: 8080, HealthPath: "/healthz", HealthStatus: 200}
+	_, err := BuildImportedManifest(item, item.Directory, "")
+	validation, ok := err.(*ValidationError)
+	if !ok {
+		t.Fatalf("expected ValidationError, got %T", err)
+	}
+	if validation.Message != "第 1 期仅支持 manual 或 aapanel 只读导入" {
+		t.Fatalf("validation message changed: %q", validation.Message)
+	}
+	if validation.Code != "discovery_validate_manager_unsupported" || validation.Params["manager"] != "tinyvisor" {
+		t.Fatalf("validation error missing companion code/params: %+v", validation)
+	}
+	if validation.Error() != validation.Field+": "+validation.Message {
+		t.Fatal("Error() text must stay field-prefixed for legacy consumers")
+	}
+}
+
 func serverPort(t *testing.T, rawURL string) int {
 	t.Helper()
 	parsed, err := url.Parse(rawURL)
