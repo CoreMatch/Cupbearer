@@ -342,7 +342,14 @@ func (h *Handler) postDeployReleaseChannel(c *gin.Context) {
 		return
 	}
 	if err := h.orch.SetReleaseChannel(body.Channel); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		out := gin.H{"success": false, "message": err.Error()}
+		// 非法通道值 → 稳定码 release_channel_invalid（message 逐字不变；
+		// 落盘失败等其它错误不带码）。
+		if strings.Contains(err.Error(), "非法发布通道") {
+			out["code"] = "release_channel_invalid"
+			out["params"] = map[string]any{"channel": body.Channel, "available": availableReleaseChannels}
+		}
+		c.JSON(http.StatusBadRequest, out)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -395,10 +402,19 @@ func (h *Handler) PostDeployRollback(c *gin.Context) {
 			})
 			return
 		}
-		c.JSON(http.StatusBadRequest, gin.H{
+		out := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		// 稳定码伴生（code-first i18n）：message 逐字不变，回滚目标不可用
+		// 类拒绝额外带 code/params；其余拒绝保持既有形状。
+		if code, params, ok := classifyRollbackRefusal(err, body.Project, body.To); ok {
+			out["code"] = code
+			if len(params) > 0 {
+				out["params"] = params
+			}
+		}
+		c.JSON(http.StatusBadRequest, out)
 		return
 	}
 
@@ -432,10 +448,19 @@ func (h *Handler) PostDeployContainerTrigger(c *gin.Context) {
 			})
 			return
 		}
-		c.JSON(http.StatusBadRequest, gin.H{
+		out := gin.H{
 			"success": false,
 			"message": err.Error(),
-		})
+		}
+		// 稳定码伴生（code-first i18n，message 逐字不变）：容器路径的一键
+		// 触发拒绝按特征片段归因；未识别的错误不带码（消费端回退原文）。
+		if code, params, ok := classifyContainerTriggerRefusal(err); ok {
+			out["code"] = code
+			if len(params) > 0 {
+				out["params"] = params
+			}
+		}
+		c.JSON(http.StatusBadRequest, out)
 		return
 	}
 
@@ -444,4 +469,50 @@ func (h *Handler) PostDeployContainerTrigger(c *gin.Context) {
 		"message": "container trigger started",
 		"data":    run,
 	})
+}
+
+// --- 拒绝响应的稳定码归因（code-first i18n） ---
+//
+// 以下拒绝文本源自 internal/orchestrator 的纯文本错误（该包的错误尚未
+// 结构化，且归另一条工作线所有）。服务层在职责范围内按特征片段为响应
+// 补稳定码：message 逐字保留中文原文（消费端未登记 code 时回退渲染），
+// params 只放端点已知、展示所需的标量。orchestrator 侧文案变化时这些
+// 归因会静默退化为"无码"，不会误标。
+
+// classifyRollbackRefusal 识别回滚目标不可用类拒绝（目标版本摘要未记录、
+// 目标镜像已被清理、没有可回滚的前一版本）→ rollback_not_available。
+func classifyRollbackRefusal(err error, project, to string) (string, map[string]any, bool) {
+	msg := err.Error()
+	markers := []string{
+		"无法钉死回滚目标", // 运行记录中没有该版本的镜像摘要
+		"目标镜像已不存在", // 摘要在本机已被清理
+		"no previous version to roll back to",
+	}
+	for _, marker := range markers {
+		if strings.Contains(msg, marker) {
+			params := map[string]any{"project": project}
+			if to != "" {
+				params["target"] = to
+			}
+			return "rollback_not_available", params, true
+		}
+	}
+	return "", nil, false
+}
+
+// classifyContainerTriggerRefusal 识别容器一键触发的拒绝归因：
+// docker 守护不可达 → container_stack_docker_unavailable（reason 为
+// 原始成因）；容器路径没有任何已发布镜像引用可编排 →
+// container_stack_no_enabled_projects。
+func classifyContainerTriggerRefusal(err error) (string, map[string]any, bool) {
+	msg := err.Error()
+	const dockerPrefix = "docker daemon unreachable or not permitted: "
+	if strings.HasPrefix(msg, dockerPrefix) {
+		return "container_stack_docker_unavailable",
+			map[string]any{"reason": strings.TrimPrefix(msg, dockerPrefix)}, true
+	}
+	if strings.Contains(msg, "无可触发的已发布镜像引用") {
+		return "container_stack_no_enabled_projects", nil, true
+	}
+	return "", nil, false
 }

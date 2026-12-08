@@ -21,6 +21,7 @@ import (
 	distributionconfig "HA-Cupbearer/internal/distribution/config"
 	distributionserver "HA-Cupbearer/internal/distribution/server"
 	"HA-Cupbearer/internal/docker"
+	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
 	"HA-Cupbearer/internal/server"
 	"HA-Cupbearer/internal/webuimanager"
@@ -178,9 +179,17 @@ func cupbearerSelfURL(listen string) string {
 type webUIAdapter struct{ m *webuimanager.Manager }
 
 func (a webUIAdapter) Status(ctx context.Context) server.WebUIStatus {
+	v, _ := a.StatusDetail(ctx)
+	return v
+}
+
+// StatusDetail 在只读视图之外一并透传结构化的面板细节消息
+// （StatusView.DetailMsg，panel_* 稳定码），供 /api/v1/deploy/webui
+// 的 message_code/message_params 伴生字段消费。既有字段逐字不变。
+func (a webUIAdapter) StatusDetail(ctx context.Context) (server.WebUIStatus, *models.Message) {
 	v := a.m.Status(ctx)
 	return server.WebUIStatus{
 		Mode: v.Mode, Address: v.Address, PID: v.PID,
 		Healthy: v.Healthy, BinaryPath: v.BinaryPath, Detail: v.Detail,
-	}
+	}, v.DetailMsg
 }

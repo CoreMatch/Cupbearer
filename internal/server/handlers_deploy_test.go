@@ -456,9 +456,26 @@ func TestDeployReleaseChannelEndpoints(t *testing.T) {
 		t.Errorf("echo channel = %q, want candidate", ch)
 	}
 
-	// 非法值：400 且原值保持。
+	// 非法值：400 且原值保持；带稳定码伴生（message 逐字保留中文原文）。
 	if w = post("beta", "test-deploy-token"); w.Code != http.StatusBadRequest {
 		t.Fatalf("POST beta status = %d, want 400", w.Code)
+	}
+	var channelRefusal struct {
+		Message string         `json:"message"`
+		Code    string         `json:"code"`
+		Params  map[string]any `json:"params"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &channelRefusal); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(channelRefusal.Message, "非法发布通道") {
+		t.Errorf("refusal message must keep the orchestrator text verbatim: %q", channelRefusal.Message)
+	}
+	if channelRefusal.Code != "release_channel_invalid" {
+		t.Errorf("refusal code = %q, want release_channel_invalid (%s)", channelRefusal.Code, w.Body.String())
+	}
+	if channelRefusal.Params["channel"] != "beta" {
+		t.Errorf("refusal params = %v, want channel=beta", channelRefusal.Params)
 	}
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/release-channel", nil))
@@ -482,5 +499,84 @@ func TestDeployReleaseChannelEndpoints(t *testing.T) {
 	offRouter.ServeHTTP(w, req)
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("disabled POST status = %d, want 503", w.Code)
+	}
+}
+
+// TestPostDeployRollbackNotAvailableCode：回滚目标不可用（只有当前版本、
+// 没有可回滚的前一版本）时，400 拒绝在既有 message 之外带稳定码
+// rollback_not_available 与端点已知的 params；message 逐字不变。
+func TestPostDeployRollbackNotAvailableCode(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	router := newDeployTestEnv(t, orch, cfg)
+
+	// svc-a 部署到 1.0.0 并激活：候选版本仅此一个 → 无回滚目标。
+	base := filepath.Dir(cfg.Orchestration.StateDir)
+	root := filepath.Join(base, "install", "svc-a")
+	if err := os.MkdirAll(filepath.Join(root, "releases", "1.0.0"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("releases", "1.0.0"), filepath.Join(root, "current")); err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/deploy/rollback",
+		bytes.NewReader([]byte(`{"project":"svc-a"}`)))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Deploy-Token", "test-deploy-token")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
+	}
+	var out struct {
+		Success bool           `json:"success"`
+		Message string         `json:"message"`
+		Code    string         `json:"code"`
+		Params  map[string]any `json:"params"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Success {
+		t.Fatalf("refusal must be success=false: %s", w.Body.String())
+	}
+	if !strings.Contains(out.Message, "no previous version to roll back to") {
+		t.Fatalf("message must keep the orchestrator refusal verbatim: %q", out.Message)
+	}
+	if out.Code != "rollback_not_available" {
+		t.Fatalf("code = %q, want rollback_not_available (%s)", out.Code, w.Body.String())
+	}
+	if out.Params["project"] != "svc-a" {
+		t.Errorf("params = %v, want project=svc-a", out.Params)
+	}
+	if _, has := out.Params["target"]; has {
+		t.Errorf("empty requested target must not appear in params: %v", out.Params)
+	}
+}
+
+// TestPostDeployRollbackUncodedRefusalStaysPlain：非目标不可用类拒绝
+// （unknown project）不带码——归因宁可缺码也不误标。
+func TestPostDeployRollbackUncodedRefusalStaysPlain(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	router := newDeployTestEnv(t, orch, cfg)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/deploy/rollback",
+		bytes.NewReader([]byte(`{"project":"nope"}`)))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Deploy-Token", "test-deploy-token")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
+	}
+	var out struct {
+		Message string         `json:"message"`
+		Code    *string        `json:"code"`
+		Params  map[string]any `json:"params"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Code != nil {
+		t.Errorf("unclassified refusal must stay uncoded, got %q", *out.Code)
 	}
 }

@@ -84,7 +84,9 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			bootstrapGroup.GET("/runs", handler.GetBootstrapRuns)
 			bootstrapGroup.GET("/runs/:id", handler.GetBootstrapRun)
 		}
-		api.GET("/deploy/webui", handler.GetWebUI)
+		// 面板监督状态：GetWebUIStatus 在 GetWebUI 既有形状上透传
+		// panel_* 稳定码（message_code/message_params 伴生字段）。
+		api.GET("/deploy/webui", handler.GetWebUIStatus)
 	}
 
 	router.NoRoute(func(c *gin.Context) {

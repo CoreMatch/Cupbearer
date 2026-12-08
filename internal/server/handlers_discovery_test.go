@@ -250,3 +250,75 @@ baremetal:
 	}
 	t.Fatal("registration missing")
 }
+
+// TestDiscoveryImportValidationCodePassthrough：ValidationError 的
+// 稳定码与参数在序列化处原样透传（data.code/data.params），message 与
+// data.field 逐字不变；无码错误只保留既有形状。
+func TestDiscoveryImportValidationCodePassthrough(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	root := t.TempDir()
+	ghost := filepath.Join(root, "ghost-api")
+	if err := os.Mkdir(ghost, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Orchestration.DeploymentRoots = []string{root}
+	router := newDeployTestEnv(t, orch, cfg)
+	post := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/deploy/discovery/import", bytes.NewReader([]byte(body)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Deploy-Token", "test-deploy-token")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+	var envelope struct {
+		Message string `json:"message"`
+		Data    struct {
+			Field  string         `json:"field"`
+			Code   string         `json:"code"`
+			Params map[string]any `json:"params"`
+		} `json:"data"`
+	}
+
+	// 空选择 → discovery_validate_items_required（无参数）。
+	w := post(`{"root":` + strconv.Quote(root) + `}`)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("empty items status = %d, body=%s", w.Code, w.Body.String())
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if envelope.Message != "请至少选择一个项目" || envelope.Data.Field != "items" {
+		t.Fatalf("既有字段必须逐字保留: %+v", envelope)
+	}
+	if envelope.Data.Code != "discovery_validate_items_required" {
+		t.Fatalf("data.code = %q (%s)", envelope.Data.Code, w.Body.String())
+	}
+	if envelope.Data.Params != nil {
+		t.Errorf("无参数时不应出现 data.params: %v", envelope.Data.Params)
+	}
+
+	// 未通过发现的目录 → code + params.directory 透传。
+	w = post(`{"root":` + strconv.Quote(root) + `,"items":[{"directory":` + strconv.Quote(ghost) +
+		`,"project":"ghost-api","display_name":"Ghost","manager":"manual","port":19997,"health_path":"/healthz","health_status":200}]}`)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("unseen directory status = %d, body=%s", w.Code, w.Body.String())
+	}
+	envelope = struct {
+		Message string `json:"message"`
+		Data    struct {
+			Field  string         `json:"field"`
+			Code   string         `json:"code"`
+			Params map[string]any `json:"params"`
+		} `json:"data"`
+	}{}
+	if err := json.Unmarshal(w.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if envelope.Data.Code != "discovery_validate_directory_unseen" {
+		t.Fatalf("data.code = %q (%s)", envelope.Data.Code, w.Body.String())
+	}
+	if envelope.Data.Params["directory"] != ghost {
+		t.Fatalf("data.params = %v, want directory=%s", envelope.Data.Params, ghost)
+	}
+}

@@ -42,9 +42,20 @@ func (h *Handler) PostDeployDiscoveryImport(c *gin.Context) {
 	if err != nil {
 		var validationErr *discovery.ValidationError
 		if errors.As(err, &validationErr) {
+			// discovery 包已为校验错误携带稳定码与参数（NewValidationError）：
+			// 序列化处原样透传 code/params，message/field 逐字不变。
+			// 端口冲突等数据可得的门禁由 code+params 结构化呈现
+			// （如 discovery_validate_port_taken 的 port/project）。
+			data := gin.H{"field": validationErr.Field}
+			if validationErr.Code != "" {
+				data["code"] = validationErr.Code
+				if len(validationErr.Params) > 0 {
+					data["params"] = validationErr.Params
+				}
+			}
 			c.JSON(http.StatusBadRequest, gin.H{
 				"success": false, "message": validationErr.Message,
-				"data": gin.H{"field": validationErr.Field},
+				"data": data,
 			})
 			return
 		}
