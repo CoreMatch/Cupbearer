@@ -28,6 +28,9 @@ CLIENTS = {
     "SDKHANDLER": ("hrpauth-webui-sdkhandler", ("ops.sdk.read",)),
     "HASKINLIB": ("haskinlib", ("ops.token.verify", "ops.users.read")),
     "MCA": ("matchcore-arena", ("ops.token.verify", "ops.users.read")),
+    "CASCADE": ("Cascade", (
+        "ops.credentials.verify", "ops.users.claim", "ops.presence.key", "ops.sdk.write",
+    )),
 }
 ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
 CLIENT_ID = re.compile(r"[A-Za-z0-9._-]{1,100}")
