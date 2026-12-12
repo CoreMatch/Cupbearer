@@ -66,6 +66,7 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			deploy.POST("/discovery/import", handler.deployAuth, handler.PostDeployDiscoveryImport)
 			deploy.POST("/run", handler.deployAuth, handler.PostDeployRun)
 			deploy.POST("/rollback", handler.deployAuth, handler.PostDeployRollback)
+			deploy.POST("/panel/projects", handler.deployAuth, handler.PostPanelProject)
 			deploy.POST("/container/trigger", handler.deployAuth, handler.PostDeployContainerTrigger)
 		}
 

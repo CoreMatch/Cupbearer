@@ -99,6 +99,14 @@ type PanelGuardConfig struct {
 	StartMode string `yaml:"start_mode" json:"start_mode"`
 	// TimeoutSeconds 单次 CLI 调用超时；0 取客户端默认（120s）。
 	TimeoutSeconds int `yaml:"timeout_seconds" json:"timeout_seconds"`
+	// Provision lists the projects that Cupbearer may create as native panel Go projects.
+	Provision map[string]PanelProjectConfig `yaml:"provision" json:"provision"`
+}
+
+// PanelProjectConfig describes the panel-facing settings for a local installation.
+type PanelProjectConfig struct {
+	Port    int      `yaml:"port" json:"port"`
+	Domains []string `yaml:"domains" json:"domains"`
 }
 
 // ContainerRuntimeConfig 描述如何连接容器运行时。
@@ -121,6 +129,15 @@ type TinyvisorTargetConfig struct {
 	URL string `yaml:"url" json:"url"`
 }
 
+// GrailArtifactOverride selects the source for one installation.
+type GrailArtifactOverride struct {
+	BaseURL  string `yaml:"base_url" json:"base_url"`
+	Project  string `yaml:"project" json:"project"`
+	Channel  string `yaml:"channel" json:"channel"`
+	Version  string `yaml:"version" json:"version"`
+	Platform string `yaml:"platform" json:"platform"`
+}
+
 type ProjectOverride struct {
 	// Runtime 覆盖清单的 runtime 选择器（如生产裸金属、隔离环境容器）。
 	Runtime     string `yaml:"runtime,omitempty" json:"runtime,omitempty"`
@@ -138,6 +155,8 @@ type ProjectOverride struct {
 	ServiceVersion string `yaml:"service_version,omitempty" json:"service_version,omitempty"`
 	// ArtifactLocalPath 覆盖 local_path 产物位置（随版本一起按上下文切换）。
 	ArtifactLocalPath string `yaml:"artifact_local_path,omitempty" json:"artifact_local_path,omitempty"`
+	// ArtifactGrail selects a signed source for this installation.
+	ArtifactGrail *GrailArtifactOverride `yaml:"artifact_grail,omitempty" json:"artifact_grail,omitempty"`
 	// PanelManaged 把该项目视为 aaPanel 守卫纳管（配合 Manager: aapanel）：
 	// 等价于在仓库清单里声明 baremetal.process.panel，用于清单不可改或
 	// 部署上下文才确定的场景。false 表示沿用清单声明。

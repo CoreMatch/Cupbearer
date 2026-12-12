@@ -325,3 +325,20 @@ func (c *Client) Ensure(ctx context.Context, req Request) (*Envelope, error) {
 func (c *Client) Restart(ctx context.Context, req Request) (*Envelope, error) {
 	return c.call(ctx, "restart", req.args(c.opt.StartMode)...)
 }
+
+// EnsureProject registers a native Go project or checks its existing configuration.
+func (c *Client) EnsureProject(ctx context.Context, name, executable string, port int, domains []string, dryRun bool) (*Envelope, error) {
+	args := []string{"--project", name, "--expected-exe", executable, "--port", strconv.Itoa(port)}
+	for _, domain := range domains {
+		args = append(args, "--domain", domain)
+	}
+	if dryRun {
+		args = append(args, "--dry-run")
+	}
+	return c.call(ctx, "ensure-project", args...)
+}
+
+// RemoveProject stops and removes a Cupbearer-owned panel project.
+func (c *Client) RemoveProject(ctx context.Context, name, executable string, panelID int) (*Envelope, error) {
+	return c.call(ctx, "remove-project", "--project", name, "--expected-exe", executable, "--panel-id", strconv.Itoa(panelID))
+}

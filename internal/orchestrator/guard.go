@@ -174,6 +174,18 @@ func guardSelfTestDetail(env *panelguard.Envelope, err error) string {
 // project_exe 指向本次要激活的 <root>/current/<bin>。
 // exe 不符是部署前可修复的配置漂移，按阻断项报。
 func (o *Orchestrator) checkPanelProject(ctx context.Context, m *manifest.Manifest, eff effective, report *PreflightReport) {
+	if spec, ok := o.cfg.Orchestration.PanelGuard.Provision[m.Project]; ok && report.Mode == "deploy" {
+		_, err := o.guard.EnsureProject(ctx, eff.panelProject, panelExePath(m, eff), spec.Port, spec.Domains, true)
+		result := CheckResult{Project: m.Project, Name: "panel-provision", OK: err == nil, Detail: "panel project desired configuration validated"}
+		if err != nil {
+			result.Level = LevelBlocker
+			result.Detail = guardFailureText(err)
+		}
+		report.add(result)
+		if err != nil {
+			return
+		}
+	}
 	p, err := o.guard.Lookup(ctx, eff.panelProject)
 	if err != nil {
 		report.add(CheckResult{Project: m.Project, Name: "panel-project", Level: LevelBlocker,
@@ -181,6 +193,9 @@ func (o *Orchestrator) checkPanelProject(ctx context.Context, m *manifest.Manife
 		return
 	}
 	if p == nil {
+		if _, ok := o.cfg.Orchestration.PanelGuard.Provision[m.Project]; ok && report.Mode == "deploy" {
+			return
+		}
 		report.add(CheckResult{Project: m.Project, Name: "panel-project", Level: LevelBlocker,
 			Detail: fmt.Sprintf("panel Go project %q not found (create it in the panel first)", eff.panelProject)})
 		return
@@ -243,4 +258,14 @@ func guardFailureText(err error) string {
 		return fmt.Sprintf("panel guard refused: %s (%s)", f.Code, f.Msg)
 	}
 	return "panel guard: " + err.Error()
+}
+
+func (o *Orchestrator) ensurePanelRunning(ctx context.Context, runID string, m *manifest.Manifest, eff effective, digest string) (string, error) {
+	detail := "verify startup via panel guard " + eff.panelProject
+	req, err := o.guardRequest(m, eff, runID, digest)
+	if err != nil {
+		return detail, err
+	}
+	_, err = o.guard.Ensure(ctx, req)
+	return detail, err
 }

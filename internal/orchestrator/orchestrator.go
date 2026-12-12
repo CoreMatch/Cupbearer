@@ -145,9 +145,10 @@ type Orchestrator struct {
 	// （所有 aapanel 项目回到只读 foreign 语义）。
 	guard *panelguard.Client
 
-	mu       sync.Mutex
-	current  *Run
-	importMu sync.Mutex
+	mu         sync.Mutex
+	current    *Run
+	importMu   sync.Mutex
+	mutationMu sync.Mutex
 
 	// releaseMu 守护 releaseChannel：全局发布通道常驻值（运行期可改、落盘 settings.json）。
 	// 空串或 "default" 表示不覆盖（各裸金属项目沿用清单声明的 Grail 渠道）；
@@ -261,7 +262,8 @@ func (o *Orchestrator) importedManifestsDir() string {
 // 链路。配置 strict_project_names 时才把重名升为错误（重名即失败）。
 func (o *Orchestrator) Load() ([]*manifest.Manifest, *manifest.Report) {
 	ms, dups, errs := manifest.LoadAggregate(o.cfg.Orchestration.ScanRoots, o.cfg.Orchestration.ExternalManifests, o.importedManifestsDir())
-	rep := manifest.ValidateAggregate(ms, errs)
+	ms, retirementErrors := o.filterRetiredPanelProjects(ms)
+	rep := manifest.ValidateAggregate(ms, append(errs, retirementErrors...))
 	for _, d := range dups {
 		msg := fmt.Sprintf("项目 %q 清单重名：采用 %s，忽略 %s",
 			d.Project, d.Kept, strings.Join(d.Ignored, ", "))
@@ -333,6 +335,8 @@ func (o *Orchestrator) loadStateRecovered() (*GlobalState, []string) {
 // StartRun 启动一次异步编排运行（单飞）。返回运行快照，进度经
 // GetRun/CurrentRun 查询，逐项落盘保证中断后可续跑。
 func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
+	o.mutationMu.Lock()
+	defer o.mutationMu.Unlock()
 	ms, _, order, err := o.prepare(opts.Projects, opts.Group)
 	if err != nil {
 		return nil, err
@@ -380,6 +384,8 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 // Rollback 一键回滚：软链切回上一版本（或指定版本）+ 重启 + 健康判定。
 // cascade 时按依赖序连带重启直接依赖方。
 func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) {
+	o.mutationMu.Lock()
+	defer o.mutationMu.Unlock()
 	ms, rep := o.Load()
 	if !rep.OK() {
 		return nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}
@@ -802,6 +808,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	// 3. 脚本：按名幂等登记（内容漂移才写）。面板守卫通道不登记 Tinyvisor
 	// 脚本——进程由面板的 Go 项目启动器承载，漂移判定改由插件在重启时强校验。
 	var scriptDrift bool
+	var createdPanelID int
 	if eff.panelProject == "" {
 		scriptDrift, err = o.upsertScript(ctx, m, eff)
 		if !addStep("ensure-script", err, fmt.Sprintf("upsert %s (drift=%v)", m.Project, scriptDrift)) {
@@ -809,6 +816,24 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 			res.Detail = "tinyvisor script upsert failed"
 			return
 		}
+	} else if spec, ok := o.cfg.Orchestration.PanelGuard.Provision[m.Project]; ok {
+		env, provisionErr := o.guard.EnsureProject(ctx, eff.panelProject, panelExePath(m, eff), spec.Port, spec.Domains, false)
+		detail := "register native Go project"
+		if provisionErr == nil {
+			if id, ok := env.IntField("panel_id"); ok {
+				detail = fmt.Sprintf("native Go project (panel id %d)", id)
+				if env.Data["action"] == "created" {
+					createdPanelID = id
+				}
+			}
+		}
+		if !addStep("panel-provision", provisionErr, detail) {
+			res.Outcome = OutcomeFailed
+			res.Detail = "panel project provisioning failed"
+			o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
+			return
+		}
+		scriptDrift = env.Data["action"] == "created"
 	} else {
 		addStep("ensure-script", nil, "skipped (panel guard owns the launcher)")
 	}
@@ -823,6 +848,18 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		return
 	}
 
+	rollbackFailedDeploy := func() {
+		if createdPanelID != 0 && activeBefore == "" && !o.runAutoRollbackDisabled() {
+			_, err := o.guard.RemoveProject(ctx, eff.panelProject, panelExePath(m, eff), createdPanelID)
+			addStep("panel-remove-failed-first-deploy", err, "remove the newly created project and preserve its files")
+			if err == nil {
+				res.ActiveVersion = ""
+			}
+			return
+		}
+		o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
+	}
+
 	// 5. 重启（软链变化/脚本漂移/不健康都必须重启——只搬文件不算部署）。
 	// 自更新走就地收尾：本进程就在被重启的服务里，健康/冒烟无法在旧进程
 	// 内完成——先落盘"已发出重启"，再经 Tinyvisor 重启，进程随重启结束。
@@ -830,10 +867,14 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		o.finishSelfRestart(ctx, run, m, eff, res, "", staged.SHA256)
 		return
 	}
-	if detail, rerr := o.restartBaremetal(ctx, run.ID, m, eff, staged.SHA256); !addStep("restart", rerr, detail) {
+	restart := o.restartBaremetal
+	if eff.panelProject != "" && scriptDrift {
+		restart = o.ensurePanelRunning
+	}
+	if detail, rerr := restart(ctx, run.ID, m, eff, staged.SHA256); !addStep("restart", rerr, detail) {
 		res.Outcome = OutcomeFailed
 		res.Detail = "restart failed"
-		o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
+		rollbackFailedDeploy()
 		return
 	}
 
@@ -841,7 +882,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	if err := o.probeUntilHealthy(ctx, m, eff.healthPort); !addStep("health", err, "probe until healthy") {
 		res.Outcome = OutcomeFailed
 		res.Detail = "health check failed after restart"
-		o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
+		rollbackFailedDeploy()
 		return
 	}
 
@@ -852,7 +893,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		if !addStep("smoke", err, fmt.Sprintf("%d smoke check(s)", len(m.Facts.Smoke))) {
 			res.Outcome = OutcomeFailed
 			res.Detail = "smoke verification failed after health"
-			o.autoRollback(ctx, run.ID, m, eff, res, activeBefore)
+			rollbackFailedDeploy()
 			return
 		}
 	}
@@ -874,7 +915,7 @@ func (o *Orchestrator) autoRollback(ctx context.Context, runID string, m *manife
 			return
 		}
 		for _, name := range releases {
-			if name != m.ServiceVersion {
+			if name != res.ActiveVersion {
 				target = name
 				break
 			}
@@ -898,6 +939,16 @@ func (o *Orchestrator) autoRollback(ctx context.Context, runID string, m *manife
 	}
 	res.Detail += fmt.Sprintf("; auto-rolled back to %s", target)
 	res.Steps = append(res.Steps, StepRecord{Name: "auto-rollback", OK: true, Detail: "switched back to " + target})
+	err := o.probeUntilHealthy(ctx, m, eff.healthPort)
+	if err == nil && len(m.Facts.Smoke) != 0 {
+		err = o.runSmoke(ctx, m, eff.healthPort)
+	}
+	step := StepRecord{Name: "auto-rollback-verify", OK: err == nil, Detail: "previous release passed health and smoke checks"}
+	if err != nil {
+		step.Detail = err.Error()
+		res.Detail += "; restored release failed verification"
+	}
+	res.Steps = append(res.Steps, step)
 }
 
 // currentRunID 取当前运行的编号（守卫请求号的一部分）；无运行上下文时回落。

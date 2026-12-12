@@ -521,3 +521,25 @@ func classifyContainerTriggerRefusal(err error) (string, map[string]any, bool) {
 	}
 	return "", nil, false
 }
+
+func (h *Handler) PostPanelProject(c *gin.Context) {
+	var req struct {
+		Project string `json:"project" binding:"required"`
+		Action  string `json:"action" binding:"required,oneof=enable remove"`
+		PanelID int    `json:"panel_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "project and a valid action are required"})
+		return
+	}
+	outcome, err := h.orch.SetPanelProjectEnabled(c.Request.Context(), req.Project, req.Action == "enable", req.PanelID)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, orchestrator.ErrRunInProgress) {
+			status = http.StatusConflict
+		}
+		c.JSON(status, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": outcome, "data": gin.H{"project": req.Project, "outcome": outcome}})
+}

@@ -23,16 +23,7 @@ import (
 func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest {
 	clone := *m
 	clone.Baremetal = m.Baremetal
-	// 全局发布通道覆盖：对走 Grail 取件的项目，在内存副本上统一覆盖渠道，
-	// 绝不回写任何项目的 deploy-manifest.yaml。空值（"default"）= 不覆盖，
-	// 各项目沿用自身清单声明的渠道。容器/非 grail 来源项目不经此路径。
-	if ch := o.releaseChannelSnapshot(); ch != "" && clone.Baremetal.Artifact.Source == "grail" {
-		clone.Baremetal.Artifact.Grail.Channel = ch
-	}
-	ov, ok := o.cfg.Orchestration.Overrides[m.Project]
-	if !ok {
-		return &clone
-	}
+	ov := o.cfg.Orchestration.Overrides[m.Project]
 	if ov.Runtime != "" {
 		clone.Runtime = ov.Runtime
 	}
@@ -48,6 +39,13 @@ func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest 
 	if ov.ArtifactLocalPath != "" {
 		clone.Baremetal.Artifact.Source = "local_path"
 		clone.Baremetal.Artifact.LocalPath = ov.ArtifactLocalPath
+	}
+	if ov.ArtifactGrail != nil {
+		clone.Baremetal.Artifact.Source = "grail"
+		clone.Baremetal.Artifact.Grail = manifest.GrailSpec(*ov.ArtifactGrail)
+	}
+	if ch := o.releaseChannelSnapshot(); ch != "" && clone.Baremetal.Artifact.Source == "grail" {
+		clone.Baremetal.Artifact.Grail.Channel = ch
 	}
 	if ov.PanelManaged || ov.PanelProject != "" || ov.PanelStartMode != "" {
 		// 覆盖注入守卫接线时新建 PanelSpec：清单副本与原清单共享指针，

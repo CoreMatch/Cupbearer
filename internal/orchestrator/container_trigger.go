@@ -143,6 +143,8 @@ func tailText(s string, max int) string {
 // 编排器在此路径不做逐容器的创建编排、健康轮询或回滚——那是
 // runtime=container 的容器级管理（可选能力）的职责。
 func (o *Orchestrator) TriggerContainerStack() (*Run, error) {
+	o.mutationMu.Lock()
+	defer o.mutationMu.Unlock()
 	ms, rep := o.Load()
 	if !rep.OK() {
 		return nil, &ErrValidation{Errors: rep.Errors, Messages: rep.ErrorMessages}

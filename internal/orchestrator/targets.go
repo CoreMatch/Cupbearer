@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 
+	"HA-Cupbearer/internal/distribution/store"
 	"HA-Cupbearer/internal/manifest"
 )
 
@@ -58,19 +59,33 @@ func (o *Orchestrator) validateTargets(ms []*manifest.Manifest, order []string, 
 		}
 		m := o.resolveManifest(byProject[project])
 		eff := o.effective(m)
-		if m.Kind != "service" || !eff.managed() || eff.runtime != "baremetal" ||
-			m.Baremetal.Artifact.Source != "local_path" || version == m.ServiceVersion ||
-			m.Baremetal.Artifact.LocalVersions[version] == "" {
-			return fmt.Errorf("version %q is not a registered deployment target for project %q", version, project)
+		if m.Kind == "service" && eff.managed() && eff.runtime == "baremetal" {
+			artifact := m.Baremetal.Artifact
+			switch artifact.Source {
+			case "grail":
+				if version != "latest" && len(version) <= 128 && store.VersionRe.MatchString(version) {
+					continue
+				}
+			case "local_path":
+				if version != m.ServiceVersion && artifact.LocalVersions[version] != "" {
+					continue
+				}
+			}
 		}
+		return fmt.Errorf("version %q is not a registered deployment target for project %q", version, project)
 	}
 	return nil
 }
 
 // applyTarget is called on a resolved copy after validateTargets accepts the selection.
 func applyTarget(m *manifest.Manifest, version string) {
-	if version != "" {
-		m.Baremetal.Artifact.LocalPath = m.Baremetal.Artifact.LocalVersions[version]
-		m.ServiceVersion = version
+	if version == "" {
+		return
 	}
+	if m.Baremetal.Artifact.Source == "grail" {
+		m.Baremetal.Artifact.Grail.Version = version
+		return
+	}
+	m.Baremetal.Artifact.LocalPath = m.Baremetal.Artifact.LocalVersions[version]
+	m.ServiceVersion = version
 }

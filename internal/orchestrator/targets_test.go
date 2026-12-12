@@ -146,3 +146,26 @@ func TestStatusReportsManagersInUse(t *testing.T) {
 		})
 	}
 }
+
+func TestGrailTargetPinsAnExactVersion(t *testing.T) {
+	m, _, _ := guardTestManifest(t)
+	m.Baremetal.Process.Manager = "tinyvisor"
+	m.Baremetal.Artifact.Source = "grail"
+	m.Baremetal.Artifact.Grail = manifest.GrailSpec{Channel: "ci", Version: "latest"}
+	env := newPreflightEnv(t)
+	targets := map[string]string{m.Project: "git-abc123"}
+	if err := env.orch.validateTargets([]*manifest.Manifest{m}, []string{m.Project}, targets); err != nil {
+		t.Fatal(err)
+	}
+	resolved := env.orch.resolveManifest(m)
+	applyTarget(resolved, targets[m.Project])
+	if got := resolved.EffectiveGrailVersion(); got != "git-abc123" || m.EffectiveGrailVersion() != "latest" {
+		t.Fatalf("resolved version = %q, manifest version = %q", got, m.EffectiveGrailVersion())
+	}
+	for _, invalid := range []string{"latest", "../latest"} {
+		targets[m.Project] = invalid
+		if err := env.orch.validateTargets([]*manifest.Manifest{m}, []string{m.Project}, targets); err == nil {
+			t.Fatalf("accepted version %q", invalid)
+		}
+	}
+}
