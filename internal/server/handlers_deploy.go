@@ -529,16 +529,18 @@ func (h *Handler) PostPanelProject(c *gin.Context) {
 		PanelID int    `json:"panel_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "project and a valid action are required"})
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "project and a valid action are required", "code": "panel_project_invalid_request"})
 		return
 	}
 	outcome, err := h.orch.SetPanelProjectEnabled(c.Request.Context(), req.Project, req.Action == "enable", req.PanelID)
 	if err != nil {
 		status := http.StatusBadRequest
+		code := "panel_project_operation_failed"
 		if errors.Is(err, orchestrator.ErrRunInProgress) {
 			status = http.StatusConflict
+			code = "panel_project_busy"
 		}
-		c.JSON(status, gin.H{"success": false, "message": err.Error()})
+		c.JSON(status, gin.H{"success": false, "message": err.Error(), "code": code})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": outcome, "data": gin.H{"project": req.Project, "outcome": outcome}})
