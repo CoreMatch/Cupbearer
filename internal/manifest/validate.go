@@ -658,9 +658,8 @@ func validateBaremetal(rep *Report, m *Manifest) {
 	if inst.Layout != "" && inst.Layout != "releases" {
 		rep.addf("validate_layout_unsupported", "%s: baremetal.install.layout 当前仅支持 releases", ps("project", ctx), ctx)
 	}
-	if inst.KeepReleases <= 0 {
-		inst.KeepReleases = 5
-	}
+	// Accept the legacy key while exposing the fixed two-release policy.
+	inst.KeepReleases = 2
 	if inst.SharedData != "" {
 		// 必须相对部署根、不含 ..（防止逃出部署根或被版本清理波及）。
 		if filepath.IsAbs(inst.SharedData) {

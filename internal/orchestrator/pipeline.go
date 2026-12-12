@@ -2,9 +2,11 @@ package orchestrator
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -274,23 +276,54 @@ func (o *Orchestrator) upsertScript(ctx context.Context, m *manifest.Manifest, e
 	return true, nil
 }
 
-// pruneReleases 保留最近 keep 个版本目录，删除更旧的（从不删除当前生效版本）。
-func pruneReleases(root, active string, keep int) []string {
-	if keep <= 0 {
-		keep = 5
+// rollbackRelease prefers the former active version and falls back to the
+// most recently modified release for existing installs without that context.
+func rollbackRelease(releases []string, active, previous string) string {
+	if previous != "" && previous != active && slices.Contains(releases, previous) {
+		return previous
+	}
+	for _, name := range releases {
+		if name != active {
+			return name
+		}
+	}
+	return ""
+}
+
+func pruneReleases(root, active, previous, sharedData string) error {
+	if active == "" || readActiveVersion(root) != active {
+		return fmt.Errorf("cannot prune releases because current does not point to %q", active)
 	}
 	releases, err := listReleases(root)
-	if err != nil || len(releases) <= keep {
-		return nil
+	if err != nil {
+		return err
 	}
-	var removed []string
-	for _, name := range releases[keep:] {
-		if name == active {
+	if !slices.Contains(releases, active) {
+		return fmt.Errorf("active release %q is missing", active)
+	}
+	previous = rollbackRelease(releases, active, previous)
+	var failures []error
+	for _, name := range releases {
+		if name == active || name == previous {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(root, "releases", name)); err == nil {
-			removed = append(removed, name)
+		dir := filepath.Join("releases", name)
+		if sharedData == "releases" || sharedData == dir || strings.HasPrefix(sharedData, dir+string(filepath.Separator)) {
+			failures = append(failures, fmt.Errorf("release %s contains shared data", name))
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(root, dir)); err != nil {
+			failures = append(failures, fmt.Errorf("remove release %s: %w", name, err))
 		}
 	}
-	return removed
+	return errors.Join(failures...)
+}
+
+func recordReleasePrune(res *ProjectResult, m *manifest.Manifest, root, active, previous string) {
+	step := StepRecord{Name: "prune-releases", OK: true, Detail: "kept the active release and at most one rollback release"}
+	if err := pruneReleases(root, active, previous, m.Baremetal.Install.SharedData); err != nil {
+		step.OK = false
+		step.Detail = err.Error()
+	}
+	res.Steps = append(res.Steps, step)
 }

@@ -24,6 +24,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -443,6 +444,9 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	if target == active {
 		return nil, fmt.Errorf("version %q is already active", target)
 	}
+	if eff.runtime != "container" && !slices.Contains(candidates, target) {
+		return nil, fmt.Errorf("no previous version to roll back to (project %s, requested release %q is not installed)", project, target)
+	}
 
 	// 容器回滚：目标版本的镜像摘要从运行记录解析，并校验镜像仍在。
 	// 无记录或镜像已不存在 → 明确拒绝；绝不退回按标签定位——
@@ -795,6 +799,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 
 	// 3. 软链：原子切换 current -> releases/<version>。
 	activeBefore := readActiveVersion(eff.root)
+	self := o.isSelfProject(m, eff)
 	linkChanged := activeBefore != deployVersion
 	if linkChanged {
 		err = switchSymlink(eff.root, deployVersion)
@@ -845,7 +850,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		res.Outcome = OutcomeUpToDate
 		res.Detail = "version active, script aligned, health ok: no action"
 		addStep("activate", nil, "skipped (up-to-date)")
-		pruneReleases(eff.root, deployVersion, m.Baremetal.Install.KeepReleases)
+		recordReleasePrune(res, m, eff.root, deployVersion, activeBefore)
 		return
 	}
 
@@ -864,7 +869,8 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 	// 5. 重启（软链变化/脚本漂移/不健康都必须重启——只搬文件不算部署）。
 	// 自更新走就地收尾：本进程就在被重启的服务里，健康/冒烟无法在旧进程
 	// 内完成——先落盘"已发出重启"，再经 Tinyvisor 重启，进程随重启结束。
-	if o.isSelfProject(m, eff) {
+	if self {
+		recordReleasePrune(res, m, eff.root, deployVersion, activeBefore)
 		o.finishSelfRestart(ctx, run, m, eff, res, "", staged.SHA256)
 		return
 	}
@@ -899,7 +905,7 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		}
 	}
 
-	pruneReleases(eff.root, deployVersion, m.Baremetal.Install.KeepReleases)
+	recordReleasePrune(res, m, eff.root, deployVersion, activeBefore)
 	res.Outcome = OutcomeDeployed
 	res.Detail = fmt.Sprintf("version %s active and healthy", deployVersion)
 }
@@ -985,6 +991,7 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 	}
 	eff := o.effective(m)
 	activeBefore := readActiveVersion(eff.root)
+	self := o.isSelfProject(m, eff)
 
 	if err := switchSymlink(eff.root, target); err != nil {
 		res.Outcome = OutcomeFailed
@@ -998,7 +1005,8 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 
 	// 自更新回滚同样就地收尾：软链已切到回滚目标，发出重启后进程随
 	// 重启结束，不在旧进程里做健康/冒烟判定。
-	if o.isSelfProject(m, eff) {
+	if self {
+		recordReleasePrune(res, m, eff.root, target, activeBefore)
 		res.ActiveVersion = target
 		o.finishSelfRestart(ctx, run, m, eff, res, target, "")
 		return
@@ -1043,6 +1051,7 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 			Detail: fmt.Sprintf("%d smoke check(s) passed after rollback", len(m.Facts.Smoke))})
 	}
 
+	recordReleasePrune(res, m, eff.root, target, activeBefore)
 	res.Outcome = OutcomeRolledBack
 	res.ActiveVersion = target
 	res.Detail = fmt.Sprintf("rolled back %s -> %s, healthy", orNone(activeBefore), target)

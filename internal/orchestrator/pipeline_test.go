@@ -103,17 +103,17 @@ func TestListReleasesAndPrune(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// 按 mtime 排序；prune 保留 2 个，且永不删除当前生效版本。
-	removed := pruneReleases(root, "1.0.0", 2)
-	entries, _ := os.ReadDir(filepath.Join(root, "releases"))
-	names := map[string]bool{}
-	for _, e := range entries {
-		names[e.Name()] = true
+	if err := switchSymlink(root, "1.0.0"); err != nil {
+		t.Fatal(err)
 	}
-	if !names["1.0.0"] {
-		t.Errorf("active version 1.0.0 must survive pruning, removed=%v", removed)
+	if err := pruneReleases(root, "1.0.0", "1.1.0", ""); err != nil {
+		t.Fatal(err)
 	}
-	if len(entries) > 3 {
-		t.Errorf("expect at most 3 releases kept (keep=2 + protected active), got %v", names)
+	entries, err := os.ReadDir(filepath.Join(root, "releases"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 || entries[0].Name() != "1.0.0" || entries[1].Name() != "1.1.0" {
+		t.Fatalf("expected active and former active only, got %v", entries)
 	}
 }

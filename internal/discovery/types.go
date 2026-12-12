@@ -175,7 +175,7 @@ func BuildImportedManifest(item ImportItem, directory, sourcePath string) (*mani
 		},
 		Baremetal: manifest.Baremetal{
 			Process: manifest.ProcessSpec{Manager: item.Manager},
-			Install: manifest.InstallSpec{Root: directory, BinaryName: "unknown", KeepReleases: 5},
+			Install: manifest.InstallSpec{Root: directory, BinaryName: "unknown"},
 		},
 		SourcePath: sourcePath,
 	}
