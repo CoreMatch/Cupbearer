@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 import time
 from urllib.error import HTTPError
@@ -95,6 +96,25 @@ def grant_panel_read_access(group, paths):
             os.close(fd)
 
 
+def panel_web(phase, plan):
+    options = plan.get("panel_plugin", {})
+    directory = Path(options.get("directory", "/www/server/panel/plugin/ha_service_guard"))
+    config = options.get("config", str(directory / "config.json"))
+    python = options.get("python", "/www/server/panel/pyenv/bin/python")
+    payload = {key: plan[key] for key in ("static_sites", "certificates") if key in plan}
+    result = subprocess.run(
+        [python, str(directory / "cli.py"), "--config", config, "apply-web", "--phase", phase],
+        input=json.dumps(payload), text=True, capture_output=True, timeout=300,
+    )
+    try:
+        reply = json.loads(result.stdout)
+    except ValueError:
+        raise RuntimeError(f"Panel {phase}: no plugin response, verify that the plugin supports apply-web") from None
+    if result.returncode != 0 or not reply.get("status"):
+        raise RuntimeError(f"Panel {phase}: {reply.get('msg', 'operation failed')}")
+    print(f"Panel {phase}: {json.dumps(reply['data'], ensure_ascii=False)}", flush=True)
+
+
 def rollout(base, token, plan, timeout):
     base = base.rstrip("/")
     url = urlsplit(base)
@@ -118,15 +138,24 @@ def rollout(base, token, plan, timeout):
         if url.scheme != "https" or not url.hostname or url.username or url.password:
             raise ValueError("Public probes must be HTTPS URLs without credentials")
 
+    local = urlsplit(base).hostname in ("localhost", "127.0.0.1", "::1")
+    web = bool(plan.get("static_sites") or plan.get("certificates"))
+    if web:
+        if not local:
+            raise ValueError("Panel sites and certificate imports require a local Cupbearer")
+        panel_web("check", plan)
+
     access = None
     if "panel_runtime_access" in plan:
-        if urlsplit(base).hostname not in ("localhost", "127.0.0.1", "::1"):
+        if not local:
             raise ValueError("Panel runtime file access requires a local Cupbearer")
         access = panel_config_access(plan["panel_runtime_access"], plan["bootstrap"])
     if "bootstrap" in plan:
         run_and_wait(base, "/api/v1/deploy/bootstrap", token, plan["bootstrap"], timeout)
     if access is not None:
         grant_panel_read_access(*access)
+    if plan.get("static_sites"):
+        panel_web("sites", plan)
     run = run_and_wait(base, "/api/v1/deploy", token, {
         "projects": projects, "target_versions": targets, "auto_rollback_on_fail": True,
     }, timeout)
@@ -134,6 +163,8 @@ def rollout(base, token, plan, timeout):
         result = run.get("results", {}).get(project, {})
         if result.get("outcome") not in ("deployed", "up-to-date") or result.get("active_version") != targets[project]:
             raise RuntimeError(f"{project}: requested release is not active in run {run['id']}")
+    if plan.get("certificates"):
+        panel_web("certificates", plan)
     for probe in public_probes:
         expected = probe.get("status", 200)
         try:
@@ -159,7 +190,7 @@ def main():
         if not token:
             raise ValueError("CUPBEARER_DEPLOY_TOKEN is required")
         rollout(args.base_url, token, json.loads(args.plan.read_text()), args.timeout)
-    except (KeyError, OSError, RuntimeError, ValueError) as exc:
+    except (KeyError, OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     return 0

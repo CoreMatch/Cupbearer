@@ -13,7 +13,8 @@
       "secrets_dir": "/www/wwwroot/armorial/secrets",
       "baremetal_outputs": {
         "hrpauth": "/www/wwwroot/armorial/ha/config.yaml",
-        "hrpauth-yggdrasil-api": "/www/wwwroot/armorial/hay/config.yaml"
+        "hrpauth-yggdrasil-api": "/www/wwwroot/armorial/hay/config.yaml",
+        "ha-webui-sdkhandler": "/www/wwwroot/armorial/sdkh/config.yaml"
       }
     }
   },
@@ -21,11 +22,22 @@
     "root": "/www/wwwroot/armorial",
     "group": "www"
   },
-  "projects": ["hrpauth", "hrpauth-yggdrasil-api"],
+  "projects": ["hrpauth", "hrpauth-yggdrasil-api", "ha-webui-sdkhandler"],
   "target_versions": {
     "hrpauth": "replace-with-published-core-version",
-    "hrpauth-yggdrasil-api": "replace-with-published-yggdrasil-version"
+    "hrpauth-yggdrasil-api": "replace-with-published-yggdrasil-version",
+    "ha-webui-sdkhandler": "replace-with-published-sdkhandler-version"
   },
+  "static_sites": [
+    {"domain": "auth.example.com", "root": "/www/wwwroot/armorial/sdkh/artifacts"}
+  ],
+  "certificates": [
+    {
+      "domains": ["armorial.example.com", "ha.example.com", "auth.example.com"],
+      "fullchain": "/root/armorial-certs/fullchain.pem",
+      "private_key": "/root/armorial-certs/privkey.pem"
+    }
+  ],
   "https_probes": [
     {"url": "https://armorial.example.com/healthz", "status": 200}
   ]

@@ -33,7 +33,9 @@ Copy the [rollout plan example](deploy/config/panel-rollout.example.json) into a
 python3 deploy/scripts/panel-rollout.py --base-url http://127.0.0.1:2700 rollout.json
 ```
 
-The command reads `CUPBEARER_DEPLOY_TOKEN` from the environment. If the plan includes `panel_runtime_access`, run it with permission to set the runtime group on the generated files under the dedicated installation root. The panel provisioner registers native Go projects, including HTTP domain mapping. Prepare certificates and external DNS before requiring the public HTTPS probes to pass. Existing production data and credentials are separate from this rollout.
+The command reads `CUPBEARER_DEPLOY_TOKEN` from the environment. If the plan includes `panel_runtime_access`, run it with permission to set the runtime group on the generated files under the dedicated installation root. The panel provisioner registers native Go projects, including HTTP domain mapping. Entries in the optional `static_sites` list create static sites before services start. Set the site root to the producer's output directory, for example SDKHandler's `build.artifacts_dir`. Leave the list empty if the frontend is hosted elsewhere.
+
+Use `certificates` to import local full-chain and private-key PEM files after deploying the projects. Map each pair to its domains. A certificate must cover all aliases on every targeted site. The plugin verifies the certificate served by the local Nginx listener; the optional `https_probes` then verify public DNS, trust and HTTP responses. Existing certificates and ACME-managed sites are preserved. Store the private key separately from the rollout plan and set up DNS before running public probes.
 
 For subsequent releases, the [reusable CI workflow](.github/workflows/panel-ci.yml) builds and publishes a signed release, then waits for Cupbearer to confirm that exact version is active. Configure the caller's `cupbearer-ci` environment with `GRAIL_URL` and `CUPBEARER_URL` variables and the corresponding `GRAIL_PUBLISH_TOKEN` and `CUPBEARER_DEPLOY_TOKEN` secrets. The deployment runner uses the `cupbearer-deploy` label and needs Grail, curl and jq.
 
