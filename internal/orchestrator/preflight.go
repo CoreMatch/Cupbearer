@@ -144,11 +144,11 @@ func (o *Orchestrator) preflight(ctx context.Context, projects []string, group, 
 	if err := o.validateTargets(ms, order, targets); err != nil {
 		return nil, err
 	}
-	return o.preflightScope(ctx, ms, order, mode, targets), nil
+	return o.preflightScope(ctx, ms, order, mode, targets, o.releaseChannelSnapshot()), nil
 }
 
 // preflightScope 对给定执行序做一次查全：全局检查在前，随后逐项目。
-func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manifest, scope []string, mode string, targets map[string]string) *PreflightReport {
+func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manifest, scope []string, mode string, targets map[string]string, channel string) *PreflightReport {
 	report := &PreflightReport{
 		CheckedAt: time.Now(),
 		Mode:      mode,
@@ -168,7 +168,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 	guardModes := map[string]bool{}
 	needDocker := false
 	for _, name := range scope {
-		m := o.resolveManifest(byProject[name])
+		m := o.resolveManifestAtChannel(byProject[name], channel)
 		applyTarget(m, targets[name])
 		resolved = append(resolved, m)
 		eff := o.effective(m)

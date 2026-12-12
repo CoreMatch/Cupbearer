@@ -349,7 +349,8 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 
 	// 前置检查门：能查的一次查全，发现阻断项直接拒绝（dry_run 同样拒绝）。
 	ctx, cancel := context.WithTimeout(context.Background(), preflightTimeout)
-	report := o.preflightScope(ctx, ms, order, "deploy", opts.TargetVersions)
+	channel := o.releaseChannelSnapshot()
+	report := o.preflightScope(ctx, ms, order, "deploy", opts.TargetVersions, channel)
 	cancel()
 	if report.HasBlockers() {
 		return nil, &ErrPreflightBlocked{Report: report}
@@ -377,7 +378,7 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 
 	// 快照先于执行协程：之后 run 会被执行侧并发写入。
 	snap := snapshotRun(run)
-	go o.execute(run, ms)
+	go o.execute(run, ms, channel)
 	return snap, nil
 }
 
@@ -476,7 +477,7 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 
 	// 前置检查门（rollback 模式：不查产物/磁盘，其余相同）。
 	ctx, cancel := context.WithTimeout(context.Background(), preflightTimeout)
-	report := o.preflightScope(ctx, ms, order, "rollback", nil)
+	report := o.preflightScope(ctx, ms, order, "rollback", nil, o.releaseChannelSnapshot())
 	cancel()
 	if report.HasBlockers() {
 		return nil, &ErrPreflightBlocked{Report: report}
@@ -546,7 +547,7 @@ func (o *Orchestrator) prepare(projects []string, group string) ([]*manifest.Man
 }
 
 // execute 按依赖序执行部署流水线，逐项落盘。
-func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest) {
+func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest, channel string) {
 	ctx := context.Background()
 	byProject := indexByProject(ms)
 	state, notes := o.loadStateRecovered()
@@ -565,7 +566,7 @@ func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest) {
 
 	for _, name := range run.Order {
 		m := byProject[name]
-		res := o.executeProject(ctx, run, m, byProject)
+		res := o.executeProject(ctx, run, m, byProject, channel)
 		res.FinishedAt = time.Now()
 		run.Results[name] = res
 
@@ -601,8 +602,8 @@ func (o *Orchestrator) execute(run *Run, ms []*manifest.Manifest) {
 }
 
 // executeProject 执行单项目流水线（含失败隔离与 foreign 只读语义）。
-func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manifest.Manifest, byProject map[string]*manifest.Manifest) *ProjectResult {
-	m := o.resolveManifest(raw)
+func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manifest.Manifest, byProject map[string]*manifest.Manifest, channel string) *ProjectResult {
+	m := o.resolveManifestAtChannel(raw, channel)
 	applyTarget(m, run.Options.TargetVersions[m.Project])
 	res := &ProjectResult{
 		Project:         m.Project,

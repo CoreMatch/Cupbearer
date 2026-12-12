@@ -395,7 +395,7 @@ func TestForeignProjectDoesNotRunFileUpdateHooks(t *testing.T) {
 	o, m, repo, _ := newManagedHookEnv(t, `printf ran > "$(dirname "$0")/foreign-ran"`+"\n")
 	m.Baremetal.Process.Manager = "manual"
 	o.cfg = &models.Config{}
-	res := o.executeProject(context.Background(), &Run{Results: map[string]*ProjectResult{}}, m, nil)
+	res := o.executeProject(context.Background(), &Run{Results: map[string]*ProjectResult{}}, m, nil, "")
 	if res.Outcome != OutcomeForeign {
 		t.Fatalf("outcome = %s, want foreign", res.Outcome)
 	}

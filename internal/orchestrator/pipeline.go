@@ -21,6 +21,10 @@ import (
 // 仓库清单记录生产现状，覆盖项（manager/install_root/service_version/
 // artifact_local_path）按上下文生效。生产上下文无任何覆盖时返回等值副本。
 func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest {
+	return o.resolveManifestAtChannel(m, o.releaseChannelSnapshot())
+}
+
+func (o *Orchestrator) resolveManifestAtChannel(m *manifest.Manifest, channel string) *manifest.Manifest {
 	clone := *m
 	clone.Baremetal = m.Baremetal
 	ov := o.cfg.Orchestration.Overrides[m.Project]
@@ -44,8 +48,8 @@ func (o *Orchestrator) resolveManifest(m *manifest.Manifest) *manifest.Manifest 
 		clone.Baremetal.Artifact.Source = "grail"
 		clone.Baremetal.Artifact.Grail = manifest.GrailSpec(*ov.ArtifactGrail)
 	}
-	if ch := o.releaseChannelSnapshot(); ch != "" && clone.Baremetal.Artifact.Source == "grail" {
-		clone.Baremetal.Artifact.Grail.Channel = ch
+	if channel != "" && clone.Baremetal.Artifact.Source == "grail" {
+		clone.Baremetal.Artifact.Grail.Channel = channel
 	}
 	if ov.PanelManaged || ov.PanelProject != "" || ov.PanelStartMode != "" {
 		// 覆盖注入守卫接线时新建 PanelSpec：清单副本与原清单共享指针，
