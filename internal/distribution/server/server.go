@@ -85,6 +85,8 @@ func (s *Server) Tier() int {
 	return meta.Tier
 }
 
+const defaultRemovalGrace = 7 * 24 * time.Hour
+
 func nowUTC() string { return time.Now().UTC().Format(time.RFC3339) }
 
 // --- 密钥环 / 状态文档（原站写路径） ---
@@ -277,11 +279,14 @@ func (s *Server) sweepLoop(ctx context.Context) {
 func (s *Server) SweepExpiredGrace() error {
 	s.publishMu.Lock()
 	defer s.publishMu.Unlock()
+	now := time.Now().UTC()
+	if err := s.scheduleReleaseRetention(now); err != nil {
+		return fmt.Errorf("schedule release retention: %w", err)
+	}
 	st := s.statesView()
 	if st == nil {
 		return nil
 	}
-	now := time.Now().UTC()
 	var due []model.GraceEntry
 	for _, g := range st.Grace {
 		removeAt, err := time.Parse(time.RFC3339, g.RemoveAt)
@@ -296,7 +301,7 @@ func (s *Server) SweepExpiredGrace() error {
 		return nil
 	}
 
-	removedAny := false
+	retiredDigests := make(map[string]bool)
 	for _, g := range due {
 		ref := model.VersionRef{Project: g.Project, Channel: g.Channel, Version: g.Version}
 		refs, err := s.store.ReferencedBy(ref)
@@ -307,6 +312,15 @@ func (s *Server) SweepExpiredGrace() error {
 			log.Printf("cupbearer distribution: grace expired for %s/%s/%s but still referenced by %d version(s); removal refused",
 				g.Project, g.Channel, g.Version, len(refs))
 			continue
+		}
+		rec, err := s.store.GetVersion(g.Project, g.Channel, g.Version)
+		if err != nil {
+			return err
+		}
+		if rec != nil {
+			for _, resource := range rec.Manifest.Resources {
+				retiredDigests[resource.Digest] = true
+			}
 		}
 		if err := s.store.DeleteVersion(g.Project, g.Channel, g.Version); err != nil {
 			return err
@@ -327,18 +341,18 @@ func (s *Server) SweepExpiredGrace() error {
 		}); err != nil {
 			return err
 		}
-		removedAny = true
 		log.Printf("cupbearer distribution: removed %s/%s/%s (grace period ended)", g.Project, g.Channel, g.Version)
 	}
 
-	if removedAny {
-		return s.gcOrphanBlobs()
+	if len(retiredDigests) == 0 {
+		return nil
 	}
-	return nil
+	return s.gcRetiredBlobs(retiredDigests)
 }
 
-// gcOrphanBlobs 删除不再被任何版本引用的字节。
-func (s *Server) gcOrphanBlobs() error {
+// Only collect blobs from retired versions. An unreferenced upload may still
+// be waiting for its publish request.
+func (s *Server) gcRetiredBlobs(retired map[string]bool) error {
 	all, err := s.store.AllVersions()
 	if err != nil {
 		return err
@@ -349,11 +363,7 @@ func (s *Server) gcOrphanBlobs() error {
 			referenced[res.Digest] = true
 		}
 	}
-	blobs, err := s.store.AllBlobDigests()
-	if err != nil {
-		return err
-	}
-	for _, d := range blobs {
+	for d := range retired {
 		if !referenced[d] {
 			if err := s.store.DeleteBlob(d); err != nil {
 				return err

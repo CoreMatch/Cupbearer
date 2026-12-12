@@ -471,7 +471,7 @@ func (s *Server) handleDeprecate(c *gin.Context) {
 		_ = c.ShouldBindJSON(&body)
 	}
 	if body.GraceSeconds <= 0 {
-		body.GraceSeconds = 7 * 24 * 3600 // 默认 7 天宽限
+		body.GraceSeconds = int64(defaultRemovalGrace / time.Second)
 	}
 	removeAt := time.Now().UTC().Add(time.Duration(body.GraceSeconds) * time.Second).Format(time.RFC3339)
 

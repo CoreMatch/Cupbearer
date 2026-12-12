@@ -387,6 +387,49 @@ func TestYankAndGrace(t *testing.T) {
 	}
 }
 
+func TestReleaseRetentionKeepsLatestAndRollback(t *testing.T) {
+	f := newRootFixture(t)
+	registerProject(t, f, "demo")
+
+	payload := []byte("retention fixture")
+	digest := uploadBlob(t, f, "author-tok", payload)
+	publishVersion := func(channel, version string, provenance model.Provenance) {
+		t.Helper()
+		resp, body := publish(t, f, "author-tok", "demo", channel, version, digest, int64(len(payload)), provenance)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("publish %s/%s: %s", channel, version, body)
+		}
+	}
+	for _, version := range []string{"1.0", "1.1", "1.2", "1.3"} {
+		publishVersion("candidate", version, model.Provenance{})
+	}
+	publishVersion("release", "1.0", model.Provenance{
+		DerivedFrom: &model.DerivedFrom{Channel: "candidate", Version: "1.0"},
+	})
+	for range 2 {
+		if err := f.srv.SweepExpiredGrace(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, version := range []string{"1.0", "1.1", "1.2", "1.3"} {
+		rec, err := f.store.GetVersion("demo", "candidate", version)
+		if err != nil || rec == nil {
+			t.Fatalf("candidate %s should still be present during grace: %v", version, err)
+		}
+		if rec.State.Grace != (version == "1.1") {
+			t.Errorf("candidate %s grace = %t", version, rec.State.Grace)
+		}
+	}
+	var state model.StatesPayload
+	if err := json.Unmarshal(f.store.States().Payload, &state); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Grace) != 1 || state.Grace[0].Version != "1.1" {
+		t.Fatalf("expected a single signed grace entry for candidate 1.1, got %+v", state.Grace)
+	}
+}
+
 // TestMirrorSync 覆盖：节点登记 → 真实同步（清单验签入库 + 字节真拉下来）
 // → 镜像直供 → 未持有时 302 回上级。
 func TestMirrorSync(t *testing.T) {
