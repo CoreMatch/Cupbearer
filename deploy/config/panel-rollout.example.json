@@ -1,0 +1,32 @@
+{
+  "bootstrap": {
+    "targets": {"baremetal": true},
+    "public_urls": {
+      "hrpauth": "https://armorial.example.com",
+      "frontend": "https://auth.example.com",
+      "ygg": "https://ygg.example.com",
+      "haskinproxy": "https://skin.example.com",
+      "winnerproxy": "https://wp.example.com",
+      "webui": "https://ops.example.com"
+    },
+    "paths": {
+      "secrets_dir": "/www/wwwroot/armorial/secrets",
+      "baremetal_outputs": {
+        "hrpauth": "/www/wwwroot/armorial/ha/config.yaml",
+        "hrpauth-yggdrasil-api": "/www/wwwroot/armorial/hay/config.yaml"
+      }
+    }
+  },
+  "panel_runtime_access": {
+    "root": "/www/wwwroot/armorial",
+    "group": "www"
+  },
+  "projects": ["hrpauth", "hrpauth-yggdrasil-api"],
+  "target_versions": {
+    "hrpauth": "replace-with-published-core-version",
+    "hrpauth-yggdrasil-api": "replace-with-published-yggdrasil-version"
+  },
+  "https_probes": [
+    {"url": "https://armorial.example.com/healthz", "status": 200}
+  ]
+}

@@ -1,0 +1,111 @@
+# Merge this fragment into the installation's Cupbearer config.yaml.
+# Set the Grail origin and project registrations, replace example domains,
+# and set lifecycle_root in the plugin to /www/wwwroot/armorial.
+orchestration:
+  enabled: true
+  external_manifests: ./deploy/manifests
+  panel_guard:
+    enabled: true
+    provision:
+      hrpauth:
+        port: 2778
+        domains: [armorial.example.com, ha.example.com]
+      hrpauth-yggdrasil-api:
+        port: 2770
+        domains: []
+      haskinlib:
+        port: 2701
+        domains: []
+      haskinproxy:
+        port: 2702
+        domains: []
+      ha-webui-sdkhandler:
+        port: 2704
+        domains: []
+      winnerproxy:
+        port: 2777
+        domains: [wp.example.com]
+      mca-server:
+        port: 9178
+        domains: []
+      avalon:
+        port: 5124
+        domains: []
+      cascade:
+        port: 5123
+        domains: []
+  overrides:
+    hrpauth:
+      manager: aapanel
+      panel_managed: true
+      panel_project: hrpauth
+      install_root: /www/wwwroot/armorial/ha
+      artifact_grail: &grail
+        base_url: https://grail.example.com
+        channel: ci
+        platform: linux-amd64
+        project: hrpauth
+    hrpauth-yggdrasil-api:
+      manager: aapanel
+      panel_managed: true
+      panel_project: hrpauth_yggdrasil_api
+      install_root: /www/wwwroot/armorial/hay
+      artifact_grail:
+        <<: *grail
+        project: haygg
+    haskinlib:
+      manager: aapanel
+      panel_managed: true
+      panel_project: haskinlib
+      install_root: /www/wwwroot/armorial/sl
+      artifact_grail:
+        <<: *grail
+        project: hasl
+    haskinproxy:
+      manager: aapanel
+      panel_managed: true
+      panel_project: haskinproxy
+      install_root: /www/wwwroot/armorial/hasp
+      artifact_grail:
+        <<: *grail
+        project: hasp
+    ha-webui-sdkhandler:
+      manager: aapanel
+      panel_managed: true
+      panel_project: ha_webui_sdkhandler
+      install_root: /www/wwwroot/armorial/sdkh
+      artifact_grail:
+        <<: *grail
+        project: sdkhandler
+    winnerproxy:
+      manager: aapanel
+      panel_managed: true
+      panel_project: winnerproxy
+      install_root: /www/wwwroot/armorial/wp
+      artifact_grail:
+        <<: *grail
+        project: winnerproxy
+    mca-server:
+      manager: aapanel
+      panel_managed: true
+      panel_project: mca_server
+      install_root: /www/wwwroot/armorial/mca
+      artifact_grail:
+        <<: *grail
+        project: mca
+    avalon:
+      manager: aapanel
+      panel_managed: true
+      panel_project: avalon
+      install_root: /www/wwwroot/armorial/avl
+      artifact_grail:
+        <<: *grail
+        project: avalon
+    cascade:
+      manager: aapanel
+      panel_managed: true
+      panel_project: cascade
+      install_root: /www/wwwroot/armorial/casc
+      artifact_grail:
+        <<: *grail
+        project: cascade

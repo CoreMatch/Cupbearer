@@ -1,0 +1,106 @@
+name: Build and deploy a panel Go service
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: Cupbearer deployment project
+        required: true
+        type: string
+      grail_project:
+        description: Grail project registration
+        required: true
+        type: string
+      resource:
+        description: Grail resource name
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Build Linux release
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+        run: go build -trimpath -buildvcs=false -o release/service .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cupbearer-service
+          path: release/service
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: [self-hosted, linux, cupbearer-deploy]
+    environment: cupbearer-ci
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cupbearer-service
+          path: ${{ runner.temp }}/cupbearer-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish the tested artifact
+        env:
+          WORK_DIR: ${{ runner.temp }}/cupbearer-${{ github.run_id }}-${{ github.run_attempt }}
+          GRAIL_URL: ${{ vars.GRAIL_URL }}
+          GRAIL_PROJECT: ${{ inputs.grail_project }}
+          GRAIL_RESOURCE: ${{ inputs.resource }}
+          GRAIL_PUBLISH_TOKEN: ${{ secrets.GRAIL_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$GRAIL_URL" == https://* && -n "$GRAIL_PUBLISH_TOKEN" ]]
+          grail --base-url "$GRAIL_URL" --project "$GRAIL_PROJECT" --channel ci \
+            --version "ci-$GITHUB_SHA-$GITHUB_RUN_ID" --commit "$GITHUB_SHA" \
+            --builder github-actions --force --resource "$GRAIL_RESOURCE:linux-amd64:$WORK_DIR/service"
+      - name: Deploy and verify the active version
+        env:
+          CUPBEARER_URL: ${{ vars.CUPBEARER_URL }}
+          CUPBEARER_DEPLOY_TOKEN: ${{ secrets.CUPBEARER_DEPLOY_TOKEN }}
+          PROJECT: ${{ inputs.project }}
+        run: |
+          set -euo pipefail
+          [[ "$CUPBEARER_URL" == https://* && -n "$CUPBEARER_DEPLOY_TOKEN" ]]
+          result=$(mktemp)
+          trap 'rm -f "$result"' EXIT
+          version="ci-$GITHUB_SHA-$GITHUB_RUN_ID"
+          payload=$(jq -n --arg project "$PROJECT" --arg version "$version" \
+            '{projects: [$project], target_versions: {($project): $version}, auto_rollback_on_fail: true}')
+          for attempt in {1..60}; do
+            status=$(curl -sS --max-time 120 -o "$result" -w '%{http_code}' \
+              -H "X-Deploy-Token: $CUPBEARER_DEPLOY_TOKEN" -H 'Content-Type: application/json' \
+              --data "$payload" "${CUPBEARER_URL%/}/api/v1/deploy/run")
+            [[ "$status" == 409 ]] || break
+            sleep 5
+          done
+          if [[ "$status" != 202 ]]; then
+            jq -r '.message // "Deployment request failed"' "$result" >&2
+            exit 1
+          fi
+          id=$(jq -er '.data.id | @uri' "$result")
+          for attempt in {1..120}; do
+            curl -fsS --max-time 30 "${CUPBEARER_URL%/}/api/v1/deploy/runs/$id" -o "$result"
+            case "$(jq -er '.data.state' "$result")" in
+              running) sleep 5 ;;
+              done)
+                jq -e --arg project "$PROJECT" --arg version "$version" \
+                  '.data.results[$project] | .active_version == $version and (.outcome == "deployed" or .outcome == "up-to-date")' "$result"
+                exit 0 ;;
+              *) printf 'Deployment %s failed\n' "$id" >&2; exit 1 ;;
+            esac
+          done
+          printf 'Timed out waiting for deployment %s\n' "$id" >&2
+          exit 1

@@ -23,6 +23,20 @@ Armorial Cupbearer delivers and deploys Armorial services through a bare-metal-f
 - [Armorial Cupbearer API contract](https://github.com/CoreMatch/MC-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — versioned delivery surface
 - [Cupbearer WebUI](https://github.com/CoreMatch/Cupbearer-WebUI) — operator console
 
+## Panel deployment
+
+Install the [HA Service Guard plugin](https://github.com/CoreMatch/Cupbearer-aaPanel) and set its `lifecycle_root` to the local installation root. Use the [production topology example](deploy/config/panel-production-topology.example.yaml) to configure the panel projects, then provide the target instance's domains, manifest scan roots and Grail registrations. Set the Grail trust anchor in Cupbearer's credentials.
+
+Copy the [rollout plan example](deploy/config/panel-rollout.example.json) into a private file and fill in the signed release versions and public URLs. From the panel host, run:
+
+```sh
+python3 deploy/scripts/panel-rollout.py --base-url http://127.0.0.1:2700 rollout.json
+```
+
+The command reads `CUPBEARER_DEPLOY_TOKEN` from the environment. If the plan includes `panel_runtime_access`, run it with permission to set the runtime group on the generated files under the dedicated installation root. The panel provisioner registers native Go projects, including HTTP domain mapping. Prepare certificates and external DNS before requiring the public HTTPS probes to pass. Existing production data and credentials are separate from this rollout.
+
+For subsequent releases, the [reusable CI workflow](.github/workflows/panel-ci.yml) builds and publishes a signed release, then waits for Cupbearer to confirm that exact version is active. Configure the caller's `cupbearer-ci` environment with `GRAIL_URL` and `CUPBEARER_URL` variables and the corresponding `GRAIL_PUBLISH_TOKEN` and `CUPBEARER_DEPLOY_TOKEN` secrets. The deployment runner uses the `cupbearer-deploy` label and needs Grail, curl and jq.
+
 ## Boundary
 
 Signed distribution and deploy-time staging verify artifact digests. The legacy `/api/v1/artifacts` endpoint serves local files directly. Container triggers require an explicit rollback. The current production path uses direct atomic swaps.
