@@ -56,22 +56,35 @@ def run_and_wait(base, route, token, payload, timeout):
 
 
 def panel_config_access(settings, bootstrap):
-    root = Path(settings["root"]).resolve()
-    if not Path(settings["root"]).is_absolute() or root == Path("/"):
+    root = Path(settings["root"])
+    if not root.is_absolute() or root == Path("/") or root != root.resolve():
         raise ValueError("Panel runtime files require a dedicated absolute root")
     group = grp.getgrnam(settings["group"]).gr_gid
     paths = bootstrap["paths"]
     configs = [Path(name) for name in paths["baremetal_outputs"].values()]
     configs.append(Path(paths["secrets_dir"]) / "private_key.pem")
     for path in configs:
-        if not path.is_absolute() or not path.resolve().is_relative_to(root):
+        if not path.is_relative_to(root) or ".." in path.parts:
             raise ValueError(f"Runtime file falls outside the installation root: {path}")
     return group, configs
 
 
+def open_runtime_file(path):
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open("/", directory_flags)
+    try:
+        for component in path.parts[1:-1]:
+            child = os.open(component, directory_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        return os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
 def grant_panel_read_access(group, paths):
     for path in paths:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = open_runtime_file(path)
         try:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
