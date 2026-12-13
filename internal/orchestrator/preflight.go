@@ -259,6 +259,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		if m.Baremetal.Install.Root != "" {
 			o.checkMergeFace(m, report)
 			o.checkBackendFace(m, eff, report)
+			o.checkLayoutFace(m, eff, mode, report)
 		}
 		o.checkEnvFile(m, report)
 		o.checkSmokeSecrets(m, report)

@@ -408,13 +408,23 @@ func TestDeploySmokeFailTriggersAutoRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := env.orch.StartRun(RunOptions{Projects: []string{"svc-a"}})
-	if err != nil {
-		t.Fatalf("run refused: %v", err)
+	// 常规更新已在 legacy 布局被冻结（规格 §5），本用例守护 legacy 流水线
+	// 自身的「冒烟失败 = 部署失败 → 自动回滚」，因此直接驱动该流水线。
+	ms, _ := env.orch.Load()
+	var m *manifest.Manifest
+	for _, cand := range ms {
+		if cand.Project == "svc-a" {
+			m = cand
+			break
+		}
 	}
-	run := waitForRunFile(t, env.orch, snap.ID)
-
-	res := run.Results["svc-a"]
+	if m == nil {
+		t.Fatal("svc-a manifest not loaded")
+	}
+	run := &Run{ID: "run-smoke-legacy", Type: "deploy", Results: map[string]*ProjectResult{}}
+	res := &ProjectResult{Project: "svc-a", ActiveVersion: "0.9.0"}
+	run.Results["svc-a"] = res
+	env.orch.deployBaremetal(context.Background(), run, m, env.orch.effective(m), res)
 	if res.Outcome != OutcomeFailed {
 		t.Fatalf("smoke failure must fail the deploy, outcome=%s detail=%s", res.Outcome, res.Detail)
 	}

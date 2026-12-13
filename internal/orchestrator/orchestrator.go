@@ -808,7 +808,29 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 
 // deployManaged 是受管裸金属项目的完整流水线：
 // 拉产物 → 校验 → 落版本目录 → 切软链 → 登记脚本 → 重启 → 健康判定（→ 自动回滚）。
+// deployManaged 是裸机「常规更新」的入口。规格 §5 / 决策 D1：仍处
+// releases/current 布局的单元在任何写入之前被冻结——可检视、可显式迁移，
+// 只有迁移验证通过才恢复常规更新。运行面这道门是 preflight layout_migration
+// 阻断之外的硬后援。
 func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult) {
+	if eff.layout != LayoutFlatRuntimeDir {
+		code, params, detail := layoutRefusal(m, eff)
+		res.Steps = append(res.Steps, StepRecord{Name: "layout", OK: false,
+			Detail: detail, DetailCode: code, DetailParams: params})
+		res.Outcome = OutcomeFailed
+		res.Detail = detail
+		res.DetailCode = code
+		res.DetailParams = params
+		res.ActiveVersion = readActiveVersion(eff.root)
+		return
+	}
+	o.deployBaremetal(ctx, run, m, eff, res)
+}
+
+// deployBaremetal 是裸机更新的实际流水线：扁平布局走 deployFlat；legacy
+// （releases/current）流水线不再由常规更新到达，只服务于显式迁移前后的
+// 回滚与兼容路径。
+func (o *Orchestrator) deployBaremetal(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult) {
 	addStep := func(name string, err error, detail string) bool {
 		step := StepRecord{Name: name, OK: err == nil, Detail: detail}
 		if err != nil {
@@ -1078,6 +1100,8 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 		o.rollbackFlatManaged(run, m, eff, res, target, cascade)
 		return
 	}
+	// legacy 单元的软链回滚不属于「常规更新」（规格 §5），继续可用——
+	// 冻结更新的目的正是让单元停在已知可用的旧版本上，剥夺回滚反而更危险。
 	activeBefore := readActiveVersion(eff.root)
 	self := o.isSelfProject(m, eff)
 
@@ -1322,6 +1346,9 @@ type StatusReport struct {
 	// 后端能力，与真正生效的批量上限。
 	Backends []StorageBackendCapabilities `json:"backends,omitempty"`
 	Limits   *DeployOrchestrationLimits   `json:"limits,omitempty"`
+	// Migrations 是逐单元的 legacy 迁移记录（规格 §5）：冻结状态、落平结论与
+	// 清退条目。没有迁移过的单元不出现在这里。
+	Migrations []MigrationRecord `json:"migrations,omitempty"`
 }
 
 // fillBaremetalStatus 补齐裸机单元的状态面扩展（契约 1.19.0
@@ -1495,6 +1522,7 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 	report.Backends = o.BackendCapabilities(ms)
 	limits := o.OrchestrationLimits()
 	report.Limits = &limits
+	report.Migrations = o.Migrations()
 	return report, nil
 }
 

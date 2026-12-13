@@ -69,6 +69,10 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			deploy.POST("/discovery/import", handler.deployAuth, handler.PostDeployDiscoveryImport)
 			deploy.POST("/run", handler.deployAuth, handler.PostDeployRun)
 			deploy.POST("/rollback", handler.deployAuth, handler.PostDeployRollback)
+			// legacy 迁移面（规格 §5）：旧布局的常规更新被冻结，显式迁移是唯一
+			// 入口；只读计划/记录面同样经 deployAuth（含摘要与盘上版本清单）。
+			deploy.GET("/migrations", handler.deployAuth, handler.GetDeployMigrations)
+			deploy.POST("/migrate", handler.deployAuth, handler.PostDeployMigrate)
 			deploy.POST("/panel/projects", handler.deployAuth, handler.PostPanelProject)
 			deploy.POST("/container/trigger", handler.deployAuth, handler.PostDeployContainerTrigger)
 			// 交付版本面（契约 1.18.0）：两个只读端点与既有只读面一致，

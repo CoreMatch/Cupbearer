@@ -304,7 +304,7 @@ func TestDeployHookFailureDoesNotActivate(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := &ProjectResult{ActiveVersion: "0.9.0"}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), res)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), res)
 	if res.Outcome != OutcomeFailed {
 		t.Fatalf("outcome = %s, want failed: %+v", res.Outcome, res)
 	}
@@ -352,7 +352,7 @@ func TestDeployHookRunsBeforeActivation(t *testing.T) {
 	}
 	startHookHealth(t, m)
 	res := &ProjectResult{ActiveVersion: "0.9.0"}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), res)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), res)
 	if res.Outcome != OutcomeDeployed {
 		t.Fatalf("outcome = %s, want deployed: %+v", res.Outcome, res)
 	}
@@ -373,7 +373,7 @@ func TestSameVersionArtifactUpdateRunsHooksAndRestarts(t *testing.T) {
 	}
 	startHookHealth(t, m)
 	first := &ProjectResult{}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), first)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), first)
 	if first.Outcome != OutcomeDeployed || stub.restartCount("svc-a") != 1 {
 		t.Fatalf("first deploy failed: result=%+v restarts=%d", first, stub.restartCount("svc-a"))
 	}
@@ -386,7 +386,7 @@ func TestSameVersionArtifactUpdateRunsHooksAndRestarts(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := &ProjectResult{ActiveVersion: readActiveVersion(root)}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), second)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), second)
 	if second.Outcome != OutcomeDeployed || stub.restartCount("svc-a") != 2 {
 		t.Fatalf("same-version update did not restart: result=%+v restarts=%d", second, stub.restartCount("svc-a"))
 	}

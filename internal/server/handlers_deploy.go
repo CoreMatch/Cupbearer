@@ -587,3 +587,71 @@ func (h *Handler) PostPanelProject(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": outcome, "data": gin.H{"project": req.Project, "outcome": outcome}})
 }
+
+// PostDeployMigrate 是 legacy 单元的显式迁移入口（规格 §5 / 决策 D1）：旧
+// 布局的常规更新被冻结，只有这里会动它。dry_run 只出计划、零写入；不可迁移
+// 出 409 并附逐单元计划，跑了但没验证通过同样出 409 并附冻结中的记录——
+// 绝不静默半途迁移。
+func (h *Handler) PostDeployMigrate(c *gin.Context) {
+	if h.orchestrationDisabled(c) {
+		return
+	}
+	var body struct {
+		Project string `json:"project"`
+		DryRun  bool   `json:"dry_run,omitempty"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil && !errors.Is(err, io.EOF) {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid migrate payload"})
+		return
+	}
+	if strings.TrimSpace(body.Project) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "project is required"})
+		return
+	}
+	rec, err := h.orch.MigrateLegacy(c.Request.Context(), body.Project, body.DryRun)
+	var blocked *orchestrator.ErrMigrationBlocked
+	if errors.As(err, &blocked) {
+		c.JSON(http.StatusConflict, gin.H{
+			"success": false,
+			"message": "the unit cannot be migrated yet; nothing was changed",
+			"code":    orchestrator.CodeLayoutMigrationRequired,
+			"data":    gin.H{"plan": blocked.Plan},
+		})
+		return
+	}
+	if err != nil {
+		out := gin.H{"success": false, "message": err.Error()}
+		if rec != nil {
+			// 迁移已开跑但未通过验证：记录留在盘上，冻结继续生效。
+			out["code"] = rec.ReasonCode
+			out["data"] = rec
+			c.JSON(http.StatusConflict, out)
+			return
+		}
+		c.JSON(http.StatusBadRequest, out)
+		return
+	}
+	message := "legacy layout migrated and verified"
+	if rec.State == orchestrator.MigrationPlanned {
+		message = "migration plan only; nothing was changed"
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": message, "data": rec})
+}
+
+// GetDeployMigrations 只读迁移面：全部落盘记录，可按单元取显式迁移计划。
+// 计划含摘要与盘上版本清单，与快照目录面同样要求部署令牌（fail-closed）。
+func (h *Handler) GetDeployMigrations(c *gin.Context) {
+	if h.orchestrationDisabled(c) {
+		return
+	}
+	out := gin.H{"migrations": h.orch.Migrations()}
+	if project := strings.TrimSpace(c.Query("project")); project != "" {
+		plan, err := h.orch.MigrationPlan(project)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+			return
+		}
+		out["plan"] = plan
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": out})
+}
