@@ -240,6 +240,8 @@ func (h *handler) status(c *gin.Context) {
 		Upstream:   upstreamText(st),
 		LastSync:   lastSyncText(st),
 		Interval:   intervalText(st.SyncIntervalSec),
+		// 模板里这一行是可选渲染，字段漏填会让整个状态页 500。
+		LatestPublished: text(st.LatestPublished),
 		Used:       humanBytes(st.BytesUsed),
 		Budget:     budgetText(st.DiskBudgetBytes),
 		Projects:   strconv.Itoa(st.Projects),

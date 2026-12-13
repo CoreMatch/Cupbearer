@@ -108,20 +108,21 @@ type fileRow struct {
 }
 
 type statusView struct {
-	TierText   string
-	Upstream   string
-	LastSync   string
-	Interval   string
-	Used       string
-	Budget     string
-	Projects   string
-	Versions   string
-	Blobs      string
-	Freshness  string
-	ActiveRuns string
-	Cache      string
-	Failures   []failureRow
-	NoFailures bool
+	TierText        string
+	Upstream        string
+	LastSync        string
+	Interval        string
+	LatestPublished string
+	Used            string
+	Budget          string
+	Projects        string
+	Versions        string
+	Blobs           string
+	Freshness       string
+	ActiveRuns      string
+	Cache           string
+	Failures        []failureRow
+	NoFailures      bool
 }
 
 type failureRow struct {
