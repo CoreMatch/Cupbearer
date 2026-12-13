@@ -96,6 +96,17 @@ type OrchestrationConfig struct {
 	// Merge 是延迟合并间隔的操作员层配置（契约 1.19.0 MergeIntervalView：
 	// `user` 层）。零值 = 不覆盖，按项目声明或五天缺省解析。
 	Merge MergeConfig `yaml:"merge,omitempty" json:"merge,omitempty"`
+	// Limits 是编排运行面的操作员上限（契约 1.19.0 DeployOrchestrationLimits）。
+	// 零值取内置缺省（单次运行至多 500 个部署目标）。
+	Limits LimitsConfig `yaml:"limits,omitempty" json:"limits,omitempty"`
+}
+
+// LimitsConfig 是 orchestration.limits。
+type LimitsConfig struct {
+	// MaxBatch 是一次运行可纳入的部署目标上限；0 = 内置缺省 500。
+	// 超范围在生成运行 ID、写日志或改状态之前按 400 拒绝
+	//（稳定码 run_batch_too_large）。
+	MaxBatch int `yaml:"max_batch,omitempty" json:"max_batch,omitempty"`
 }
 
 // MergeConfig 是操作员层的延迟合并配置。

@@ -374,6 +374,11 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
+	// 批量上限门（契约 1.19.0 orchestration.limits.max_batch）：范围超限在生成
+	// 运行 ID、写日志、改动状态之前拒绝。
+	if err := o.BatchGuard(order); err != nil {
+		return nil, err
+	}
 
 	opts.TargetVersions = maps.Clone(opts.TargetVersions)
 	if err := o.validateTargets(ms, order, opts.TargetVersions); err != nil {
@@ -535,6 +540,10 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	order := []string{project}
 	if cascade {
 		order = append(order, requiredDependents(ms, project)...)
+	}
+	// 批量上限门同样适用于回滚：级联展开后超限就在任何副作用之前拒绝。
+	if err := o.BatchGuard(order); err != nil {
+		return nil, err
 	}
 
 	// 单飞先行：已有运行就不必再跑前置检查。
@@ -1309,6 +1318,10 @@ type StatusReport struct {
 	Retention []SnapshotRetentionUsage `json:"retention,omitempty"`
 	// MergeJobs 是尚未完成的合并任务（契约 1.19.0 status.merge_jobs）。
 	MergeJobs []MergeJob `json:"merge_jobs,omitempty"`
+	// Backends / Limits 是裸机存储面视图（契约 1.19.0）：每目标实际探测过的
+	// 后端能力，与真正生效的批量上限。
+	Backends []StorageBackendCapabilities `json:"backends,omitempty"`
+	Limits   *DeployOrchestrationLimits   `json:"limits,omitempty"`
 }
 
 // fillBaremetalStatus 补齐裸机单元的状态面扩展（契约 1.19.0
@@ -1478,6 +1491,10 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 	// 契约 1.19.0：目录是保留用量的权威索引，状态面如实上报每单元开销与驱逐。
 	report.Retention = o.RetentionUsage()
 	report.MergeJobs = o.MergeJobs()
+	// 契约 1.19.0：每目标的后端探测结论与服务端真正执行的批量上限。
+	report.Backends = o.BackendCapabilities(ms)
+	limits := o.OrchestrationLimits()
+	report.Limits = &limits
 	return report, nil
 }
 

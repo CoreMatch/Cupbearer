@@ -30,6 +30,18 @@ func knownBackends() []BackendName {
 		BackendVSSConsistentSource, BackendZfsClone}
 }
 
+// Backend* 是后端探测稳定码（MC-Contract/docs/api/error-codes.md 的
+// `backend_*` 组，权威清单即本文件；只使用已登记取值）。
+const (
+	BackendCapabilityUnsupported = "backend_capability_unsupported"
+	BackendMountDenied           = "backend_mount_denied"
+	BackendSameVolumeRequired    = "backend_same_volume_required"
+	BackendStorageExhausted      = "backend_storage_exhausted"
+	BackendProbeFailed           = "backend_probe_failed"
+	BackendReadbackMismatch      = "backend_readback_mismatch"
+	BackendMetadataUnsupported   = "backend_metadata_unsupported"
+)
+
 // implementedBackend 报告后端是否本期实装（ordinary_dir 之外的原生加速
 // 只登记枚举：选中它们在 preflight 以 unsupported 阻断，而不是悄悄换后端）。
 func implementedBackend(b string) bool {

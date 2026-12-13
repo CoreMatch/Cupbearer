@@ -90,6 +90,12 @@ type PreflightReport struct {
 	// 只在范围内有裸机单元时出现）。
 	MergeIntervals     []MergeIntervalView      `json:"merge_intervals,omitempty"`
 	MaintenanceWindows []MaintenanceWindowEntry `json:"maintenance_windows,omitempty"`
+	// Backends / Retention / Limits 是裸机存储面视图（契约 1.19.0）：每个目标
+	// 实际探测过的后端能力与阻断原因、范围内的快照保留用量、服务端真正执行的
+	// 批量上限。
+	Backends  []StorageBackendCapabilities `json:"backends,omitempty"`
+	Retention []SnapshotRetentionUsage     `json:"retention,omitempty"`
+	Limits    *DeployOrchestrationLimits   `json:"limits,omitempty"`
 }
 
 func (r *PreflightReport) HasBlockers() bool { return len(r.Blockers) > 0 }
@@ -252,6 +258,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		o.checkInstallPaths(ctx, m, eff, mode, report)
 		if m.Baremetal.Install.Root != "" {
 			o.checkMergeFace(m, report)
+			o.checkBackendFace(m, eff, report)
 		}
 		o.checkEnvFile(m, report)
 		o.checkSmokeSecrets(m, report)
@@ -265,6 +272,10 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 	}
 	report.MergeIntervals = o.MergeIntervals(resolved)
 	report.MaintenanceWindows = o.MaintenanceWindows(resolved)
+	report.Backends = o.BackendCapabilities(resolved)
+	report.Retention = o.retentionUsageFor(resolved)
+	limits := o.OrchestrationLimits()
+	report.Limits = &limits
 	return report
 }
 
