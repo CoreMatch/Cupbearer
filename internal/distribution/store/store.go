@@ -722,8 +722,18 @@ func (s *Store) PutNode(info *model.NodeInfo) error {
 	return atomicWriteJSON(s.nodePath(info.NodeID), info)
 }
 
-// GetNode 读取一个下游节点身份。
+// GetNode 读取一个有效的下游节点身份：已撤销的墓碑记录按不存在处理，
+// 使旧凭据在鉴权路径上显式失效（而不是"读不到公钥"的隐式失败）。
 func (s *Store) GetNode(id string) (*model.NodeInfo, error) {
+	info, err := s.GetNodeRecord(id)
+	if err != nil || info == nil || info.Revoked {
+		return nil, err
+	}
+	return info, nil
+}
+
+// GetNodeRecord 原样读取登记记录（含已撤销墓碑），供运维详情视图使用。
+func (s *Store) GetNodeRecord(id string) (*model.NodeInfo, error) {
 	var info model.NodeInfo
 	err := readJSON(s.nodePath(id), &info)
 	if os.IsNotExist(err) {
@@ -733,6 +743,42 @@ func (s *Store) GetNode(id string) (*model.NodeInfo, error) {
 		return nil, err
 	}
 	return &info, nil
+}
+
+// RevokeNode 撤销一个下游身份：写墓碑而非删文件，使详情视图仍能说明
+// 该子节点已撤销、下次拉取的确切后果。返回撤销后的记录。
+func (s *Store) RevokeNode(id, at string) (*model.NodeInfo, error) {
+	info, err := s.GetNodeRecord(id)
+	if err != nil {
+		return nil, err
+	}
+	if info == nil {
+		return nil, fmt.Errorf("node not found: %s", id)
+	}
+	if info.Revoked {
+		return info, nil
+	}
+	info.Revoked = true
+	info.RevokedAt = at
+	if err := s.PutNode(info); err != nil {
+		return nil, err
+	}
+	return info, nil
+}
+
+// RecordNodePull 记录一次来自该子节点的拉取观测（时间/结果/来源地址）。
+func (s *Store) RecordNodePull(id, at, outcome, addr string) error {
+	info, err := s.GetNodeRecord(id)
+	if err != nil || info == nil {
+		return err
+	}
+	if info.LastPullAt == at && info.LastPullOutcome == outcome && info.LastPullAddress == addr {
+		return nil
+	}
+	info.LastPullAt = at
+	info.LastPullOutcome = outcome
+	info.LastPullAddress = addr
+	return s.PutNode(info)
 }
 
 // DeleteNode 吊销一个下游节点身份（定向撤销）。

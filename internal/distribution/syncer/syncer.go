@@ -24,6 +24,7 @@ import (
 
 	"HA-Cupbearer/internal/distribution/client"
 	"HA-Cupbearer/internal/distribution/config"
+	"HA-Cupbearer/internal/distribution/mirror"
 	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/distribution/signing"
 	"HA-Cupbearer/internal/distribution/store"
@@ -34,11 +35,26 @@ type Summary struct {
 	KeyringSeq   int64    `json:"keyring_seq"`
 	StatesSeq    int64    `json:"states_seq"`
 	Applied      int      `json:"applied"`
+	Unchanged    int      `json:"unchanged"`
 	Removed      int      `json:"removed"`
 	BlobsFetched int      `json:"blobs_fetched"`
 	BlobsPresent int      `json:"blobs_present"`
+	BytesPulled  int64    `json:"bytes_pulled,omitempty"`
 	BlobFailures []string `json:"blob_failures,omitempty"`
-	Cursor       string   `json:"cursor"`
+	// ItemsTotal 是本轮打算核对的版本条目数（进度分母）。
+	ItemsTotal int `json:"items_total"`
+	// Failures 是结构化失败明细（带分类与可重试标注，供 sync run 记录）。
+	Failures []model.SyncRunFailure `json:"failures,omitempty"`
+	Cursor   string                 `json:"cursor"`
+}
+
+// RunOnceOpts 是一次同步的可选运行参数（sync run 触发/重试使用）。
+type RunOnceOpts struct {
+	// Scope 限定本轮只处理范围内的版本；设置后本轮无状态
+	// （不推进持久游标），避免跳过的条目被永久错过。
+	Scope *model.SyncRunScope
+	// ForceFull 忽略持久游标，从变更日志起点全量核对（验证，不重下已有字节）。
+	ForceFull bool
 }
 
 type cursorFile struct {
@@ -79,6 +95,14 @@ func writeCursor(dataDir, cursor string) error {
 
 // RunOnce 执行一次完整同步。
 func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials, st *store.Store, cl *client.Client) (*Summary, error) {
+	return RunWithOpts(ctx, cfg, creds, st, cl, nil)
+}
+
+// RunWithOpts 按运行参数执行一次同步（scope 限定 / 全量核对）。
+func RunWithOpts(ctx context.Context, cfg *config.Config, creds *config.Credentials, st *store.Store, cl *client.Client, opts *RunOnceOpts) (*Summary, error) {
+	if opts == nil {
+		opts = &RunOnceOpts{}
+	}
 	if creds.RootPublicKey == "" {
 		return nil, fmt.Errorf("mirror has no trust anchor: root_public_key missing in credentials")
 	}
@@ -87,7 +111,11 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		return nil, fmt.Errorf("trust anchor: %w", err)
 	}
 
-	changes, err := cl.SyncChanges(ctx, readCursor(cfg.Node.DataDir))
+	startCursor := ""
+	if !opts.ForceFull {
+		startCursor = readCursor(cfg.Node.DataDir)
+	}
+	changes, err := cl.SyncChanges(ctx, startCursor)
 	if err != nil {
 		return nil, fmt.Errorf("fetch sync changes: %w", err)
 	}
@@ -95,7 +123,7 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		return nil, fmt.Errorf("upstream mirror tier is unavailable: %d", changes.Tier)
 	}
 
-	sum := &Summary{}
+	sum := &Summary{ItemsTotal: len(changes.Manifests) + len(changes.Removed)}
 
 	// --- 1. 密钥环：锚点验签 + 钉住根公钥 + 拒绝序号回退 ---
 	localKeyring := parseKeyring(st)
@@ -171,6 +199,9 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 				continue
 			}
 		}
+		if !opts.Scope.Matches(m.Project, m.Channel) {
+			continue
+		}
 
 		existing, err := st.GetVersion(m.Project, m.Channel, m.Version)
 		if err != nil {
@@ -182,6 +213,8 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 				return nil, err
 			}
 			sum.Applied++
+		} else {
+			sum.Unchanged++
 		}
 		// Append is idempotent and repairs a retry after PutVersion succeeded alone.
 		if _, err := st.AppendJournal("publish", model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}); err != nil {
@@ -217,6 +250,13 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		if _, ok := localKeyring.Projects[ref.Project]; !ok || !store.ValidChannel(ref.Channel) || !store.VersionRe.MatchString(ref.Version) {
 			return nil, fmt.Errorf("invalid removal reference: %s/%s/%s", ref.Project, ref.Channel, ref.Version)
 		}
+		if !opts.Scope.Matches(ref.Project, ref.Channel) {
+			continue
+		}
+		if cfg.Mirror.Storage.RetainUnlisted {
+			// 保留策略：上游不再列出的内容留在本地，指针依旧可解析。
+			continue
+		}
 		if err := st.DeleteVersion(ref.Project, ref.Channel, ref.Version); err != nil {
 			return nil, err
 		}
@@ -241,9 +281,20 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 	// its bytes. Recheck missing blobs even after the metadata cursor has advanced.
 	maxBytes := cfg.EffectiveMaxArtifactBytes()
 	seen := make(map[string]bool)
+	addFailure := func(ref model.VersionRef, platform, class, code, detail string, retryable bool) {
+		sum.BlobFailures = append(sum.BlobFailures,
+			fmt.Sprintf("%s/%s/%s %s: %s", ref.Project, ref.Channel, ref.Version, platform, detail))
+		sum.Failures = append(sum.Failures, model.SyncRunFailure{
+			Project: ref.Project, Channel: ref.Channel, Version: ref.Version, Platform: platform,
+			OutcomeClass: class, Detail: detail, DetailCode: code, Retryable: retryable,
+		})
+	}
 	for _, rec := range records {
 		m := rec.Manifest
 		ref := model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}
+		if !opts.Scope.Matches(m.Project, m.Channel) {
+			continue
+		}
 		for _, res := range m.Resources {
 			if err := ctx.Err(); err != nil {
 				return nil, err
@@ -257,24 +308,29 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 				continue
 			}
 			if res.Size > maxBytes {
-				sum.BlobFailures = append(sum.BlobFailures,
-					fmt.Sprintf("%s/%s/%s %s: %v", m.Project, m.Channel, m.Version, res.Digest, store.ErrSizeCap))
+				addFailure(ref, res.Platform, model.SyncOutcomeStorage, mirror.SyncRunStageCapacityOverrun,
+					fmt.Sprintf("%s: %v (declared size %d > cap %d)", res.Digest, store.ErrSizeCap, res.Size, maxBytes), false)
 				continue
 			}
 			body, _, err := cl.FetchBlob(ctx, ref, res.Digest)
 			if err != nil {
-				sum.BlobFailures = append(sum.BlobFailures,
-					fmt.Sprintf("%s/%s/%s %s: fetch: %v", m.Project, m.Channel, m.Version, res.Digest, err))
+				if cfg.Mirror.Storage.AllowMissingDeclared && IsMissing(err) {
+					// 上游声明过却已缺失：按配置容忍，本轮不计失败。
+					continue
+				}
+				class, code, retry := Classify(err)
+				addFailure(ref, res.Platform, class, code, fmt.Sprintf("%s: fetch: %v", res.Digest, err), retry)
 				continue
 			}
 			if _, err := st.PutBlob(body, res.Digest, maxBytes); err != nil {
 				body.Close()
-				sum.BlobFailures = append(sum.BlobFailures,
-					fmt.Sprintf("%s/%s/%s %s: store: %v", m.Project, m.Channel, m.Version, res.Digest, err))
+				class, code, retry := Classify(err)
+				addFailure(ref, res.Platform, class, code, fmt.Sprintf("%s: store: %v", res.Digest, err), retry)
 				continue
 			}
 			body.Close()
 			sum.BlobsFetched++
+			sum.BytesPulled += res.Size
 		}
 	}
 
@@ -301,8 +357,12 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 			return nil, err
 		}
 	}
-	if err := writeCursor(cfg.Node.DataDir, changes.Cursor); err != nil {
-		return nil, err
+	// 带范围的运行是无状态核对：不推进持久游标，
+	// 否则范围外条目会被游标永久跳过。
+	if opts.Scope == nil {
+		if err := writeCursor(cfg.Node.DataDir, changes.Cursor); err != nil {
+			return nil, err
+		}
 	}
 	sum.Cursor = changes.Cursor
 	return sum, nil

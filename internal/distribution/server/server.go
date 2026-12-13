@@ -21,10 +21,11 @@ import (
 
 // Server 是节点 HTTP 面的承载体。
 type Server struct {
-	cfg       *config.Config
-	creds     *config.Credentials
-	credsPath string
-	store     *store.Store
+	cfg        *config.Config
+	creds      *config.Credentials
+	credsPath  string
+	configPath string // 节点配置文件路径（策略应用走既有持久化路径；可为空）
+	store      *store.Store
 
 	publishMu sync.Mutex
 	nodesMu   sync.Mutex
@@ -34,9 +35,19 @@ type Server struct {
 	states    *model.StatesPayload
 	lastSync  time.Time // 仅 mirror：最近一次成功同步
 
+	// sync run 持久历史与在飞互斥（每节点同时至多一轮运行）。
+	runMu       sync.Mutex
+	activeRun   *model.SyncRun
+	lastSuccess time.Time
+
+	// policyMu 保护预览登记表；previews 保存本节点签发过的策略预览
+	// （有界），apply 必须命中其中一条且当时的生效策略未移动。
+	policyMu sync.Mutex
+	previews map[string]*policyPreview
+
 	// OnSyncOnce 由注入的镜像同步器执行一次同步（避免循环依赖）。
 	// 返回错误时循环按周期重试，失败显式记录日志（不静默）。
-	OnSyncOnce func(ctx context.Context) error
+	OnSyncOnce func(ctx context.Context, opts model.SyncOptions) (*model.SyncOutcome, error)
 }
 
 // New 组装 Server：装载密钥环与状态文档的本地视图。
@@ -67,8 +78,27 @@ func New(cfg *config.Config, creds *config.Credentials, credsPath string, st *st
 			return nil, fmt.Errorf("root node requires root_private_key in credentials")
 		}
 	}
+	// sync run 历史重启存活：上次进程遗留的 running 记录显式标记为中断；
+	// 最近成功时间从持久历史恢复。
+	if _, err := st.ReconcileInterruptedSyncRuns(time.Now().UTC()); err != nil {
+		return nil, fmt.Errorf("reconcile interrupted sync runs: %w", err)
+	}
+	if runs, err := st.ListSyncRuns(); err == nil {
+		for _, r := range runs {
+			if r.State == model.SyncRunStateSucceeded && r.FinishedAt != "" {
+				if t, err := time.Parse(time.RFC3339Nano, r.FinishedAt); err == nil {
+					if s.lastSync.Before(t) {
+						s.lastSync = t
+					}
+				}
+			}
+		}
+	}
 	return s, nil
 }
+
+// SetConfigPath 记录节点配置文件路径，使策略应用能写回既有持久化路径。
+func (s *Server) SetConfigPath(path string) { s.configPath = path }
 
 // Store 暴露底层存储（测试用）。
 func (s *Server) Store() *store.Store { return s.store }
@@ -234,24 +264,23 @@ func (s *Server) RunBackgroundLoops(ctx context.Context) {
 		return
 	}
 	go func() {
-		interval := time.Duration(s.cfg.EffectiveSyncInterval()) * time.Second
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
+		startup := true
 		for {
-			if err := s.OnSyncOnce(ctx); err != nil {
-				if ctx.Err() != nil {
-					return
+			if s.cfg.MirrorSyncEnabled() {
+				// 首轮按 startup 归类，之后按 scheduled；策略可在运行期
+				// 启停同步，开关与间隔每轮重读（策略应用后即时生效）。
+				trigger := model.SyncTriggerScheduled
+				if startup {
+					trigger = model.SyncTriggerStartup
 				}
-				log.Printf("cupbearer distribution: sync failed: %v", err) // 显式失败，不静默
-			} else {
-				s.mu.Lock()
-				s.lastSync = time.Now()
-				s.mu.Unlock()
+				s.runSyncNow(ctx, trigger, nil, false, "")
+				startup = false
 			}
+			interval := time.Duration(s.cfg.EffectiveSyncInterval()) * time.Second
 			select {
 			case <-ctx.Done():
 				return
-			case <-ticker.C:
+			case <-time.After(interval):
 			}
 		}
 	}()

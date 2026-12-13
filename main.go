@@ -64,7 +64,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("load distribution credentials: %v", err)
 		}
-		distributionNode, err = distribution.NewNode(node, credentials, credsPath)
+		distributionNode, err = distribution.NewNode(node, credentials, credsPath, configPath)
 		if err != nil {
 			log.Fatalf("open distribution node: %v", err)
 		}

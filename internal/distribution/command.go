@@ -168,7 +168,7 @@ func cmdServer(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	node, err := NewNode(cfg, creds, *credsPath)
+	node, err := NewNode(cfg, creds, *credsPath, *configPath)
 	if err != nil {
 		return err
 	}
@@ -176,7 +176,8 @@ func cmdServer(ctx context.Context, args []string) error {
 }
 
 // NewNode opens the store shared by the listener and the operator API.
-func NewNode(cfg *config.Config, creds *config.Credentials, credsPath string) (*server.Server, error) {
+// configPath 是本节点配置文件的来路；镜像策略应用只写回这一份文件。
+func NewNode(cfg *config.Config, creds *config.Credentials, credsPath, configPath string) (*server.Server, error) {
 	st, err := store.Open(cfg.Node.DataDir)
 	if err != nil {
 		return nil, err
@@ -185,6 +186,7 @@ func NewNode(cfg *config.Config, creds *config.Credentials, credsPath string) (*
 	if err != nil {
 		return nil, err
 	}
+	srv.SetConfigPath(configPath)
 
 	if cfg.Node.Role == "mirror" {
 		nodeKey, err := signing.DecodePrivateKey(creds.NodePrivateKey)
@@ -192,17 +194,31 @@ func NewNode(cfg *config.Config, creds *config.Credentials, credsPath string) (*
 			return nil, fmt.Errorf("mirror requires node_id + node_private_key in credentials (register via `cupbearer distribution admin node add` on the upper tier)")
 		}
 		cl := client.New(cfg.Mirror.UpstreamBaseURL).WithNodeIdentity(creds.NodeID, nodeKey)
-		srv.OnSyncOnce = func(syncCtx context.Context) error {
-			sum, err := syncer.RunOnce(syncCtx, cfg, creds, st, cl)
-			if err != nil {
-				return err
+		// 只要角色是 mirror 就装配同步器；是否启用由同步循环与
+		// POST /sync/runs 各自判定，策略可在运行期启用镜像而不重启。
+		srv.OnSyncOnce = func(syncCtx context.Context, opts model.SyncOptions) (*model.SyncOutcome, error) {
+			sum, err := syncer.RunWithOpts(syncCtx, cfg, creds, st, cl, &syncer.RunOnceOpts{
+				Scope:     opts.Scope,
+				ForceFull: opts.ForceFull,
+			})
+			if sum == nil {
+				return nil, err
 			}
-			fmt.Printf("cupbearer distribution: sync ok: applied=%d removed=%d blobs_fetched=%d blobs_present=%d failures=%d cursor=%s\n",
-				sum.Applied, sum.Removed, sum.BlobsFetched, sum.BlobsPresent, len(sum.BlobFailures), sum.Cursor)
+			fmt.Printf("cupbearer distribution: sync done: applied=%d unchanged=%d removed=%d blobs_fetched=%d blobs_present=%d failures=%d cursor=%s\n",
+				sum.Applied, sum.Unchanged, sum.Removed, sum.BlobsFetched, sum.BlobsPresent, len(sum.BlobFailures), sum.Cursor)
 			for _, f := range sum.BlobFailures {
 				fmt.Printf("cupbearer distribution: blob not fetched (pointer-only fallback): %s\n", f)
 			}
-			return nil
+			return &model.SyncOutcome{
+				Applied:      sum.Applied,
+				Unchanged:    sum.Unchanged,
+				Removed:      sum.Removed,
+				BlobsFetched: sum.BlobsFetched,
+				BlobsPresent: sum.BlobsPresent,
+				BytesPulled:  sum.BytesPulled,
+				ItemsTotal:   sum.ItemsTotal,
+				Failures:     sum.Failures,
+			}, err
 		}
 	}
 	return srv, nil

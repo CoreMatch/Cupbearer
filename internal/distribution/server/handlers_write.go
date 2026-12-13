@@ -717,6 +717,9 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 		}
 	}
 
+	// 观测登记：详情视图的 last_pull_* 来自这里。
+	s.recordNodePull(info.NodeID, c, model.SyncOutcomeOK)
+
 	out := model.SyncChanges{
 		Cursor:     cursor,
 		Tier:       s.Tier(),
@@ -857,12 +860,15 @@ func (s *Server) handleAdminDeleteNode(c *gin.Context) {
 	}
 	s.nodesMu.Lock()
 	defer s.nodesMu.Unlock()
-	if err := s.store.DeleteNode(id); err != nil {
+	// 撤销写墓碑：记录保留但旧凭据立即失效（鉴权路径读不到有效身份），
+	// 运维详情因此仍能说明"这个子节点已撤销"而非凭空消失。
+	info, err := s.store.RevokeNode(id, nowUTC())
+	if err != nil {
 		abortMsg(c, http.StatusNotFound, models.Msg("dist_node_not_found", err.Error(), map[string]any{"node": id, "detail": err.Error()}))
 		return
 	}
 	delete(s.lastPoll, id)
-	c.JSON(http.StatusOK, gin.H{"revoked": id})
+	c.JSON(http.StatusOK, gin.H{"revoked": info.NodeID})
 }
 
 // versionUnknownMessage 是「unknown version」（无版本名回显）的稳定消息。

@@ -197,11 +197,19 @@ type RegisterNodeResponse struct {
 }
 
 // NodeInfo 是节点身份的公开视图（仅公钥与渠道权限）。
+// 撤销采用墓碑记法：记录保留但凭据失效（grail.yaml 的 NodeInfo 形状
+// 不变——新增字段全部可省略，旧消费者读不到即为未撤销/未观测）。
 type NodeInfo struct {
 	NodeID    string   `json:"node_id"`
 	PublicKey string   `json:"public_key"`
 	Channels  []string `json:"channels"`
 	Created   string   `json:"created"`
+
+	Revoked         bool   `json:"revoked,omitempty"`
+	RevokedAt       string `json:"revoked_at,omitempty"`
+	LastPullAt      string `json:"last_pull_at,omitempty"`
+	LastPullOutcome string `json:"last_pull_outcome,omitempty"`
+	LastPullAddress string `json:"last_pull_address,omitempty"`
 }
 
 // DeliveryManifest 是交付版本（交付记录）的签名负载，由原站根密钥签署：
