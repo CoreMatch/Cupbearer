@@ -262,7 +262,7 @@ type SnapshotPinnedError struct {
 func (e *SnapshotPinnedError) Error() string { return "snapshot in use: " + e.Reason }
 
 // SnapshotUnavailableError 携带不可用原因（409 snapshot_payload_unavailable /
-// snapshot_backend_unavailable）。
+// snapshot_download_unsupported / snapshot_backend_unavailable）。
 type SnapshotUnavailableError struct {
 	Detail       *SnapshotDetail
 	Availability SnapshotStatus
@@ -1277,9 +1277,10 @@ func (o *Orchestrator) OpenSnapshotArchive(ref SnapshotRef, operator string) (*S
 			Reason: view.UnavailableReason, ReasonCode: code}
 	}
 	if !implementedBackend(rec.Backend) {
+		// 后端流不出归档是「不支持」，不是「元数据库不可达」（契约同一注册表）。
 		return nil, &SnapshotUnavailableError{Detail: view, Availability: rec.Availability,
 			Reason:     fmt.Sprintf("the %s backend cannot stream this baseline", rec.Backend),
-			ReasonCode: "snapshot_backend_unavailable"}
+			ReasonCode: "snapshot_download_unsupported"}
 	}
 	o.dlAcquire(rec)
 	rec.Audit.LastDownloadAt = ptrNow()

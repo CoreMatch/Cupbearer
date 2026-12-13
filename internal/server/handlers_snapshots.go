@@ -83,8 +83,7 @@ func (h *Handler) snapshotListError(c *gin.Context, err error, filter orchestrat
 				"value": filter.Availability, "limit": limit},
 		})
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false, "message": "failed to list snapshots", "error": err.Error()})
+		h.snapshotStoreUnavailable(c, "failed to list snapshots", err)
 	}
 }
 
@@ -242,17 +241,35 @@ func (h *Handler) snapshotError(c *gin.Context, err error, detail *orchestrator.
 			if code == "" {
 				code = "snapshot_payload_unavailable"
 			}
+			params := gin.H{"project": c.Query("project"), "snapshot": c.Param("snapshot")}
+			if unavail.Availability != "" {
+				params["availability"] = string(unavail.Availability)
+			}
+			if unavail.Detail != nil && unavail.Detail.Backend != "" {
+				params["backend"] = unavail.Detail.Backend
+			}
 			c.JSON(http.StatusConflict, gin.H{
 				"success": false,
 				"message": unavail.Reason,
 				"code":    code,
-				"params":  gin.H{"project": c.Query("project"), "snapshot": c.Param("snapshot")},
+				"params":  params,
 				"data":    unavail.Detail,
 				"error":   err.Error(),
 			})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false, "message": "snapshot operation failed", "error": err.Error()})
+		h.snapshotStoreUnavailable(c, "snapshot operation failed", err)
 	}
+}
+
+// snapshotStoreUnavailable 目录本身答不上来（元数据库不可达）：与「没有这条
+// 快照」严格区分，契约登记为 503 snapshot_backend_unavailable。
+func (h *Handler) snapshotStoreUnavailable(c *gin.Context, message string, err error) {
+	c.JSON(http.StatusServiceUnavailable, gin.H{
+		"success": false,
+		"message": message,
+		"code":    "snapshot_backend_unavailable",
+		"params":  gin.H{"reason": err.Error()},
+		"error":   err.Error(),
+	})
 }
