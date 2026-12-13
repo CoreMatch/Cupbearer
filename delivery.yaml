@@ -1,0 +1,51 @@
+# HA-Cupbearer 交付配置（grail ci）。
+# 本仓声明自身的构建配方与运行需求；生产拓扑、依赖顺序与退役意图见环境清单
+# deploy/environments/production.yaml（本仓内）。
+#
+# 自交付：被升级的对象就是接收交付的部署端本身。提交交付版本前须单独确认
+# （外部启动与恢复入口、旧产物保留与人工切回 current 软链的路径），故
+# approval_required 为真；只发布不提交交付时用 --no-submit-delivery。
+# 清单声明经守卫通道重启（面板项目 cupbearer），项目索引则记载本服务只读、
+# 编排器从不重启自己；两处不一致，切换前须以现场为准。
+# 令牌只从环境变量读取，秘密不进本文件（见 Grail README）。
+projects:
+  ha-cupbearer:
+    repo: .
+    git_repo: CoreMatch/Cupbearer
+    service_id: ha-cupbearer
+    grail_project: ha-cupbearer
+    channel: ci
+    build:
+      check:
+        - go vet ./...
+        - go test ./...
+      build:
+        - 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/hasd .'
+      platforms: [linux-amd64]
+      artifacts:
+        - {resource: ha-cupbearer, path: build/hasd, platform: linux-amd64}
+    depends_on: []
+    desired:
+      manager: aapanel
+      install_root: /www/wwwroot/hasd
+      work_dir: ""
+      binary_name: hasd
+      panel_name: cupbearer
+      ports:
+        - {name: http, port: 2700}
+      domains: []
+      health: {kind: http, target: /healthz, expect_status: 200}
+      config_refs: [config.yaml]
+    migrations: []
+    constraints:
+      baseline: ""
+      change_scope: [binary]
+      required_capabilities: [read, modify, start, recover]
+      verification: ["health /healthz 200", "smoke manifest-lists-projects"]
+      approval_required: true
+environments:
+  production:
+    grail_base_url: http://www.lan:2780
+    cupbearer_base_url: http://www.lan:2700
+    env_manifest: deploy/environments/production.yaml
+    platform: linux-amd64

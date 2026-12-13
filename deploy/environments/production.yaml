@@ -1,0 +1,219 @@
+# 生产环境清单（环境目录）。
+#
+# 归属：环境侧拓扑由本清单汇总——哪些服务参与部署、从哪个渠道取版本、
+# 落在哪个目标位置、按什么顺序依赖，以及跨仓迁移与退役意图。
+# 服务侧的构建配方与运行需求由各服务仓根目录的 delivery.yaml 声明。
+#
+# 消费方式：grail ci 在提交交付版本时钉住本文件的路径、环境仓修订与内容摘要；
+# Cupbearer 部署端只校验交付钉住了环境清单（path + revision + digest），
+# 不解析本文件内容。策略（签发人白名单、处置规则）与凭据由目标侧管理员控制，
+# 秘密一律不进本清单。
+#
+# 状态口径：
+#   in_production   清单记载生产在位（依据见各服务 deploy-manifest.yaml）
+#   planned         清单记载为计划值，生产尚未部署
+#   registered-only 插件型产物，无可编排宿主，只登记不部署
+#   unverified      清单与索引记载不一致，须以现场为准
+environment: production
+platform: linux-amd64
+
+origins:
+  # 原站：工作区发布脚本 publish-ci.sh 的既有缺省值。
+  grail: http://www.lan:2780
+  # 部署端：仅 grail ci --wait 轮询部署状态时使用；
+  # 端口取 ha-cupbearer 清单声明的 2700，实际可达性以现场为准。
+  cupbearer: http://www.lan:2700
+
+# 参与本环境的服务。service_id 取各仓 deploy-manifest.yaml 的 project，
+# 与 Git 仓名、面板显示名分别记录。
+services:
+  - service_id: hrpauth
+    repo: CoreMatch/Armorial-Core
+    state: in_production
+    grail: {project: hrpauth, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/ha
+      binary_name: Armorial
+      panel_name: hrpauth
+      ports: [{name: http, port: 2778}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: []
+
+  - service_id: hrpauth-yggdrasil-api
+    repo: CoreMatch/HRPAuth-Yggdrasil-API
+    state: in_production
+    grail: {project: haygg, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/hay
+      binary_name: HAygg
+      panel_name: hrpauth-yggdrasil-api
+      ports: [{name: http, port: 2770}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yaml]
+    # 启动期向 Armorial 换取凭据并取元数据；运行期依赖，不作为构建依赖。
+    depends_on: [hrpauth]
+
+  - service_id: haskinlib
+    repo: CoreMatch/HASkinLib
+    state: in_production
+    grail: {project: hasl, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/sl
+      binary_name: hasl
+      panel_name: haskinlib
+      ports: [{name: http, port: 2701}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: [hrpauth]
+
+  - service_id: haskinproxy
+    repo: CoreMatch/HASkinProxy
+    state: in_production
+    grail: {project: hasp, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/hasp
+      binary_name: hasp
+      panel_name: haskinproxy
+      ports: [{name: http, port: 2702}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: [hrpauth]
+
+  - service_id: ha-webui-sdkhandler
+    repo: CoreMatch/HA-WebUI-SDKHandler
+    state: in_production
+    grail: {project: sdkhandler, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/sdkh
+      binary_name: sdkhandler
+      panel_name: ha-webui-sdkhandler
+      ports: [{name: http, port: 2704}, {name: maintenance, port: 2705}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: [hrpauth]
+
+  - service_id: winnerproxy
+    repo: CoreMatch/WinnerProxy
+    state: in_production
+    grail: {project: winnerproxy, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/wp
+      binary_name: winnerproxy
+      panel_name: winnerproxy
+      ports: [{name: http, port: 2777}]
+      health: {kind: http, target: /health, expect_status: 200}
+      config_refs: [config.yml]
+    depends_on: [hrpauth, hrpauth-yggdrasil-api]
+
+  - service_id: mca-server
+    repo: CoreMatch/MatchCoreArena-Server
+    state: in_production
+    grail: {project: mca, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/mca
+      binary_name: mca
+      panel_name: mca-server
+      ports: [{name: http, port: 9178}]
+      health: {kind: http, target: /api/status, expect_status: 200}
+      config_refs: [config/config.yaml]
+    depends_on: [hrpauth]
+
+  - service_id: cupbearer-webui
+    repo: CoreMatch/Cupbearer-WebUI
+    state: in_production
+    grail: {project: cupbearer-webui, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/cupbearer-webui
+      binary_name: cupbearer-webui
+      panel_name: cupbearer-webui
+      ports: [{name: http, port: 2771}]
+      health: {kind: http, target: /healthz, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: [ha-cupbearer]
+    # 前端静态资产由本服务从磁盘托管（server.frontend_dist = ./frontend/dist），
+    # 不内嵌进二进制；交付记录当前只引用二进制产物，静态资产的交付仍未闭合。
+
+  - service_id: ha-cupbearer
+    repo: CoreMatch/Cupbearer
+    state: unverified
+    grail: {project: ha-cupbearer, channel: ci, version: latest}
+    target:
+      manager: aapanel
+      install_root: /www/wwwroot/hasd
+      binary_name: hasd
+      panel_name: cupbearer
+      ports: [{name: http, port: 2700}]
+      health: {kind: http, target: /healthz, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: []
+    # 本服务即部署端自身：自交付须单独确认后方可提交交付版本。
+    # 清单声明经守卫通道重启（面板项目 cupbearer），而项目索引记载本服务
+    # 「只读、编排器从不重启自己」；两处不一致，切换前须以现场为准。
+
+  - service_id: avalon
+    repo: CoreMatch/Avalon
+    state: planned
+    grail: {project: avalon, channel: ci, version: latest}
+    target:
+      manager: tinyvisor
+      install_root: /www/wwwroot/avl
+      binary_name: avalon
+      # 进程归 Tinyvisor，无面板项目；此名仅满足交付字段要求，取服务 ID。
+      panel_name: avalon
+      ports: [{name: game, port: 5124}, {name: control, port: 5125}]
+      health: {kind: http, target: /v1/rooms, expect_status: 200}
+      config_refs: [data/Config.json]
+    depends_on: []
+    # 生产尚未部署：安装根为计划值。项目索引记载生产经 overrides 切到守卫纳管，
+    # 与清单的 tinyvisor 通道不一致，首次实际部署前须以现场为准统一。
+
+  - service_id: cascade
+    repo: CoreMatch/Cascade
+    state: planned
+    grail: {project: cascade, channel: ci, version: latest}
+    target:
+      manager: tinyvisor
+      install_root: /www/wwwroot/casc
+      binary_name: cascade
+      panel_name: cascade
+      ports: [{name: game, port: 5123}, {name: http, port: 8080}]
+      health: {kind: http, target: /healthz, expect_status: 200}
+      config_refs: [config.yaml]
+    depends_on: [avalon]
+
+  - service_id: velocitygate
+    repo: CoreMatch/MatchCoreArena-VelocityGate
+    state: registered-only
+    grail: {project: velocitygate, channel: ci, version: latest}
+    # kind: plugin——装进 Velocity 代理进程，生态内当前没有可编排的代理实例，
+    # 无进程、端口与健康面；只做签名分发，不提交交付版本。
+    target: {}
+    depends_on: [mca-server]
+
+  - service_id: bedwarsrel-mca
+    repo: CoreMatch/BedwarsRel-MCA
+    state: registered-only
+    grail: {project: bedwarsrel-mca, channel: ci, version: latest}
+    # kind: plugin——装进第三方 MC 服务端，子服不在编排体系内；同上只做签名分发。
+    target: {}
+    depends_on: [mca-server]
+
+# 跨仓迁移意图。当前环境没有待执行的迁移：服务 ID 与 Git 仓名、面板项目名的
+# 对应关系均未变动，旧入口（工作区发布脚本、面板 CI 工作流）仍在承担发布。
+migrations: []
+
+# 退役意图。当前没有待退役的服务；服务从本清单移除时先报告差异，
+# 删除面板项目须另有显式退役动作，数据清理单独声明与授权。
+retirements: []
+
+# 域名：生产实际域名属目标侧事实，本清单不登记，避免与面板实际接线漂移。
+domains: []
