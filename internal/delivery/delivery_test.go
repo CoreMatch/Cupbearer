@@ -1471,9 +1471,11 @@ func TestPlanVerifiesEveryDeclaredArtifact(t *testing.T) {
 	if _, ok := jsonView(t, detail)["artifacts"]; !ok {
 		t.Fatal("多产物交付的详情必须带 artifacts 键")
 	}
-	wantKeys(t, "delivery artifact", jsonView(t, detail.Artifacts[1]),
-		[]string{"service", "unit", "version"},
-		[]string{"source", "platform", "digest", "size_bytes", "runtime_dir", "binary_path", "channel", "delivery_id"})
+	for i := range detail.Artifacts {
+		wantKeys(t, "delivery artifact", jsonView(t, detail.Artifacts[i]),
+			[]string{"service", "unit", "version"},
+			[]string{"source", "platform", "digest", "size_bytes", "runtime_dir", "binary_path", "channel", "delivery_id"})
+	}
 }
 
 // 本地清单只声明一条产物、交付却钉了两条：附属条目必须阻断，不得悄悄放行。

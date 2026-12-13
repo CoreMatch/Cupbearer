@@ -575,3 +575,82 @@ func TestBackendForSelection(t *testing.T) {
 		}
 	}
 }
+
+// 契约 1.19.0 多产物：附属单元复用同一条取包链路，与主可执行文件同批落进存储侧
+// 同一个 release 目录；运行时目录只放被激活的主单元，附属条目只上报已核实的事实。
+func TestDeployFlatCompanionArtifacts(t *testing.T) {
+	o, m, root, _ := newManagedHookEnv(t, "")
+	stop := startFlatHealth(t, m)
+	defer stop()
+	writeFlatArtifact(t, m, []byte("binary-v1"))
+	worker := m.Baremetal.Artifact.LocalPath + "-worker"
+	if err := os.WriteFile(worker, []byte("worker-v1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(worker+".sha256", []byte(shaOf([]byte("worker-v1"))+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.Baremetal.Artifacts = []manifest.ArtifactSpec{
+		m.Baremetal.Artifact,
+		{Source: "local_path", LocalPath: worker, Unit: "worker"},
+	}
+
+	run := &Run{ID: "run-flat-companion", Results: map[string]*ProjectResult{}}
+	res := &ProjectResult{}
+	run.Results[m.Project] = res
+	o.deployManaged(context.Background(), run, m, o.effective(m), res)
+	if res.Outcome != OutcomeDeployed {
+		t.Fatalf("多产物部署必须成功: %+v", res)
+	}
+	relDir := o.storageReleaseDir(m.Project, "1.0.0")
+	if raw, err := os.ReadFile(filepath.Join(relDir, "worker")); err != nil || string(raw) != "worker-v1" {
+		t.Fatalf("附属单元字节必须落进同一个 release 目录: %q err=%v", raw, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "worker")); !os.IsNotExist(err) {
+		t.Fatal("附属单元不参与激活，不得出现在运行时目录")
+	}
+	if len(res.Artifacts) != 2 {
+		t.Fatalf("artifacts = %+v, want 主单元在前 + 附属单元", res.Artifacts)
+	}
+	if res.Artifacts[0].Unit != "" || res.Artifacts[0].Version != "1.0.0" || res.Artifacts[0].RuntimeDir != root {
+		t.Fatalf("主单元条目 = %+v", res.Artifacts[0])
+	}
+	comp := res.Artifacts[1]
+	if comp.Unit != "worker" || comp.Source != "local_path" ||
+		comp.Digest != "sha256:"+shaOf([]byte("worker-v1")) || comp.Version != "1.0.0" {
+		t.Fatalf("附属条目 = %+v, want 按自己的声明上报并随本轮 release 版本", comp)
+	}
+	if comp.RuntimeDir != "" || comp.BinaryPath != "" {
+		t.Fatalf("附属条目不得声称自己被激活: %+v", comp)
+	}
+	// 契约 DeployDeliveryArtifact 的 required 是 [service, unit, version]。
+	for i, ref := range res.Artifacts {
+		view := jsonKeys(t, ref)
+		for _, key := range []string{"service", "unit", "version"} {
+			if _, ok := view[key]; !ok {
+				t.Fatalf("artifacts[%d] 缺契约 required 键 %q: %v", i, key, view)
+			}
+		}
+	}
+}
+
+// 只声明单产物的清单：运行结果不得出现 artifacts 键（旧响应逐字节不变）。
+func TestDeployFlatSingleArtifactKeepsShape(t *testing.T) {
+	o, m, _, _ := newManagedHookEnv(t, "")
+	stop := startFlatHealth(t, m)
+	defer stop()
+	writeFlatArtifact(t, m, []byte("binary-v2"))
+	run := &Run{ID: "run-flat-single", Results: map[string]*ProjectResult{}}
+	res := &ProjectResult{}
+	run.Results[m.Project] = res
+	o.deployManaged(context.Background(), run, m, o.effective(m), res)
+	if res.Outcome != OutcomeDeployed {
+		t.Fatalf("单产物部署必须成功: %+v", res)
+	}
+	if len(res.Artifacts) != 0 {
+		t.Fatalf("单产物运行不得上报 artifacts: %+v", res.Artifacts)
+	}
+	if _, ok := jsonKeys(t, res)["artifacts"]; ok {
+		t.Fatal("单产物运行的结果 JSON 不得新增 artifacts 键")
+	}
+}

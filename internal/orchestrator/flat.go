@@ -49,13 +49,20 @@ func artifactSpecKey(a manifest.ArtifactSpec) string {
 		a.Grail.BaseURL, a.Grail.Project, a.Grail.Channel, a.Grail.Version, a.Grail.Platform}, "\x00")
 }
 
-// companionVersion 给出附属单元声明里钉住的版本（grail 显式版本 / ci_release
-// tag / 本地文件的版本无从声明时为空）。
-func companionVersion(spec manifest.ArtifactSpec) string {
+// companionVersion 给出附属条目的版本标记（契约里 version 属 required）：优先它
+// 自己声明的上游版本（grail 显式版本 / ci_release tag）；都没声明（local_path
+// 交付）时随本轮主单元的 release 版本上报——附属字节本就落进同一个 release 目录，
+// 比留空更如实。
+func companionVersion(spec manifest.ArtifactSpec, deployVersion string) string {
 	if spec.Grail.Version != "" {
 		return spec.Grail.Version
 	}
-	return spec.Release.Tag
+	if spec.Release.Tag != "" {
+		return spec.Release.Tag
+	}
+	// 附属条目自己没声明版本（local_path 交付）：随主单元这条 release 的版本上报，
+	// 契约的 required version 不留空。
+	return deployVersion
 }
 
 // stageToStorage 复用既有取包链路，把交付字节与版本记录写入 Cupbearer
@@ -257,7 +264,7 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		artifactRefs = append(artifactRefs, ArtifactDeliveryRef{
 			Service:   m.Project,
 			Unit:      unit,
-			Version:   companionVersion(spec),
+			Version:   companionVersion(spec, deployVersion),
 			Source:    spec.Source,
 			Platform:  spec.Grail.Platform,
 			Digest:    sha256Ref(cres.SHA256),

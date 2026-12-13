@@ -86,9 +86,11 @@ type StepRecord struct {
 // DeployDeliveryArtifact）：每个在册产物一条，只写本次运行核实过的事实，
 // 未核实的字段省略。
 type ArtifactDeliveryRef struct {
-	Service    string `json:"service"`
-	Unit       string `json:"unit,omitempty"`
-	Version    string `json:"version,omitempty"`
+	Service string `json:"service"`
+	// 契约 DeployDeliveryArtifact 的 required 是 [service, unit, version]：
+	// 单元与版本两键恒出现（unit 空串即该服务的主单元）。
+	Unit       string `json:"unit"`
+	Version    string `json:"version"`
 	Source     string `json:"source,omitempty"`
 	Platform   string `json:"platform,omitempty"`
 	Digest     string `json:"digest,omitempty"`
