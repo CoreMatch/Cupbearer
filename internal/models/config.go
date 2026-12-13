@@ -93,6 +93,21 @@ type OrchestrationConfig struct {
 	// 取内置缺省：已收口基线 24h 过期、每单元至多 3 个 eligible、字节帽不限。
 	// 被失败运行恢复 / 待合并 / 在飞事务 / 下载钉住的基线不受这些上限驱逐。
 	Retention SnapshotRetentionConfig `yaml:"retention,omitempty" json:"retention,omitempty"`
+	// Merge 是延迟合并间隔的操作员层配置（契约 1.19.0 MergeIntervalView：
+	// `user` 层）。零值 = 不覆盖，按项目声明或五天缺省解析。
+	Merge MergeConfig `yaml:"merge,omitempty" json:"merge,omitempty"`
+}
+
+// MergeConfig 是操作员层的延迟合并配置。
+type MergeConfig struct {
+	// IntervalSeconds 是该部署目标的合并等待（契约 user_override_seconds）；
+	// 0 = 操作员不声明，项目更长的值仍生效，五天兜底。
+	IntervalSeconds int `yaml:"interval_seconds,omitempty" json:"interval_seconds,omitempty"`
+	// Targets 按项目名覆盖更长的等待（键为项目名，值为秒）。
+	Targets map[string]int `yaml:"targets,omitempty" json:"targets,omitempty"`
+	// AllowShorterProjects 允许项目声明比操作员更短的间隔生效（契约
+	// MergeIntervalView 说明：默认不允许，项目只能延长）。
+	AllowShorterProjects bool `yaml:"allow_shorter_projects,omitempty" json:"allow_shorter_projects,omitempty"`
 }
 
 // SnapshotRetentionConfig 是快照保留上限（0/空 = 用内置缺省，不是「关闭」）。

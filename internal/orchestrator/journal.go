@@ -23,6 +23,8 @@ const (
 	JournalApply    JournalOp = "apply"
 	JournalRollback JournalOp = "rollback"
 	JournalMigrate  JournalOp = "migrate"
+	// JournalMerge 是一次已接受状态的合并事务（契约 1.19.0 §10）。
+	JournalMerge JournalOp = "merge"
 )
 
 // JournalState 是事务/步骤的状态标记。

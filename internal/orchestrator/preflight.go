@@ -86,6 +86,10 @@ type PreflightReport struct {
 	Results   []CheckResult `json:"results"`
 	Blockers  []CheckResult `json:"blockers"`
 	Warnings  []CheckResult `json:"warnings"`
+	// MergeIntervals / MaintenanceWindows 是裸机合并面视图（契约 1.19.0，
+	// 只在范围内有裸机单元时出现）。
+	MergeIntervals     []MergeIntervalView      `json:"merge_intervals,omitempty"`
+	MaintenanceWindows []MaintenanceWindowEntry `json:"maintenance_windows,omitempty"`
 }
 
 func (r *PreflightReport) HasBlockers() bool { return len(r.Blockers) > 0 }
@@ -246,6 +250,9 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 				DetailCode: "preflight_self_update"})
 		}
 		o.checkInstallPaths(ctx, m, eff, mode, report)
+		if m.Baremetal.Install.Root != "" {
+			o.checkMergeFace(m, report)
+		}
 		o.checkEnvFile(m, report)
 		o.checkSmokeSecrets(m, report)
 		o.checkPorts(ctx, m, eff, report)
@@ -256,7 +263,22 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		}
 		o.checkDependencies(ctx, m, byProject, scopeSet, report)
 	}
+	report.MergeIntervals = o.MergeIntervals(resolved)
+	report.MaintenanceWindows = o.MaintenanceWindows(resolved)
 	return report
+}
+
+// checkMergeFace 校验合并与窗口声明的可执行形状（规格 §10：不能安全完成的
+// 形状在 preflight 就阻断），并如实上报已解析的间隔。
+func (o *Orchestrator) checkMergeFace(m *manifest.Manifest, report *PreflightReport) {
+	if err := o.ValidateMergeDeclarations(m); err != nil {
+		report.add(CheckResult{Project: m.Project, Name: "merge-declarations", Level: LevelBlocker,
+			Detail: err.Error()})
+		return
+	}
+	iv := o.resolveMergeInterval(m)
+	report.add(CheckResult{Project: m.Project, Name: "merge-declarations", OK: true,
+		Detail: fmt.Sprintf("merge interval %ds (source: %s)", iv.IntervalSeconds, iv.IntervalSource)})
 }
 
 // checkDocker 检查容器运行时可达且当前用户有权操作（全局一次）。

@@ -106,7 +106,11 @@ type ProjectResult struct {
 	SnapshotID     string   `json:"snapshot_id,omitempty"`
 	SnapshotStatus string   `json:"snapshot_status,omitempty"`
 	ProtectedPaths []string `json:"snapshot_protected_paths,omitempty"`
-	MergeJobID     string   `json:"merge_job_id,omitempty"`
+	// MergeOutcome 是合并面结论（契约 merge_outcome：merged / accepted /
+	// deferred / failed / skipped / not_applicable）；MergeJobIDs 列出本次
+	// 验收产生的合并任务。容器/legacy 单元不出现。
+	MergeOutcome string   `json:"merge_outcome,omitempty"`
+	MergeJobIDs  []string `json:"merge_job_ids,omitempty"`
 }
 
 type RunOptions struct {
@@ -143,6 +147,8 @@ type Run struct {
 	// SnapshotIDs 列出本次运行捕获的基线快照（契约 1.19.0 run.snapshot_ids）：
 	// 每次受保护路径捕获一个，可跨多个单元。
 	SnapshotIDs []string `json:"snapshot_ids,omitempty"`
+	// MergeJobs 列出本次运行开局的到期合并对账结论（契约 run.merge_jobs）。
+	MergeJobs []MergeJob `json:"merge_jobs,omitempty"`
 }
 
 // addNote 同步追加运行备注的原文与结构化伴生条目。
@@ -162,6 +168,12 @@ type Orchestrator struct {
 	// snapMu 守护 snapDownloads（下载在飞计数＝快照下载钉住，规格 §9/§10）。
 	snapMu        sync.Mutex
 	snapDownloads map[string]int
+	// mergeMu 按单元串行化「部署 / 回滚 / 到期合并」（规格 §10：同单元不并发）。
+	mergeMuMu sync.Mutex
+	mergeMu   map[string]*sync.Mutex
+	// windowBusy 记录正在使用维护窗口的受门控操作（契约 window=in_use）。
+	windowMu   sync.Mutex
+	windowBusy map[string]int
 	// guard 为面板守卫插件客户端；panel_guard.enabled=false 时为 nil
 	// （所有 aapanel 项目回到只读 foreign 语义）。
 	guard *panelguard.Client
@@ -382,6 +394,9 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 	// 必须可被看见，不静默。
 	findings, recErr := o.Reconcile()
 	o.reconcileSnapshotsFromJournal()
+	// 到期合并对账（规格 §10）：开局把已到期限的任务按状态顺序推进，
+	// 每单元一次一个；结论进 run notes，不静默。
+	dueMerges := o.RunDueMerges(ms, time.Now())
 
 	run := &Run{
 		Type:      "deploy",
@@ -391,6 +406,14 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		Results:   map[string]*ProjectResult{},
 		Preflight: report,
 		StartedAt: time.Now(),
+		MergeJobs: dueMerges,
+	}
+	for _, job := range dueMerges {
+		run.addNote(models.Message{
+			Text: fmt.Sprintf("due merge %s for %s completed (accepted state %s)",
+				job.JobID, job.Project, job.AcceptedStateID),
+			Code:   CodeMergeJournalRecovered,
+			Params: map[string]any{"job_id": job.JobID, "project": job.Project}})
 	}
 	for _, f := range findings {
 		switch f.Classification {
@@ -1258,6 +1281,12 @@ type ProjectStatusView struct {
 	RollbackCode      string `json:"rollback_reason_code,omitempty"`
 	// LatestSnapshotID：该单元最近一次登记的基线（不论可用性）。
 	LatestSnapshotID string `json:"latest_snapshot_id,omitempty"`
+	// Backend：该单元实际的存储后端（契约 status.projects.backend）。
+	Backend string `json:"backend,omitempty"`
+	// MaintenanceWindow / PendingMergeJobIDs：维护窗口视图与待合并任务
+	//（契约 1.19.0 OrchestrationStatusProject 扩展）。
+	MaintenanceWindow  MaintenanceWindowView `json:"maintenance_window,omitempty"`
+	PendingMergeJobIDs []string              `json:"pending_merge_job_ids,omitempty"`
 	// Healthy 判定结果与健康探测原文。
 	Healthy *bool  `json:"healthy,omitempty"`
 	Detail  string `json:"detail,omitempty"`
@@ -1278,6 +1307,8 @@ type StatusReport struct {
 	Projects           []ProjectStatusView    `json:"projects"`
 	// Retention 是每单元的快照保留用量与已实施的驱逐（契约 1.19.0）。
 	Retention []SnapshotRetentionUsage `json:"retention,omitempty"`
+	// MergeJobs 是尚未完成的合并任务（契约 1.19.0 status.merge_jobs）。
+	MergeJobs []MergeJob `json:"merge_jobs,omitempty"`
 }
 
 // fillBaremetalStatus 补齐裸机单元的状态面扩展（契约 1.19.0
@@ -1301,6 +1332,9 @@ func (o *Orchestrator) fillBaremetalStatus(view *ProjectStatusView, m *manifest.
 	if recs, serr := o.snapshotRecords(m.Project); serr == nil && len(recs) > 0 {
 		view.LatestSnapshotID = recs[0].SnapshotID
 	}
+	view.Backend = o.backendFor(m, eff)
+	view.MaintenanceWindow = o.maintenanceWindow(m, time.Now())
+	view.PendingMergeJobIDs = o.pendingMergeJobIDs(m.Project)
 }
 
 // rollbackVerdict 判定本地历史能否满足一次回滚（契约 rollback_available）：
@@ -1443,6 +1477,7 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 	}
 	// 契约 1.19.0：目录是保留用量的权威索引，状态面如实上报每单元开销与驱逐。
 	report.Retention = o.RetentionUsage()
+	report.MergeJobs = o.MergeJobs()
 	return report, nil
 }
 

@@ -123,6 +123,10 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		// 状态取代旧的待恢复基线）；失败 → 钉住待操作员按同一校验重试恢复。
 		o.settleSnapshotTx(m.Project, txID, state)
 	}
+	// merge_before_restart：立即合并登记在部署事务收口之后执行（同单元在飞事务
+	// 未收口时绝不并发改动受保护状态），槽位指向 run.merge_jobs 里的那条视图。
+	var immediateMerge *mergeJobRecord
+	mergedSlot := -1
 	// 任何早退路径都必须收口事务（不静默）。
 	defer func() {
 		if txOpen {
@@ -136,6 +140,24 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 			default:
 				closeTx(TxFailed, res.Detail)
 			}
+		}
+		if immediateMerge == nil || res.Outcome != OutcomeDeployed || !o.windowOpen(m, time.Now()) {
+			return
+		}
+		o.beginWindow(m.Project)
+		mErr := o.mergeJobOnce(m, immediateMerge, time.Now())
+		o.endWindow(m.Project)
+		switch {
+		case mErr != nil && mErr != mergeHalt:
+			res.MergeOutcome = MergeOutcomeFailed
+			addStep("merge_state", mErr, "merge before restart failed")
+		case immediateMerge.State == MergeMerged:
+			res.MergeOutcome = MergeOutcomeMerged
+		default:
+			res.MergeOutcome = MergeOutcomeDeferred
+		}
+		if mergedSlot >= 0 && mergedSlot < len(run.MergeJobs) {
+			run.MergeJobs[mergedSlot] = immediateMerge.MergeJob
 		}
 	}()
 
@@ -195,6 +217,20 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		res.Outcome = OutcomeFailed
 		res.Detail = "snapshot capture failed: " + snap.Err.Error()
 		return
+	}
+
+	// 3.5 验收封存（规格 §10）：声明了暂存状态的新版本，先把它复制进
+	//     Cupbearer 合并库（运行时目录之外的隔离状态目录），封存不依赖激活
+	//     成功；合并任务在健康/冒烟验收通过后登记。
+	var sealedState *acceptedStateRecord
+	if m.DeclaresStagedState() {
+		sealedState, err = o.sealAcceptedState(m, eff, tx, run.ID, deployVersion,
+			stagedStateRel(m), snap.ID, time.Now())
+		if !addStep("merge_state", err, fmt.Sprintf("seal accepted state (project %s, version %s)", m.Project, deployVersion)) {
+			res.Outcome = OutcomeFailed
+			res.Detail = "sealing the accepted state failed"
+			return
+		}
 	}
 
 	// 4. verify_unit：运行时目录边界 + 同卷 + 磁盘余量。
@@ -300,12 +336,17 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 	if !linkChanged && !scriptDrift && !staged.Changed && healthyBefore {
 		res.Outcome = OutcomeUpToDate
 		res.Detail = "version active, script aligned, health ok: no action"
+		res.MergeOutcome = MergeOutcomeNotApplicable
 		o.recordStoragePrune(res, m, deployVersion, ptr.Previous)
 		return
 	}
 
 	// 自更新：本进程即被重启服务，就地收尾（与旧路径同语义）。
 	if o.isSelfProject(m, eff) {
+		if sealedState != nil {
+			// 旧进程不做验收，不建任务：封存留在合并库，下次运行对账重建。
+			res.MergeOutcome = MergeOutcomeSkipped
+		}
 		o.recordStoragePrune(res, m, deployVersion, ptr.Previous)
 		o.finishSelfRestart(ctx, run, m, eff, res, "", staged.SHA256)
 		return
@@ -336,6 +377,30 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 			rollbackFailedDeploy()
 			return
 		}
+	}
+
+	// 8. 延迟合并登记（规格 §10）：验收通过后才建任务，每任务独立期限；
+	//    merge_before_restart 只在维护窗口可用时立即合并，否则按期等待。
+	if sealedState != nil {
+		job, jerr := o.planMergeJob(m, sealedState, snap.ID, time.Now())
+		if jerr != nil {
+			addStep("merge_job", jerr, "record the deferred merge job")
+			res.Outcome = OutcomeFailed
+			res.Detail = "merge job could not be made durable"
+			return
+		}
+		res.MergeJobIDs = append(res.MergeJobIDs, job.JobID)
+		run.MergeJobs = append(run.MergeJobs, job.MergeJob)
+		switch {
+		case m.Baremetal.Merge.BeforeRestart && o.windowOpen(m, time.Now()):
+			// 结论先记 deferred（等不到收口就交给后续对账），事务收口后由 defer 改写。
+			immediateMerge, mergedSlot = job, len(run.MergeJobs)-1
+			res.MergeOutcome = MergeOutcomeDeferred
+		default:
+			res.MergeOutcome = MergeOutcomeAccepted
+		}
+	} else {
+		res.MergeOutcome = MergeOutcomeNotApplicable
 	}
 
 	o.recordStoragePrune(res, m, deployVersion, ptr.Previous)

@@ -186,6 +186,40 @@ type Baremetal struct {
 	// 相对单元授权根（安装根目录）。声明即把这些路径纳入部署恢复范围；越界或与
 	// Cupbearer 拥有的可执行文件重叠的声明在捕获前被拒绝。
 	ProtectedPaths []string `yaml:"protected_paths,omitempty" json:"protected_paths,omitempty"`
+	// Merge 是分阶段验收与延迟合并声明（契约 1.19.0 / 规格 §7）：声明
+	// StagedState 即进入「验收不合并」语义。
+	Merge MergeSpec `yaml:"merge,omitempty" json:"merge,omitempty"`
+	// MaintenanceWindow 是单元自有的维护窗口声明（只读上报，Cupbearer 不排程）。
+	MaintenanceWindow MaintenanceWindowSpec `yaml:"maintenance_window,omitempty" json:"maintenance_window,omitempty"`
+}
+
+// MergeSpec 声明候选运行写入的隔离状态目录与合并间隔。
+type MergeSpec struct {
+	// StagedState 是候选运行写入的隔离状态目录（相对安装根）；验收时封存成
+	// Cupbearer 拥有的已接受状态，合并任务再把它并进受保护路径。
+	StagedState string `yaml:"staged_state,omitempty" json:"staged_state,omitempty"`
+	// DelaySeconds 是项目声明的合并间隔（0 = 不声明，交给操作员配置/五天缺省）。
+	DelaySeconds int `yaml:"delay_seconds,omitempty" json:"delay_seconds,omitempty"`
+	// BeforeRestart 表示该单元要在重启窗口内合并：无法保证在窗口内安全完成时
+	// 报告为已接受待后续执行，而不是让运行失败（契约 merge_before_restart）。
+	BeforeRestart bool `yaml:"before_restart,omitempty" json:"before_restart,omitempty"`
+}
+
+// MaintenanceWindowSpec 是维护窗口声明。时间戳接受 RFC3339，或按本机时区解释
+// 的 "2006-01-02 15:04:05"。
+type MaintenanceWindowSpec struct {
+	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// StartAt / EndAt 划出受门控时段；任一端都可缺省（只限一端）。
+	StartAt              string `yaml:"start_at,omitempty" json:"start_at,omitempty"`
+	EndAt                string `yaml:"end_at,omitempty" json:"end_at,omitempty"`
+	DurationLimitSeconds int    `yaml:"duration_limit_seconds,omitempty" json:"duration_limit_seconds,omitempty"`
+	// Interval 是重复形状（once | daily | weekly | monthly | 自定义文本）。
+	Interval string `yaml:"interval,omitempty" json:"interval,omitempty"`
+}
+
+// DeclaresStagedState 报告单元是否声明了隔离状态目录（验收不合并语义的前提）。
+func (m *Manifest) DeclaresStagedState() bool {
+	return m != nil && strings.TrimSpace(m.Baremetal.Merge.StagedState) != ""
 }
 
 // DeclaresProtectedPaths 报告该单元是否声明了受保护路径（快照步骤的前提）。

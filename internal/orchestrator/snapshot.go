@@ -860,6 +860,21 @@ func (o *Orchestrator) protectors(rec *snapshotRecord) []SnapshotProtector {
 				RequiredForParams: map[string]any{"consumer": kind, "tx_id": tx.TxID}})
 		}
 	}
+	// 待合并任务钉住其恢复基线（规格 §10：pending merge 期间基线不被驱逐）。
+	if jobs, err := o.loadMergeJobs(rec.Project); err == nil {
+		for _, job := range jobs {
+			if job.State == MergeMerged {
+				continue
+			}
+			if job.BaselineSnapshotID != rec.SnapshotID && !containsStr(job.PinnedSnapshotIDs, rec.SnapshotID) {
+				continue
+			}
+			out = append(out, SnapshotProtector{Kind: PinPendingMerge, RunID: job.RunID,
+				RequiredFor:       fmt.Sprintf("pending merge job %s needs this baseline", job.JobID),
+				RequiredForCode:   "snapshot_in_use",
+				RequiredForParams: map[string]any{"consumer": PinPendingMerge, "job_id": job.JobID}})
+		}
+	}
 	if n := o.dlCount(rec); n > 0 {
 		out = append(out, SnapshotProtector{Kind: PinDownloadFly,
 			RequiredFor:       fmt.Sprintf("%d download(s) in flight", n),

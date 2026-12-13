@@ -84,6 +84,9 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 		ArtifactSource string `json:"artifact_source"`
 		// FileUpdateHookCount 让操作面在部署前可见文件更新动作的数量。
 		FileUpdateHookCount int `json:"file_update_hook_count"`
+		// MergeDelay 是裸机单元解析后的延迟合并间隔秒（契约 1.19.0
+		// manifests.view.merge_delay；容器/插件/external 单元为 0）。
+		MergeDelay int `json:"merge_delay,omitempty"`
 	}
 	views := make([]view, 0, len(manifests))
 	for _, m := range manifests {
@@ -96,6 +99,10 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 		if m.IsPlugin() {
 			manager = "plugin"
 			artifactSource = ""
+		}
+		mergeDelay := 0
+		if !m.IsExternal() && !m.IsPlugin() && m.Baremetal.Install.Root != "" {
+			mergeDelay = h.orch.MergeDelaySeconds(m)
 		}
 		capabilities, versions := h.orch.DeploymentOptions(m)
 		views = append(views, view{
@@ -111,6 +118,7 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			Imported:            h.orch.IsImportedManifest(m.SourcePath),
 			ArtifactSource:      artifactSource,
 			FileUpdateHookCount: len(m.Hooks.AfterFileUpdate),
+			MergeDelay:          mergeDelay,
 		})
 	}
 
