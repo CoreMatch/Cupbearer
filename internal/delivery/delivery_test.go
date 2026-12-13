@@ -746,6 +746,42 @@ func TestUntrustedIssuerAndEnvironmentAreRejected(t *testing.T) {
 	}
 }
 
+// TestEnvManifestMustBePinned 覆盖：契约要求交付钉住环境清单（path + revision +
+// sha256:<64hex> digest）。缺项或畸形 digest 的交付必须被拒收并给出具体理由，
+// 而不是带着无法核对的基线进入计划。
+func TestEnvManifestMustBePinned(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*model.DeliveryManifest)
+		want   string
+	}{
+		{"no path", func(m *model.DeliveryManifest) { m.EnvManifest.Path = "" }, "environment manifest"},
+		{"no revision", func(m *model.DeliveryManifest) { m.EnvManifest.Revision = "" }, "environment manifest"},
+		{"malformed digest", func(m *model.DeliveryManifest) { m.EnvManifest.Digest = "sha256:zz" }, "not sha256:<64hex>"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			m := testManifest("20261214-0001", 1)
+			tc.mutate(&m)
+			f.node.publish(t, m)
+			if err := f.svc.Discover(context.Background()); err != nil {
+				t.Fatalf("discover: %v", err)
+			}
+			detail := f.detail("20261214-0001")
+			if detail.State != StateRejected || detail.PolicyDecision != DecisionReject {
+				t.Fatalf("state=%s decision=%s, want rejected/reject", detail.State, detail.PolicyDecision)
+			}
+			if !strings.Contains(detail.PendingReason, tc.want) {
+				t.Fatalf("pending_reason = %q, want it to mention %q", detail.PendingReason, tc.want)
+			}
+			if detail.Plan != nil {
+				t.Fatal("a rejected delivery must not carry a plan")
+			}
+		})
+	}
+}
+
 // --- 策略 ---
 
 func TestPolicyDefaultIsRegisterOnly(t *testing.T) {

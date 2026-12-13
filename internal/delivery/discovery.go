@@ -221,6 +221,12 @@ func (s *Service) verify(id string, env *model.Envelope) (model.DeliveryManifest
 	if len(m.Services) == 0 {
 		return m, "", fmt.Errorf("delivery declares no services")
 	}
+	if m.EnvManifest.Path == "" || m.EnvManifest.Revision == "" {
+		return m, "", fmt.Errorf("delivery pins no environment manifest (path %q, revision %q)", m.EnvManifest.Path, m.EnvManifest.Revision)
+	}
+	if !diststore.DigestRe.MatchString(m.EnvManifest.Digest) {
+		return m, "", fmt.Errorf("environment manifest digest %q is not sha256:<64hex>", m.EnvManifest.Digest)
+	}
 	seen := map[string]bool{}
 	for _, svc := range m.Services {
 		if svc.ServiceID == "" {

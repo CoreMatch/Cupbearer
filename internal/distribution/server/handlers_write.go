@@ -575,6 +575,14 @@ func (s *Server) handleSubmitDelivery(c *gin.Context) {
 		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_no_services", "at least one service required", nil))
 		return
 	}
+	if req.EnvManifest.Path == "" || req.EnvManifest.Revision == "" {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_env_manifest_required", "env_manifest.path and env_manifest.revision are required", map[string]any{"path": req.EnvManifest.Path, "revision": req.EnvManifest.Revision}))
+		return
+	}
+	if !store.DigestRe.MatchString(req.EnvManifest.Digest) {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_env_manifest_digest_malformed", "env_manifest.digest must be sha256:<64hex>", map[string]any{"digest": req.EnvManifest.Digest}))
+		return
+	}
 	seen := make(map[string]bool, len(req.Services))
 	for _, svc := range req.Services {
 		if seen[svc.ServiceID] {

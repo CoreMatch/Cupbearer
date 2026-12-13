@@ -204,6 +204,9 @@ func TestDeliverySubmitRoundTrip(t *testing.T) {
 		{"empty environment", func(r *model.SubmitDeliveryRequest) { r.Environment = "" }},
 		{"no services", func(r *model.SubmitDeliveryRequest) { r.Services = nil }},
 		{"malformed digest", func(r *model.SubmitDeliveryRequest) { r.Services[0].Artifact.Digest = "sha256:zz" }},
+		{"malformed env manifest digest", func(r *model.SubmitDeliveryRequest) { r.EnvManifest.Digest = "sha256:zz" }},
+		{"env manifest without path", func(r *model.SubmitDeliveryRequest) { r.EnvManifest.Path = "" }},
+		{"env manifest without revision", func(r *model.SubmitDeliveryRequest) { r.EnvManifest.Revision = "" }},
 		{"duplicate service_id", func(r *model.SubmitDeliveryRequest) {
 			r.Services = append(r.Services, r.Services[0])
 		}},
