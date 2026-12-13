@@ -51,7 +51,7 @@ func TestRenderScript_ExecRule(t *testing.T) {
 			Install: manifest.InstallSpec{BinaryName: "svc-a"},
 		},
 	}
-	script := renderScript(m)
+	script := renderScript(m, false)
 	lines := strings.Split(strings.TrimSpace(script), "\n")
 	last := lines[len(lines)-1]
 	if last != "exec ./current/svc-a" {
@@ -74,7 +74,7 @@ func TestRenderScript_SharedDataInjection(t *testing.T) {
 			Install: manifest.InstallSpec{Root: "/opt/avl", BinaryName: "avalon", SharedData: "shared"},
 		},
 	}
-	script := renderScript(m)
+	script := renderScript(m, false)
 	lines := strings.Split(strings.TrimSpace(script), "\n")
 	last := lines[len(lines)-1]
 	want := `exec env "avalonhelper.basePath=/opt/avl/shared" ./current/avalon`
@@ -90,7 +90,7 @@ func TestRenderScript_SharedDataInjection(t *testing.T) {
 
 	// 未声明 shared_data 时 exec 行保持原样（不引入 env 包装）。
 	m.Baremetal.Install.SharedData = ""
-	plain := renderScript(m)
+	plain := renderScript(m, false)
 	if lastPlain := strings.Split(strings.TrimSpace(plain), "\n"); lastPlain[len(lastPlain)-1] != "exec ./current/avalon" {
 		t.Errorf("without shared_data the exec line must stay bare, got:\n%s", plain)
 	}

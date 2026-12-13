@@ -99,6 +99,14 @@ type ProjectResult struct {
 	Steps         []StepRecord `json:"steps,omitempty"`
 	StartedAt     time.Time    `json:"started_at"`
 	FinishedAt    time.Time    `json:"finished_at"`
+	// 裸机运行时扩展（契约 1.19.0，全部可选、对容器/legacy 项目不出现）：
+	// 运行时目录与布局、部署前快照与受保护路径、到期合并引用。
+	RuntimeDir     string   `json:"runtime_dir,omitempty"`
+	Layout         string   `json:"layout,omitempty"`
+	SnapshotID     string   `json:"snapshot_id,omitempty"`
+	SnapshotStatus string   `json:"snapshot_status,omitempty"`
+	ProtectedPaths []string `json:"snapshot_protected_paths,omitempty"`
+	MergeJobID     string   `json:"merge_job_id,omitempty"`
 }
 
 type RunOptions struct {
@@ -128,6 +136,10 @@ type Run struct {
 	NoteMessages []models.Message `json:"note_messages,omitempty"`
 	StartedAt    time.Time        `json:"started_at"`
 	FinishedAt   *time.Time       `json:"finished_at,omitempty"`
+	// Backend/TxID 记录裸机部署使用的存储后端与事务标识（契约 1.19 §11：
+	// in-flight run 如实记录 backend + identifiers，重启后可对账）。
+	Backend string `json:"backend,omitempty"`
+	TxID    string `json:"tx_id,omitempty"`
 }
 
 // addNote 同步追加运行备注的原文与结构化伴生条目。
@@ -142,6 +154,8 @@ type Orchestrator struct {
 	tv     *tinyvisor.Client
 	docker docker.Driver
 	store  *Store
+	// bmJournal 是裸机部署事务 journal（懒建，进程内唯一写入口）。
+	bmJournal *Journal
 	// guard 为面板守卫插件客户端；panel_guard.enabled=false 时为 nil
 	// （所有 aapanel 项目回到只读 foreign 语义）。
 	guard *panelguard.Client
@@ -422,8 +436,8 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 		}
 		candidates = tags
 	} else {
-		active = readActiveVersion(eff.root)
-		releases, err := listReleases(eff.root)
+		active = o.activeVersionOf(m, eff)
+		releases, err := o.candidatesOf(m, eff)
 		if err != nil {
 			return nil, err
 		}
@@ -662,7 +676,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 	if eff.runtime == "container" {
 		res.ActiveVersion = o.containerActiveVersion(ctx, m)
 	} else {
-		res.ActiveVersion = readActiveVersion(eff.root)
+		res.ActiveVersion = o.activeVersionOf(m, eff)
 	}
 
 	if eff.runtime == "container" {
@@ -764,6 +778,14 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		stage = selected.Stage
 	} else if run.Options.TargetVersions[m.Project] != "" {
 		stage = artifact.StageImmutable
+	}
+
+	// 扁平布局（新单元默认形态，契约 1.19.0 / 规格 §1）：交付字节落
+	// Cupbearer 存储、同卷原子 rename 激活、事务 journal 全程落盘。
+	// legacy（releases/current）单元继续走下面的旧流水线直至显式迁移。
+	if eff.layout == LayoutFlatRuntimeDir {
+		o.deployFlat(ctx, run, m, eff, res, deployVersion, stage)
+		return
 	}
 
 	// 1. 产物：下载/复制 + sha256 校验 + 幂等落版本目录。
@@ -990,6 +1012,11 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 		StartedAt:       time.Now(),
 	}
 	eff := o.effective(m)
+	// 扁平布局：回滚 = 用存储里保留的版本字节做同卷原子 rename。
+	if eff.layout == LayoutFlatRuntimeDir {
+		o.rollbackFlatManaged(run, m, eff, res, target, cascade)
+		return
+	}
 	activeBefore := readActiveVersion(eff.root)
 	self := o.isSelfProject(m, eff)
 
@@ -1186,6 +1213,9 @@ type ProjectStatusView struct {
 	// ActiveImageID 容器项目当前运行的镜像摘要（回滚定位依据，供核对）。
 	ActiveImageID  string `json:"active_image_id,omitempty"`
 	TinyvisorState string `json:"tinyvisor_state,omitempty"`
+	// 裸机运行时（契约 1.19.0 扩展，容器/插件项目不出现）：运行时目录与布局。
+	RuntimeDir string `json:"runtime_dir,omitempty"`
+	Layout     string `json:"layout,omitempty"`
 	// Healthy 判定结果与健康探测原文。
 	Healthy *bool  `json:"healthy,omitempty"`
 	Detail  string `json:"detail,omitempty"`
@@ -1268,7 +1298,10 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 			view.ActiveVersion, view.ActiveImageID = o.containerActiveVersionAndImage(ctx, m)
 		} else {
 			view.Manager = eff.manager
-			view.ActiveVersion = readActiveVersion(eff.root)
+			view.ActiveVersion = o.activeVersionOf(m, eff)
+			// 契约 1.19.0：裸机单元如实呈现运行时目录与布局。
+			view.Layout = string(eff.layout)
+			view.RuntimeDir = eff.root
 			switch {
 			case eff.panelProject != "":
 				usesPanelGuard = true

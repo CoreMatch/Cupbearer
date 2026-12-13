@@ -84,6 +84,11 @@ type OrchestrationConfig struct {
 	// Delivery 为交付版本（交付记录）的发现与处置策略。零值
 	//（upstream_base_url 为空）= 不轮询、不发现，行为与今天完全一致。
 	Delivery DeliveryConfig `yaml:"delivery" json:"delivery"`
+	// BaremetalBackend 按部署目标选择裸机部署的存储后端（契约 1.19.0 §11）：
+	// 键为项目名或 "*"（全局缺省），值取契约 StorageBackend 词表。留空 =
+	// ordinary_dir。本期只实装 ordinary_dir，选中未实装后端由 preflight
+	// 以 unsupported 阻断，不静默替换。
+	BaremetalBackend map[string]string `yaml:"baremetal_backend,omitempty" json:"baremetal_backend,omitempty"`
 }
 
 // DeliveryConfig 描述本实例如何从 Grail 上游发现交付记录并决定其处置。

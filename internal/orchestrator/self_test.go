@@ -54,16 +54,28 @@ func TestIsSelfProject(t *testing.T) {
 	if err := os.Symlink(exe, filepath.Join(dir, "current", bin)); err != nil {
 		t.Skip("cannot symlink test executable:", err)
 	}
-	eff := effective{runtime: "baremetal", root: dir, manager: "tinyvisor"}
+	eff := effective{runtime: "baremetal", root: dir, manager: "tinyvisor", layout: LayoutLegacyReleasesCurrent}
 	if !o.isSelfProject(m, eff) {
 		t.Fatal("expected self-project match")
 	}
 
+	// 扁平布局：在位可执行文件在 <root>/<binary> 同样判定为自身。
+	flatDir := filepath.Join(dir, "flat")
+	if err := os.MkdirAll(flatDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(exe, filepath.Join(flatDir, bin)); err != nil {
+		t.Skip("cannot symlink test executable:", err)
+	}
+	if !o.isSelfProject(m, effective{runtime: "baremetal", root: flatDir, manager: "tinyvisor", layout: LayoutFlatRuntimeDir}) {
+		t.Fatal("expected self-project match on flat layout")
+	}
+
 	// 容器形态 / 别的安装根 / 别的二进制名都不能误判为自身。
-	if o.isSelfProject(m, effective{runtime: "container", root: dir, manager: "tinyvisor"}) {
+	if o.isSelfProject(m, effective{runtime: "container", root: dir, manager: "tinyvisor", layout: LayoutLegacyReleasesCurrent}) {
 		t.Fatal("container runtime must not be self")
 	}
-	if o.isSelfProject(m, effective{runtime: "baremetal", root: filepath.Join(dir, "elsewhere"), manager: "tinyvisor"}) {
+	if o.isSelfProject(m, effective{runtime: "baremetal", root: filepath.Join(dir, "elsewhere"), manager: "tinyvisor", layout: LayoutLegacyReleasesCurrent}) {
 		t.Fatal("different root must not be self")
 	}
 	other := &manifest.Manifest{Project: "other"}

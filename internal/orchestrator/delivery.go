@@ -100,7 +100,7 @@ func (o *Orchestrator) projectView(m *manifest.Manifest) ProjectView {
 		view.PanelDomains = append([]string(nil), spec.Domains...)
 	}
 	if eff.runtime != "container" {
-		view.ActiveVersion = readActiveVersion(eff.root)
+		view.ActiveVersion = o.activeVersionOf(m, eff)
 	}
 	return view
 }

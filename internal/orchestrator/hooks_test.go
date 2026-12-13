@@ -366,6 +366,11 @@ func TestDeployHookRunsBeforeActivation(t *testing.T) {
 
 func TestSameVersionArtifactUpdateRunsHooksAndRestarts(t *testing.T) {
 	o, m, root, stub := newManagedHookEnv(t, `printf x >> "$HA_RELEASE_DIR/calls"`+"\n")
+	// 该用例守护 legacy（releases/current）流水线：先落布局标记，
+	// 让布局检测把它识别为历史单元而不是新建的扁平单元。
+	if err := os.MkdirAll(filepath.Join(root, "releases"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	startHookHealth(t, m)
 	first := &ProjectResult{}
 	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), first)

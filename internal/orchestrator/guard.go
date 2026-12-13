@@ -36,6 +36,10 @@ const (
 // <root>/current/<binary>：current 是软链，版本切换后仍指向在位版本，插件
 // 两侧都按 realpath 比较，因此该路径在切换前后同值。
 func panelExePath(m *manifest.Manifest, eff effective) string {
+	if eff.layout == LayoutFlatRuntimeDir {
+		// 扁平布局：进程管理器引用的稳定可执行路径 <root>/<binary_name>。
+		return filepath.Join(eff.root, filepath.Base(m.Baremetal.Install.BinaryName))
+	}
 	return filepath.Join(currentLink(eff.root), filepath.Base(m.Baremetal.Install.BinaryName))
 }
 
