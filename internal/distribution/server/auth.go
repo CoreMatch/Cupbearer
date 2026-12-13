@@ -66,6 +66,19 @@ func tokenMatchesAny(entries []config.TokenEntry, token string) bool {
 	return false
 }
 
+// matchedPublishToken 返回令牌匹配的发布令牌条目（交付记录用它登记 issuer）。
+func matchedPublishToken(entries []config.TokenEntry, token string) (config.TokenEntry, bool) {
+	if token == "" {
+		return config.TokenEntry{}, false
+	}
+	for _, e := range entries {
+		if subtle.ConstantTimeCompare([]byte(e.Token), []byte(token)) == 1 {
+			return e, true
+		}
+	}
+	return config.TokenEntry{}, false
+}
+
 // requireAdmin 校验管理令牌；失败回 401。
 func (s *Server) requireAdmin(c *gin.Context) bool {
 	if s.creds.AdminToken == "" ||
@@ -116,6 +129,19 @@ func (s *Server) requireNode(c *gin.Context, channel string) bool {
 		return false
 	}
 	return true
+}
+
+// requireDeliveryRead 放行交付记录的读取。交付跨渠道，渠道范围不适用：
+// 任一读令牌或任一已登记节点身份均可。
+func (s *Server) requireDeliveryRead(c *gin.Context) bool {
+	if token := bearerOf(c); token != "" && tokenMatchesAny(s.creds.ReadTokens, token) {
+		return true
+	}
+	if _, ok := s.verifyNodeIdentity(c, ""); ok {
+		return true
+	}
+	abortMsg(c, http.StatusUnauthorized, models.Msg("dist_read_credentials_required", "delivery records require read credentials or a node identity", nil))
+	return false
 }
 
 // allowSyncPoll budgets metadata requests per authenticated downstream.
