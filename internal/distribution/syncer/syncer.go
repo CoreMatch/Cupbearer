@@ -4,7 +4,8 @@
 //  1. 拉取增量批次（节点身份签名）；
 //  2. 先验密钥环（本地信任锚 = 根公钥，拒绝序号回退，钉住根公钥）；
 //  3. 再验选择状态文档（yank/宽限）；
-//  4. 逐个验证版本清单签名（项目密钥取自密钥环）；
+//  4. 逐个验证版本清单签名（项目密钥取自密钥环），以及交付记录签名
+//     （根公钥；交付跨渠道，不看渠道策略）；
 //  5. 对渠道策略覆盖的版本，优先把 URL 背后的字节抓下来落盘（D4）；
 //     抓不动/超限才退回"只记地址"，并在汇总中显式报告；
 //  6. 持久化游标，清理孤儿字节。
@@ -184,6 +185,29 @@ func RunOnce(ctx context.Context, cfg *config.Config, creds *config.Credentials,
 		}
 		// Append is idempotent and repairs a retry after PutVersion succeeded alone.
 		if _, err := st.AppendJournal("publish", model.VersionRef{Project: m.Project, Channel: m.Channel, Version: m.Version}); err != nil {
+			return nil, err
+		}
+	}
+
+	// --- 3b. 交付记录：根公钥验签后入库（交付跨渠道，不受渠道策略限制） ---
+	for i := range changes.Deliveries {
+		env := &changes.Deliveries[i]
+		var m model.DeliveryManifest
+		if err := signing.VerifyEnvelope(env, anchor, &m); err != nil {
+			return nil, fmt.Errorf("delivery signature: %w", err)
+		}
+		if !store.DeliveryIDRe.MatchString(m.DeliveryID) || m.Environment == "" || len(m.Services) == 0 {
+			return nil, fmt.Errorf("invalid delivery record: %q", m.DeliveryID)
+		}
+		digest, err := m.ContentDigest()
+		if err != nil {
+			return nil, err
+		}
+		if _, err := st.PutDelivery(&store.DeliveryRecord{Envelope: env, Manifest: &m, Digest: digest}); err != nil {
+			return nil, err
+		}
+		// Append is idempotent and repairs a retry after PutDelivery succeeded alone.
+		if _, err := st.AppendDeliveryJournal(m.DeliveryID); err != nil {
 			return nil, err
 		}
 	}

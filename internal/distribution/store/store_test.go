@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strings"
 	"testing"
 
@@ -182,6 +183,77 @@ func TestNodeRegistry(t *testing.T) {
 	}
 	if err := s.DeleteNode("mirror-1"); err == nil {
 		t.Fatal("deleting unknown node must fail")
+	}
+}
+
+func TestDeliveryRecordIdempotencyAndConflict(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := func(id string, seq int64, digest string) *DeliveryRecord {
+		return &DeliveryRecord{
+			Envelope: &model.Envelope{Payload: []byte("{}")},
+			Manifest: &model.DeliveryManifest{DeliveryID: id, Seq: seq, Issuer: "author", Environment: "prod"},
+			Digest:   digest,
+		}
+	}
+
+	if _, err := s.PutDelivery(rec("d1", 1, "sha256:aaa")); err != nil {
+		t.Fatal(err)
+	}
+	// 同一 id 同一摘要：幂等返回既有记录（不覆盖已分配的 seq）。
+	stored, err := s.PutDelivery(rec("d1", 9, "sha256:aaa"))
+	if err != nil || stored.Manifest.Seq != 1 {
+		t.Fatalf("idempotent retry must keep the stored record: %+v %v", stored, err)
+	}
+	// 同一 id 不同摘要：冲突。
+	if _, err := s.PutDelivery(rec("d1", 2, "sha256:bbb")); !errors.Is(err, ErrDeliveryConflict) {
+		t.Fatalf("conflicting delivery must be refused, got %v", err)
+	}
+	// 非法 id 不得落盘，也不得当目录穿越读取。
+	if _, err := s.PutDelivery(rec("../escape", 1, "sha256:aaa")); err == nil {
+		t.Fatal("malformed delivery id must be rejected")
+	}
+	if _, err := s.GetDelivery("../escape"); err == nil {
+		t.Fatal("malformed delivery id must be rejected on read")
+	}
+
+	// 序号单调；列表按 seq 倒序，since/limit 生效。
+	seq1, err := s.NextDeliverySeq()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seq2, err := s.NextDeliverySeq()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seq1 != 1 || seq2 != 2 {
+		t.Fatalf("delivery seq = %d,%d want 1,2", seq1, seq2)
+	}
+	if _, err := s.PutDelivery(rec("d2", 2, "sha256:ccc")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		since int64
+		limit int
+		want  []string
+	}{
+		{0, 0, []string{"d2", "d1"}},
+		{1, 0, []string{"d2"}},
+		{0, 1, []string{"d2"}},
+	} {
+		list, err := s.ListDeliveries(tc.since, tc.limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, r := range list {
+			got = append(got, r.Manifest.DeliveryID)
+		}
+		if strings.Join(got, ",") != strings.Join(tc.want, ",") {
+			t.Fatalf("ListDeliveries(%d,%d) = %v, want %v", tc.since, tc.limit, got, tc.want)
+		}
 	}
 }
 

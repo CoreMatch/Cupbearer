@@ -106,6 +106,81 @@ func (s *Server) handleListVersions(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"versions": out, "next_cursor": next})
 }
 
+// deliverySummary 是交付记录列表的条目。
+type deliverySummary struct {
+	DeliveryID  string   `json:"delivery_id"`
+	Seq         int64    `json:"seq"`
+	Issuer      string   `json:"issuer"`
+	IssuedAt    string   `json:"issued_at"`
+	Environment string   `json:"environment"`
+	Services    []string `json:"services"` // 按清单顺序的 service_id
+}
+
+// handleListDeliveries 按 seq 倒序返回 since 之后的交付摘要与下一页游标。
+func (s *Server) handleListDeliveries(c *gin.Context) {
+	if !s.requireDeliveryRead(c) {
+		return
+	}
+	var since int64
+	if q := c.Query("since"); q != "" {
+		if v, err := strconv.ParseInt(q, 10, 64); err == nil {
+			since = v
+		}
+	}
+	limit := 50
+	if v, err := strconv.Atoi(c.Query("limit")); err == nil && v > 0 && v <= 500 {
+		limit = v
+	}
+	recs, err := s.store.ListDeliveries(since, limit)
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	out := make([]deliverySummary, 0, len(recs))
+	for _, rec := range recs {
+		ids := make([]string, 0, len(rec.Manifest.Services))
+		for _, svc := range rec.Manifest.Services {
+			ids = append(ids, svc.ServiceID)
+		}
+		out = append(out, deliverySummary{
+			DeliveryID:  rec.Manifest.DeliveryID,
+			Seq:         rec.Manifest.Seq,
+			Issuer:      rec.Manifest.Issuer,
+			IssuedAt:    rec.Manifest.IssuedAt,
+			Environment: rec.Manifest.Environment,
+			Services:    ids,
+		})
+	}
+	// 游标 = 本批最高的 seq；没有更新时原样回显调用方给的 since。
+	cursor := c.Query("since")
+	if len(out) > 0 {
+		cursor = strconv.FormatInt(out[0].Seq, 10)
+	}
+	c.JSON(http.StatusOK, gin.H{"cursor": cursor, "deliveries": out})
+}
+
+// handleGetDelivery 原样返回一条交付记录的签名信封。
+func (s *Server) handleGetDelivery(c *gin.Context) {
+	if !s.requireDeliveryRead(c) {
+		return
+	}
+	id := c.Param("delivery")
+	if !store.DeliveryIDRe.MatchString(id) {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_id_invalid", "delivery_id must match "+store.DeliveryIDRe.String(), map[string]any{"pattern": store.DeliveryIDRe.String()}))
+		return
+	}
+	rec, err := s.store.GetDelivery(id)
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	if rec == nil {
+		abortMsg(c, http.StatusNotFound, models.Msg("dist_unknown_delivery", "unknown delivery", map[string]any{"delivery_id": id}))
+		return
+	}
+	c.JSON(http.StatusOK, rec.Envelope)
+}
+
 // hasPlatform 报告版本是否携带目标平台（或平台无关资源）。
 func hasPlatform(rec *store.VersionRecord, platform string) bool {
 	if platform == "" {
