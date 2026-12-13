@@ -17,6 +17,7 @@ import (
 
 	"HA-Cupbearer/internal/bootstrap"
 	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/delivery"
 	"HA-Cupbearer/internal/distribution"
 	distributionconfig "HA-Cupbearer/internal/distribution/config"
 	distributionserver "HA-Cupbearer/internal/distribution/server"
@@ -117,6 +118,21 @@ func main() {
 			cfg.Orchestration.ScanRoots, cfg.Orchestration.Tinyvisor.URL)
 	}
 
+	// 交付版本面：编排开启时装配（未配置 delivery.upstream_base_url 时不轮询、
+	// 不发现，端点返回空列表；行为与今天一致）。凭据只走凭据文件。
+	var deliveries *delivery.Service
+	if orch != nil {
+		deliveries, err = delivery.New(delivery.Options{
+			Config:      cfg.Orchestration.Delivery,
+			Credentials: creds,
+			Engine:      orch,
+		})
+		if err != nil {
+			log.Fatalf("load delivery config: %v", err)
+		}
+		deliveries.Start(ctx)
+	}
+
 	// 首次运行初始化层：独立于编排开关，全新机器开箱即用。
 	// 基础设施（MySQL/Redis 容器）经 docker CLI 驱动（端点探测与编排器同规则）。
 	dockerHost := cfg.Orchestration.Container.DockerHost
@@ -135,7 +151,7 @@ func main() {
 	webui.Start(context.Background())
 	defer webui.Stop()
 
-	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus, distributionNode)
+	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus, distributionNode, deliveries)
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
 	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的面板。

@@ -1,0 +1,351 @@
+package delivery
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"HA-Cupbearer/internal/artifact"
+	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/manifest"
+	"HA-Cupbearer/internal/models"
+	"HA-Cupbearer/internal/orchestrator"
+)
+
+// Engine 是交付侧对编排引擎的依赖面（生产实现 = *orchestrator.Orchestrator）。
+// 交付计划与应用只经这层复用既有引擎，不另起第二套部署实现。
+type Engine interface {
+	Projects() ([]orchestrator.ProjectView, error)
+	Project(project string) (orchestrator.ProjectView, error)
+	PinnedManifest(project, version string) (*manifest.Manifest, error)
+	PreflightDeploy(ctx context.Context, projects []string, group string, targets map[string]string) (*orchestrator.PreflightReport, error)
+	DeployTarget(ctx context.Context, project, version string) (*orchestrator.Run, error)
+	GetRun(id string) (*orchestrator.Run, error)
+	RetirePanelProject(ctx context.Context, project string) (string, error)
+	AdapterCapabilities() []orchestrator.AdapterCapability
+	RunInProgress() bool
+	StateDir() string
+	RetireMarkerExists(project string) bool
+}
+
+// ResolvedArtifact 是交付计划关心的产物解析结果（生产实现包装
+// artifact.ResolveGrailArtifact：签名链、版本清单与 digest 钉死都在其中）。
+type ResolvedArtifact struct {
+	Digest   string
+	Resource string
+	Size     int64
+	Version  string
+	Channel  string
+}
+
+// ArtifactResolver 核对交付钉住的产物在上游是否可解析且字节一致。
+type ArtifactResolver func(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (ResolvedArtifact, error)
+
+// defaultArtifactResolver 走既有产物解析，不另起一套。
+func defaultArtifactResolver(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (ResolvedArtifact, error) {
+	art, err := artifact.ResolveGrailArtifact(ctx, m, creds)
+	if err != nil {
+		return ResolvedArtifact{}, err
+	}
+	return ResolvedArtifact{
+		Digest:   art.Digest(),
+		Resource: art.Resource(),
+		Size:     art.Size(),
+		Version:  art.Version,
+		Channel:  art.Channel,
+	}, nil
+}
+
+// 生产实现即编排器本体；接口漂移在编译期暴露。
+var _ Engine = (*orchestrator.Orchestrator)(nil)
+
+// ErrNotFound 表示交付记录在本实例不存在。
+var ErrNotFound = errors.New("delivery not found")
+
+// ErrBusy 表示已有交付应用或编排运行在进行（单飞）。
+var ErrBusy = errors.New("an apply or orchestration run is already in progress")
+
+// ErrPlanChanged 表示调用方批准的 plan_digest 不是当前计划（409）。
+type ErrPlanChanged struct{ Current string }
+
+func (e *ErrPlanChanged) Error() string {
+	return fmt.Sprintf("plan changed since it was shown; current plan_digest %s", e.Current)
+}
+
+// ErrRefused 表示应用被拒绝（400）：未批准、策略拒绝、计划有阻断项或计划漂移。
+type ErrRefused struct {
+	Reason  string
+	Current string // 计划漂移时返回当前 plan_digest
+	Drift   bool
+}
+
+func (e *ErrRefused) Error() string { return e.Reason }
+
+// Options 构造 Service 的入参。
+type Options struct {
+	Config      models.DeliveryConfig
+	Credentials *config.Credentials
+	Engine      Engine
+	// StateDir 覆盖 delivery.state_dir（留空按配置，再留空取编排状态目录）。
+	StateDir string
+	// Upstream 覆盖默认的 Grail 节点客户端（测试注入）。
+	Upstream Upstream
+	// ResolveArtifact 覆盖产物解析（测试注入）。
+	ResolveArtifact ArtifactResolver
+}
+
+// Service 是交付版本发现、处置、计划与执行的本地门面。
+type Service struct {
+	cfg      models.DeliveryConfig
+	creds    *config.Credentials
+	engine   Engine
+	store    *Store
+	policy   *policySet
+	upstream Upstream
+	resolve  ArtifactResolver
+
+	mu         sync.Mutex // 保护记录读改写
+	discoverMu sync.Mutex // 串行化发现
+	applyMu    sync.Mutex // 应用单飞
+	applying   bool
+}
+
+// New 构造交付服务。配置非法（如未知处置值）直接报错，不静默降级。
+// upstream_base_url 为空时不装配上游、不轮询——行为与今天完全一致。
+func New(opts Options) (*Service, error) {
+	if opts.Engine == nil {
+		return nil, fmt.Errorf("delivery: orchestration engine is required")
+	}
+	policy, err := newPolicySet(opts.Config)
+	if err != nil {
+		return nil, err
+	}
+	dir := opts.StateDir
+	if dir == "" {
+		dir = opts.Config.StateDir
+	}
+	if dir == "" {
+		dir = filepath.Join(opts.Engine.StateDir(), "deliveries")
+	}
+	baselineDir := opts.Config.BaselineDir
+	if baselineDir == "" {
+		baselineDir = dir
+	}
+	s := &Service{
+		cfg:     opts.Config,
+		creds:   opts.Credentials,
+		engine:  opts.Engine,
+		store:   NewStore(dir, baselineDir),
+		policy:  policy,
+		resolve: opts.ResolveArtifact,
+	}
+	if s.resolve == nil {
+		s.resolve = defaultArtifactResolver
+	}
+	s.upstream = opts.Upstream
+	if s.upstream == nil && opts.Config.UpstreamBaseURL != "" {
+		s.upstream = newNodeUpstream(opts.Config.UpstreamBaseURL, opts.Credentials)
+	}
+	return s, nil
+}
+
+// Enabled 报告是否配置了发现上游（未配置 = 不轮询、端点返回空列表）。
+func (s *Service) Enabled() bool { return s.upstream != nil }
+
+// Start 按配置的间隔启动发现轮询（未配置上游时什么都不做）。
+// 发现失败只记日志，下一轮重试；游标只在整批落盘后推进，未处理项不丢。
+func (s *Service) Start(ctx context.Context) {
+	if !s.Enabled() {
+		return
+	}
+	interval := time.Duration(s.cfg.PollIntervalSeconds) * time.Second
+	if interval <= 0 {
+		interval = 60 * time.Second
+	}
+	s.noteInterruptedApplies()
+	go func() {
+		if err := s.Discover(ctx); err != nil {
+			log.Printf("delivery: discovery failed: %v", err)
+		}
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if err := s.Discover(ctx); err != nil {
+					log.Printf("delivery: discovery failed: %v", err)
+				}
+			}
+		}
+	}()
+}
+
+// noteInterruptedApplies 给重启前停在 applying 的记录留痕：执行可能被
+// 打断，下次应用会按稳定执行 ID 续跑（已成功的步骤不会重放）。
+func (s *Service) noteInterruptedApplies() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	records, err := s.store.List()
+	if err != nil {
+		log.Printf("delivery: read records: %v", err)
+		return
+	}
+	for _, rec := range records {
+		if rec.State != StateApplying {
+			continue
+		}
+		if !hasRunningExecution(rec) {
+			continue
+		}
+		rec.Notes = append(rec.Notes, fmt.Sprintf("%s apply interrupted by a restart; the next apply resumes it (finished steps are skipped by execution id)", time.Now().Format(time.RFC3339)))
+		if err := s.store.Save(rec); err != nil {
+			log.Printf("delivery: save record %s: %v", rec.DeliveryID, err)
+		}
+	}
+}
+
+func hasRunningExecution(rec *Record) bool {
+	for _, exec := range rec.Executions {
+		if exec.State == "running" {
+			return true
+		}
+	}
+	return false
+}
+
+// List 返回全部已发现交付的列表视图（最新在前）。
+func (s *Service) List() ([]Summary, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	records, err := s.store.List()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Summary, 0, len(records))
+	for _, rec := range records {
+		out = append(out, rec.SummaryOf())
+	}
+	return out, nil
+}
+
+// Get 返回一条交付的详情视图；不存在返回 ErrNotFound。
+func (s *Service) Get(id string) (*Detail, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.load(id)
+	if err != nil {
+		return nil, err
+	}
+	detail := rec.DetailOf()
+	return &detail, nil
+}
+
+// load 读取记录（调用方持有 s.mu）。
+func (s *Service) load(id string) (*Record, error) {
+	rec, err := s.store.Load(id)
+	if err != nil {
+		return nil, err
+	}
+	if rec == nil {
+		return nil, ErrNotFound
+	}
+	return rec, nil
+}
+
+// Approve 批准当前计划。调用方必须给出它看到的 plan_digest：与当前计划
+// 不一致即 409（并把当前计划落盘，详情端点随之呈现新计划）。
+func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.load(id)
+	if err != nil {
+		return nil, err
+	}
+	if rec.State == StateRejected || rec.Policy.Decision == DecisionReject {
+		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", id, rec.Policy.PendingReason)}
+	}
+	if rec.State == StateApplied || rec.State == StateApplying || rec.Policy.Decision == DecisionRegisterOnly {
+		// 不需要批准的交付：批准是空操作，如实返回当前详情（策略不会因此改变）。
+		detail := rec.DetailOf()
+		return &detail, nil
+	}
+
+	plan, err := s.derivePlan(ctx, rec)
+	if err != nil {
+		return nil, err
+	}
+	if plan.PlanDigest != planDigest {
+		rec.Plan = plan
+		s.disposition(rec, plan)
+		if err := s.store.Save(rec); err != nil {
+			return nil, err
+		}
+		return nil, &ErrPlanChanged{Current: plan.PlanDigest}
+	}
+
+	rec.Plan = plan
+	now := time.Now()
+	rec.Approval.Approved = true
+	rec.Approval.PlanDigest = plan.PlanDigest
+	rec.Approval.ApprovedAt = &now
+	rec.Approval.ApprovedBy = approvedBy
+	rec.State = StateApproved
+	rec.Policy.clearPending()
+	if comment = strings.TrimSpace(comment); comment != "" {
+		rec.Notes = append(rec.Notes, fmt.Sprintf("%s approval comment: %s", now.Format(time.RFC3339), comment))
+	}
+	if err := s.store.Save(rec); err != nil {
+		return nil, err
+	}
+	detail := rec.DetailOf()
+	return &detail, nil
+}
+
+// disposition 按策略结论与计划阻断项决定记录状态（调用方持有 s.mu）。
+func (s *Service) disposition(rec *Record, plan *Plan) {
+	blocked := len(plan.Blockers) > 0
+	approvalRequired := rec.Manifest.Constraints.ApprovalRequired || rec.Policy.Decision == DecisionWait ||
+		blocked || rec.RequiresHumanApproval
+	rec.Approval.Required = approvalRequired
+	rec.Approval.Approved = false
+	rec.Approval.PlanDigest = ""
+	rec.Approval.ApprovedAt = nil
+	rec.Approval.ApprovedBy = ""
+
+	switch {
+	case blocked:
+		rec.State = StatePendingApproval
+		rec.Policy.setPending(
+			fmt.Sprintf("plan %s has %d blocker(s); the adapter cannot express or satisfy them: %s",
+				shortDigest(plan.PlanDigest), len(plan.Blockers), plan.Blockers[0]),
+			"delivery_plan_blocked",
+			map[string]any{"plan_digest": plan.PlanDigest, "blockers": plan.Blockers})
+	case approvalRequired:
+		rec.State = StatePendingApproval
+		rec.Policy.setPending(
+			fmt.Sprintf("plan %s derived; waiting for an approval call that carries this plan_digest", shortDigest(plan.PlanDigest)),
+			"delivery_awaiting_approval",
+			map[string]any{"plan_digest": plan.PlanDigest})
+	default:
+		// auto-apply：策略本身即批准，交付立即可执行。
+		rec.State = StateApproved
+		rec.Approval.Approved = true
+		rec.Approval.PlanDigest = plan.PlanDigest
+		rec.Approval.ApprovedBy = "policy:" + rec.Policy.MatchedRule
+		rec.Policy.clearPending()
+	}
+}
+
+func shortDigest(digest string) string {
+	if len(digest) > len("sha256:")+12 {
+		return digest[:len("sha256:")+12]
+	}
+	return digest
+}

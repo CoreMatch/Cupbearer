@@ -81,6 +81,46 @@ type OrchestrationConfig struct {
 	// manager=aapanel 且清单声明 baremetal.process.panel 的项目不再只读：
 	// 编排器经本机 CLI 强校验重启。零值（enabled=false）保持旧的 foreign 语义。
 	PanelGuard PanelGuardConfig `yaml:"panel_guard" json:"panel_guard"`
+	// Delivery 为交付版本（交付记录）的发现与处置策略。零值
+	//（upstream_base_url 为空）= 不轮询、不发现，行为与今天完全一致。
+	Delivery DeliveryConfig `yaml:"delivery" json:"delivery"`
+}
+
+// DeliveryConfig 描述本实例如何从 Grail 上游发现交付记录并决定其处置。
+// 凭据（读令牌、根公钥）一律来自凭据文件，绝不进配置。
+type DeliveryConfig struct {
+	// UpstreamBaseURL 是提供 /v1/deliveries 的 Grail 节点（原站或镜像）。
+	// 空 = 不发现交付记录（路由仍在，返回空列表）。
+	UpstreamBaseURL string `yaml:"upstream_base_url" json:"upstream_base_url"`
+	// PollIntervalSeconds 是发现轮询间隔；0 取默认 60 秒。
+	PollIntervalSeconds int `yaml:"poll_interval_seconds" json:"poll_interval_seconds"`
+	// StateDir 存放交付记录、发现游标与执行记录；留空取
+	// <orchestration.state_dir>/deliveries。
+	StateDir string `yaml:"state_dir" json:"state_dir"`
+	// BaselineDir 存放"最近一次成功应用的交付"基线证据；留空取 StateDir。
+	BaselineDir string `yaml:"baseline_dir" json:"baseline_dir"`
+	// TrustedIssuers 是允许的 issuer 白名单；空 = 不限制（根密钥已背书）。
+	// 命中白名单外的交付一律 rejected 并记录理由，绝不静默忽略。
+	TrustedIssuers []string `yaml:"trusted_issuers" json:"trusted_issuers"`
+	// Environments 是允许的环境白名单；空 = 不限制。
+	Environments []string `yaml:"environments" json:"environments"`
+	// Rules 按声明顺序匹配，首条命中者决定处置；无规则命中时为 register-only。
+	Rules []DeliveryRule `yaml:"rules" json:"rules"`
+}
+
+// DeliveryRule 是一条交付处置规则。空字段 = 不约束该维度。
+// 服务级维度（channel、project_group）要求交付内**全部**服务都满足，
+// 变更类（change_class）要求覆盖交付声明的**全部** change_scope：
+// 宁严勿松，规则命中即代表整份交付都在它的语义之内。
+type DeliveryRule struct {
+	Name         string   `yaml:"name" json:"name"`
+	Environment  string   `yaml:"environment" json:"environment"`
+	Channel      string   `yaml:"channel" json:"channel"`
+	ProjectGroup string   `yaml:"project_group" json:"project_group"`
+	Issuer       string   `yaml:"issuer" json:"issuer"`
+	ChangeClass  []string `yaml:"change_class" json:"change_class"`
+	// Decision 取值：auto-apply | preview-pending-approval | register-only。
+	Decision string `yaml:"decision" json:"decision"`
 }
 
 // PanelGuardConfig 描述如何调用面板守卫插件。插件只接受 CLI 调用，

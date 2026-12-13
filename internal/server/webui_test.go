@@ -44,7 +44,7 @@ func ptrTrue() *bool { v := true; return &v }
 func getWebUI(t *testing.T, webui WebUIStatusSource) map[string]any {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	router := NewRouter(&models.Config{}, nil, "", nil, webui, DistributionStatus{}, nil)
+	router := NewRouter(&models.Config{}, nil, "", nil, webui, DistributionStatus{}, nil, nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/deploy/webui", nil))
 	if w.Code != http.StatusOK {

@@ -86,14 +86,25 @@ type grailVersionManifest struct {
 
 // GrailArtifact is a verified selection that can be staged without resolving latest again.
 type GrailArtifact struct {
-	digestHex   string // 期望的 sha256 十六进制
-	fetchURL    string // 规范取件 URL（绝对）
-	size        int64  // 清单声明大小（用于空间预检与流式上限）
-	Version     string
-	Channel     string
-	publishedAt time.Time
-	graceNote   string // 非空 = 版本处于宽限期（警告，钉住部署允许继续）
+	digestHex    string // 期望的 sha256 十六进制
+	resourceName string // 清单里被选中的资源名
+	fetchURL     string // 规范取件 URL（绝对）
+	size         int64  // 清单声明大小（用于空间预检与流式上限）
+	Version      string
+	Channel      string
+	publishedAt  time.Time
+	graceNote    string // 非空 = 版本处于宽限期（警告，钉住部署允许继续）
 }
+
+// Digest 返回已解析资源的不可变内容摘要（sha256:<64hex>）。
+// 交付计划据此核对"交付钉住的产物"与"上游解析出的产物"是同一份字节。
+func (a *GrailArtifact) Digest() string { return "sha256:" + a.digestHex }
+
+// Resource 返回已解析资源的名字。
+func (a *GrailArtifact) Resource() string { return a.resourceName }
+
+// Size 返回清单声明的资源字节数。
+func (a *GrailArtifact) Size() int64 { return a.size }
 
 // grailClient 是面向单个 Grail 节点的最小客户端。
 type grailClient struct {
@@ -322,12 +333,13 @@ func (cl *grailClient) resolveChannel(ctx context.Context, projectPub ed25519.Pu
 	}
 
 	out := &GrailArtifact{
-		digestHex:   strings.TrimPrefix(res.Digest, "sha256:"),
-		fetchURL:    cl.baseURL + res.URL,
-		size:        res.Size,
-		Version:     vm.Version,
-		Channel:     vm.Channel,
-		publishedAt: vm.PublishedAt,
+		digestHex:    strings.TrimPrefix(res.Digest, "sha256:"),
+		resourceName: res.Name,
+		fetchURL:     cl.baseURL + res.URL,
+		size:         res.Size,
+		Version:      vm.Version,
+		Channel:      vm.Channel,
+		publishedAt:  vm.PublishedAt,
 	}
 	if rr.Grace != nil {
 		out.graceNote = fmt.Sprintf("grail version %s/%s/%s is in grace period (removal at %s); pinned deploy proceeds",

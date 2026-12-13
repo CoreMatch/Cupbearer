@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"HA-Cupbearer/internal/bootstrap"
+	"HA-Cupbearer/internal/delivery"
 	distributionserver "HA-Cupbearer/internal/distribution/server"
 	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
@@ -20,17 +21,19 @@ type Handler struct {
 	webui            WebUIStatusSource // nil = 面板监督未装配
 	distribution     DistributionStatus
 	distributionNode *distributionserver.Server
+	deliveries       *delivery.Service // nil = 交付面未装配（端点仍在，返回空列表）
 }
 
 func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource) *Handler {
 	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, webui: webui}
 }
 
-func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus, distributionNode *distributionserver.Server) *gin.Engine {
+func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus, distributionNode *distributionserver.Server, deliveries *delivery.Service) *gin.Engine {
 	router := gin.Default()
 	handler := NewHandler(cfg, orch, deployToken, boot, webui)
 	handler.distribution = distribution
 	handler.distributionNode = distributionNode
+	handler.deliveries = deliveries
 
 	distributionAPI := router.Group("/api/v1/distribution")
 	distributionAPI.Use(handler.operatorAuth)
@@ -68,6 +71,12 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			deploy.POST("/rollback", handler.deployAuth, handler.PostDeployRollback)
 			deploy.POST("/panel/projects", handler.deployAuth, handler.PostPanelProject)
 			deploy.POST("/container/trigger", handler.deployAuth, handler.PostDeployContainerTrigger)
+			// 交付版本面（契约 1.18.0）：两个只读端点与既有只读面一致，
+			// 批准与应用经 deployAuth 强制 X-Deploy-Token（fail-closed）。
+			deploy.GET("/deliveries", handler.GetDeployDeliveries)
+			deploy.GET("/deliveries/:delivery", handler.GetDeployDelivery)
+			deploy.POST("/deliveries/:delivery/approve", handler.deployAuth, handler.PostDeployDeliveryApprove)
+			deploy.POST("/deliveries/:delivery/apply", handler.deployAuth, handler.PostDeployDeliveryApply)
 		}
 
 		// 首次运行初始化面（独立于 orchestration.enabled；变更面经

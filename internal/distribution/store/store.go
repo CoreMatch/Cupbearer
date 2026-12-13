@@ -11,6 +11,8 @@
 //	journal.jsonl                      变更日志（发布/移除，单调 id）
 //	blobs/sha256/<前2位>/<其余>          内容寻址字节
 //	nodes/<node-id>.json               已登记的下游节点身份
+//	deliveries/<delivery-id>.json      交付记录（信封+清单+内容摘要）
+//	deliveries/counter.json            交付记录序号计数
 //
 // 纪律：一切落盘走临时文件+原子改名；损坏可读性问题显式失败。
 package store
@@ -35,8 +37,15 @@ import (
 // ErrSizeCap 表示字节超过大小上限（兜底限制，D10）。
 var ErrSizeCap = errors.New("blob exceeds size cap")
 
+// ErrDeliveryConflict 表示同一 delivery_id 已登记但内容不同。
+var ErrDeliveryConflict = errors.New("delivery already recorded with different content")
+
 // DigestRe 校验 digest 形态：sha256:<64hex>。
 var DigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// DeliveryIDRe 校验交付记录 id：调用方生成、可重试；不含路径分隔符，
+// 因此可以直接用作落盘文件名。
+var DeliveryIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 
 // VersionRe 校验版本字符串：不透明标识符（D6），但必须 URL 安全——
 // 它要进规范 URL 的路径段。这是唯一的形态约束，不解读任何数字语义。
@@ -70,9 +79,18 @@ type VersionRecord struct {
 
 // JournalEntry 是变更日志的一行。
 type JournalEntry struct {
-	ID   int64            `json:"id"`
-	Type string           `json:"type"` // publish | remove
-	Ref  model.VersionRef `json:"ref"`
+	ID       int64            `json:"id"`
+	Type     string           `json:"type"` // publish | remove | delivery
+	Ref      model.VersionRef `json:"ref"`
+	Delivery string           `json:"delivery,omitempty"` // 仅 type=delivery
+}
+
+// DeliveryRecord 是一条交付记录的完整本地记录：签名信封（原样转发）+
+// 解析出的清单 + 调用方内容摘要（幂等重试与冲突判定的依据）。
+type DeliveryRecord struct {
+	Envelope *model.Envelope         `json:"envelope"`
+	Manifest *model.DeliveryManifest `json:"manifest"`
+	Digest   string                  `json:"digest"`
 }
 
 // Store 是单进程内的存储门面（互斥保护；落盘原子）。
@@ -484,12 +502,124 @@ func (s *Store) ReferencedBy(ref model.VersionRef) ([]model.VersionRef, error) {
 	return refs, nil
 }
 
+// --- 交付记录 ---
+
+func (s *Store) deliveryDir() string { return filepath.Join(s.dataDir, "deliveries") }
+
+func (s *Store) deliveryPath(id string) string {
+	return filepath.Join(s.deliveryDir(), id+".json")
+}
+
+func (s *Store) deliveryCounterPath() string {
+	return filepath.Join(s.deliveryDir(), "counter.json")
+}
+
+// GetDelivery 读取一条交付记录；不存在返回 (nil, nil)。
+func (s *Store) GetDelivery(id string) (*DeliveryRecord, error) {
+	if !DeliveryIDRe.MatchString(id) {
+		return nil, fmt.Errorf("malformed delivery id %q", id)
+	}
+	var rec DeliveryRecord
+	err := readJSON(s.deliveryPath(id), &rec)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &rec, nil
+}
+
+// PutDelivery 按 delivery_id 落盘一条交付记录（原子写）。
+// 同一 delivery_id 且内容摘要一致时返回既有记录（幂等重试）；
+// 摘要不同返回 ErrDeliveryConflict。
+func (s *Store) PutDelivery(rec *DeliveryRecord) (*DeliveryRecord, error) {
+	if rec == nil || rec.Manifest == nil || !DeliveryIDRe.MatchString(rec.Manifest.DeliveryID) {
+		return nil, fmt.Errorf("malformed delivery record")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var existing DeliveryRecord
+	err := readJSON(s.deliveryPath(rec.Manifest.DeliveryID), &existing)
+	if err == nil {
+		if existing.Digest == rec.Digest {
+			return &existing, nil
+		}
+		return nil, ErrDeliveryConflict
+	}
+	if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if err := atomicWriteJSON(s.deliveryPath(rec.Manifest.DeliveryID), rec); err != nil {
+		return nil, err
+	}
+	return rec, nil
+}
+
+// NextDeliverySeq 分配交付记录的单调序号（跨渠道，原站分配）。
+func (s *Store) NextDeliverySeq() (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var counter struct {
+		Next int64 `json:"next"`
+	}
+	if err := readJSON(s.deliveryCounterPath(), &counter); err != nil && !os.IsNotExist(err) {
+		return 0, err
+	}
+	counter.Next++
+	if err := atomicWriteJSON(s.deliveryCounterPath(), &counter); err != nil {
+		return 0, err
+	}
+	return counter.Next, nil
+}
+
+// ListDeliveries 返回 seq 大于 since 的交付记录，按 seq 倒序，最多 limit 条
+// （limit <= 0 表示不截断）。
+func (s *Store) ListDeliveries(since int64, limit int) ([]*DeliveryRecord, error) {
+	entries, err := os.ReadDir(s.deliveryDir())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out []*DeliveryRecord
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".json") || name == "counter.json" {
+			continue
+		}
+		rec, err := s.GetDelivery(strings.TrimSuffix(name, ".json"))
+		if err != nil {
+			return nil, err
+		}
+		if rec == nil || rec.Manifest == nil || rec.Manifest.Seq <= since {
+			continue
+		}
+		out = append(out, rec)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Manifest.Seq > out[j].Manifest.Seq })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
 // --- 变更日志（journal） ---
 
 func (s *Store) journalPath() string { return filepath.Join(s.dataDir, "journal.jsonl") }
 
 // AppendJournal 追加一条变更并返回其 id。
 func (s *Store) AppendJournal(typ string, ref model.VersionRef) (int64, error) {
+	return s.appendJournal(typ, ref, "")
+}
+
+// AppendDeliveryJournal 追加一条交付记录的变更（交付跨渠道，无版本引用）。
+func (s *Store) AppendDeliveryJournal(deliveryID string) (int64, error) {
+	return s.appendJournal("delivery", model.VersionRef{}, deliveryID)
+}
+
+func (s *Store) appendJournal(typ string, ref model.VersionRef, delivery string) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entries, err := s.readJournalLocked()
@@ -498,12 +628,12 @@ func (s *Store) AppendJournal(typ string, ref model.VersionRef) (int64, error) {
 	}
 	var last int64
 	for _, entry := range entries {
-		if entry.Type == typ && entry.Ref == ref {
+		if entry.Type == typ && entry.Ref == ref && entry.Delivery == delivery {
 			return entry.ID, nil
 		}
 		last = entry.ID
 	}
-	entry := JournalEntry{ID: last + 1, Type: typ, Ref: ref}
+	entry := JournalEntry{ID: last + 1, Type: typ, Ref: ref, Delivery: delivery}
 	line, err := json.Marshal(entry)
 	if err != nil {
 		return 0, err

@@ -539,6 +539,123 @@ func (s *Server) handleCancelDeprecate(c *gin.Context) {
 	artifactActionSuccess(c, gin.H{"grace": false})
 }
 
+// --- 交付记录（交付版本，原站根密钥签署） ---
+
+// handleSubmitDelivery 登记一条交付记录：校验 → 幂等/冲突判定 → 分配 seq、
+// 记录 issuer（匹配到的发布令牌名）→ 根密钥签名 → 原子落盘 + 记变更日志。
+// 幂等按 delivery_id：内容一致的重试回 200 并原样返回既有信封，
+// 同一 id 内容不同回 409。
+func (s *Server) handleSubmitDelivery(c *gin.Context) {
+	if !s.requireOrigin(c) {
+		return
+	}
+	if !s.requirePublishAny(c) {
+		return
+	}
+	issuer, ok := matchedPublishToken(s.creds.PublishTokens, bearerOf(c))
+	if !ok {
+		abortMsg(c, http.StatusUnauthorized, models.Msg("dist_publish_token_required", "publish token required", nil))
+		return
+	}
+
+	var req model.SubmitDeliveryRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_request_parse_failed", "parse delivery request: "+err.Error(), map[string]any{"detail": err.Error()}))
+		return
+	}
+	if !store.DeliveryIDRe.MatchString(req.DeliveryID) {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_id_invalid", "delivery_id must match "+store.DeliveryIDRe.String(), map[string]any{"pattern": store.DeliveryIDRe.String()}))
+		return
+	}
+	if req.Environment == "" {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_environment_required", "environment is required", nil))
+		return
+	}
+	if len(req.Services) == 0 {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_no_services", "at least one service required", nil))
+		return
+	}
+	if req.EnvManifest.Path == "" || req.EnvManifest.Revision == "" {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_env_manifest_required", "env_manifest.path and env_manifest.revision are required", map[string]any{"path": req.EnvManifest.Path, "revision": req.EnvManifest.Revision}))
+		return
+	}
+	if !store.DigestRe.MatchString(req.EnvManifest.Digest) {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_env_manifest_digest_malformed", "env_manifest.digest must be sha256:<64hex>", map[string]any{"digest": req.EnvManifest.Digest}))
+		return
+	}
+	seen := make(map[string]bool, len(req.Services))
+	for _, svc := range req.Services {
+		if seen[svc.ServiceID] {
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_duplicate_service", "duplicate service_id: "+svc.ServiceID, map[string]any{"service_id": svc.ServiceID}))
+			return
+		}
+		seen[svc.ServiceID] = true
+		if !store.DigestRe.MatchString(svc.Artifact.Digest) {
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_artifact_digest_malformed", "service "+svc.ServiceID+": malformed artifact digest", map[string]any{"service_id": svc.ServiceID, "digest": svc.Artifact.Digest}))
+			return
+		}
+	}
+
+	s.publishMu.Lock()
+	defer s.publishMu.Unlock()
+
+	manifest := req.Manifest()
+	digest, err := manifest.ContentDigest()
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	existing, err := s.store.GetDelivery(req.DeliveryID)
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	if existing != nil {
+		if existing.Digest != digest {
+			abortMsg(c, http.StatusConflict, models.Msg("dist_delivery_conflict", "delivery_id already recorded with different content", map[string]any{"delivery_id": req.DeliveryID}))
+			return
+		}
+		c.JSON(http.StatusOK, existing.Envelope)
+		return
+	}
+
+	seq, err := s.store.NextDeliverySeq()
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	manifest.Seq = seq
+	manifest.Issuer = issuer.Name
+
+	s.mu.Lock()
+	rootKeyID := s.keyring.Root.KeyID
+	s.mu.Unlock()
+	rootKey, err := s.rootPrivateKey()
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	env, err := signing.SignEnvelope(manifest, rootKeyID, rootKey)
+	if err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	stored, err := s.store.PutDelivery(&store.DeliveryRecord{Envelope: env, Manifest: &manifest, Digest: digest})
+	if err != nil {
+		if errors.Is(err, store.ErrDeliveryConflict) {
+			abortMsg(c, http.StatusConflict, models.Msg("dist_delivery_conflict", "delivery_id already recorded with different content", map[string]any{"delivery_id": req.DeliveryID}))
+			return
+		}
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	if _, err := s.store.AppendDeliveryJournal(req.DeliveryID); err != nil {
+		abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+		return
+	}
+	c.JSON(http.StatusCreated, stored.Envelope)
+}
+
 // --- 镜像同步（只拉不推，D11） ---
 
 func (s *Server) handleSyncChanges(c *gin.Context) {
@@ -563,8 +680,21 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 	}
 
 	var manifests []model.Envelope
+	var deliveries []model.Envelope
 	var removed []model.VersionRef
 	for _, e := range entries {
+		if e.Type == "delivery" {
+			// 交付记录跨渠道：不按节点的渠道权限过滤。
+			rec, err := s.store.GetDelivery(e.Delivery)
+			if err != nil {
+				abortMsg(c, http.StatusInternalServerError, internalErrorMessage(err))
+				return
+			}
+			if rec != nil {
+				deliveries = append(deliveries, *rec.Envelope)
+			}
+			continue
+		}
 		if !nodeChannelAllowed(info.Channels, e.Ref.Channel) {
 			continue
 		}
@@ -584,12 +714,13 @@ func (s *Server) handleSyncChanges(c *gin.Context) {
 	}
 
 	out := model.SyncChanges{
-		Cursor:    cursor,
-		Tier:      s.Tier(),
-		Keyring:   s.store.Keyring(),
-		States:    s.store.States(),
-		Manifests: manifests,
-		Removed:   removed,
+		Cursor:     cursor,
+		Tier:       s.Tier(),
+		Keyring:    s.store.Keyring(),
+		States:     s.store.States(),
+		Manifests:  manifests,
+		Deliveries: deliveries,
+		Removed:    removed,
 	}
 	c.JSON(http.StatusOK, out)
 }

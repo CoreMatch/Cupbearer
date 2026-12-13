@@ -9,6 +9,9 @@
 //   - 只读解析面（/v1/keyring、/v1/revocations、/v1/projects/...）
 //   - 发布与维护面（POST /v1/blobs、POST .../versions、yank、deprecate、admin）
 //   - 镜像同步面（GET /v1/sync/changes，节点身份鉴权）
+//
+// 另有一族交付记录面（/v1/deliveries，原站根密钥签署；见 MC-Contract
+// grail.yaml 0.3.0）。
 package server
 
 import (
@@ -53,6 +56,11 @@ func NewRouter(s *Server) *gin.Engine {
 
 	// --- 镜像同步（节点身份） ---
 	r.GET("/v1/sync/changes", s.handleSyncChanges)
+
+	// --- 交付记录（交付版本，原站根密钥签署） ---
+	r.POST("/v1/deliveries", s.handleSubmitDelivery)
+	r.GET("/v1/deliveries", s.handleListDeliveries)
+	r.GET("/v1/deliveries/:delivery", s.handleGetDelivery)
 
 	// --- 原站项目管理、各节点的直接下游管理 ---
 	r.POST("/v1/admin/projects", s.handleAdminRegisterProject)
