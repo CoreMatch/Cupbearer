@@ -180,6 +180,7 @@ func (s *Service) execute(id, execID string) {
 	s.mu.Unlock()
 
 	runs := map[string]*orchestrator.Run{}
+	s.seedRuns(runs, rec, steps)
 	for i, step := range steps {
 		stepID := stepExecutionID(digest, i, step)
 
@@ -278,6 +279,37 @@ func executionIndex(rec *Record, execID string) int {
 		}
 	}
 	return -1
+}
+
+// seedRuns 把已记录的成功部署步骤对应的编排运行读回来（调用方持有 s.mu）。
+// 续跑时后续的部署后验证按真实运行结果判定，而不是凭空认定或直接判失败。
+func (s *Service) seedRuns(runs map[string]*orchestrator.Run, rec *Record, steps []Step) {
+	byName := map[string]Step{}
+	for _, step := range steps {
+		if step.Check == "deploy" {
+			byName[step.Name] = step
+		}
+	}
+	for _, exec := range rec.Executions {
+		for _, step := range exec.Steps {
+			if !step.OK {
+				continue
+			}
+			runID, _ := step.DetailParams["run_id"].(string)
+			if runID == "" {
+				continue
+			}
+			plan, ok := byName[step.Name]
+			if !ok {
+				continue
+			}
+			run, err := s.engine.GetRun(runID)
+			if err != nil {
+				continue
+			}
+			runs[plan.Project] = run
+		}
+	}
 }
 
 // runStep 执行一步并返回记录（失败如实返回，不降级）。

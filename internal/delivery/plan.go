@@ -406,7 +406,7 @@ func (s *Service) addDesiredStateStep(b *planBuilder, svc model.DeliveryService,
 
 	name := "verify-topology-" + svc.ServiceID
 	if len(diffs) == 0 {
-		b.add(verifyStep(name, "verify", svc.ServiceID, view.Project, "topology",
+		b.add(verifyStep(name, "verify", svc.ServiceID, view.Project, "desired-state",
 			"desired state matches the local manifest and deployment context"))
 		return
 	}
@@ -490,15 +490,15 @@ func (s *Service) verifyArtifactPin(ctx context.Context, svc model.DeliveryServi
 		return fmt.Sprintf("artifact %s/%s@%s is not resolvable from the upstream: %v",
 			svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, err), false
 	}
-	if resolved.Digest() != svc.Artifact.Digest {
+	if resolved.Digest != svc.Artifact.Digest {
 		return fmt.Sprintf("upstream resolves %s for %s/%s@%s, the delivery pins %s",
-			resolved.Digest(), svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, svc.Artifact.Digest), false
+			resolved.Digest, svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, svc.Artifact.Digest), false
 	}
-	if svc.Artifact.Resource != "" && resolved.Resource() != svc.Artifact.Resource {
-		return fmt.Sprintf("upstream resolves resource %q, the delivery pins %q", resolved.Resource(), svc.Artifact.Resource), false
+	if svc.Artifact.Resource != "" && resolved.Resource != svc.Artifact.Resource {
+		return fmt.Sprintf("upstream resolves resource %q, the delivery pins %q", resolved.Resource, svc.Artifact.Resource), false
 	}
-	if svc.Artifact.Size != 0 && resolved.Size() != svc.Artifact.Size {
-		return fmt.Sprintf("upstream resolves %d bytes, the delivery pins %d", resolved.Size(), svc.Artifact.Size), false
+	if svc.Artifact.Size != 0 && resolved.Size != svc.Artifact.Size {
+		return fmt.Sprintf("upstream resolves %d bytes, the delivery pins %d", resolved.Size, svc.Artifact.Size), false
 	}
 	return fmt.Sprintf("artifact %s/%s@%s resolves from the upstream with digest %s (signature chain verified)",
 		svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, svc.Artifact.Digest), true

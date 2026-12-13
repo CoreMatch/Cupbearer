@@ -25,6 +25,7 @@ type Engine interface {
 	PinnedManifest(project, version string) (*manifest.Manifest, error)
 	PreflightDeploy(ctx context.Context, projects []string, group string, targets map[string]string) (*orchestrator.PreflightReport, error)
 	DeployTarget(ctx context.Context, project, version string) (*orchestrator.Run, error)
+	GetRun(id string) (*orchestrator.Run, error)
 	RetirePanelProject(ctx context.Context, project string) (string, error)
 	AdapterCapabilities() []orchestrator.AdapterCapability
 	RunInProgress() bool
@@ -32,8 +33,33 @@ type Engine interface {
 	RetireMarkerExists(project string) bool
 }
 
+// ResolvedArtifact 是交付计划关心的产物解析结果（生产实现包装
+// artifact.ResolveGrailArtifact：签名链、版本清单与 digest 钉死都在其中）。
+type ResolvedArtifact struct {
+	Digest   string
+	Resource string
+	Size     int64
+	Version  string
+	Channel  string
+}
+
 // ArtifactResolver 核对交付钉住的产物在上游是否可解析且字节一致。
-type ArtifactResolver func(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (*artifact.GrailArtifact, error)
+type ArtifactResolver func(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (ResolvedArtifact, error)
+
+// defaultArtifactResolver 走既有产物解析，不另起一套。
+func defaultArtifactResolver(ctx context.Context, m *manifest.Manifest, creds *config.Credentials) (ResolvedArtifact, error) {
+	art, err := artifact.ResolveGrailArtifact(ctx, m, creds)
+	if err != nil {
+		return ResolvedArtifact{}, err
+	}
+	return ResolvedArtifact{
+		Digest:   art.Digest(),
+		Resource: art.Resource(),
+		Size:     art.Size(),
+		Version:  art.Version,
+		Channel:  art.Channel,
+	}, nil
+}
 
 // 生产实现即编排器本体；接口漂移在编译期暴露。
 var _ Engine = (*orchestrator.Orchestrator)(nil)
@@ -119,7 +145,7 @@ func New(opts Options) (*Service, error) {
 		resolve: opts.ResolveArtifact,
 	}
 	if s.resolve == nil {
-		s.resolve = artifact.ResolveGrailArtifact
+		s.resolve = defaultArtifactResolver
 	}
 	s.upstream = opts.Upstream
 	if s.upstream == nil && opts.Config.UpstreamBaseURL != "" {
@@ -242,11 +268,11 @@ func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comme
 	if err != nil {
 		return nil, err
 	}
-	if rec.State == StateRejected || rec.Policy.Decision == DecisionRegisterOnly || rec.Policy.Decision == DecisionReject {
-		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s is not approvable (policy decision %q)", id, rec.Policy.Decision)}
+	if rec.State == StateRejected || rec.Policy.Decision == DecisionReject {
+		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", id, rec.Policy.PendingReason)}
 	}
-	if rec.State == StateApplied || rec.State == StateApplying {
-		// 已应用或正在应用：无计划可批，如实返回当前详情（批准是空操作）。
+	if rec.State == StateApplied || rec.State == StateApplying || rec.Policy.Decision == DecisionRegisterOnly {
+		// 不需要批准的交付：批准是空操作，如实返回当前详情（策略不会因此改变）。
 		detail := rec.DetailOf()
 		return &detail, nil
 	}

@@ -86,8 +86,7 @@ func (s *Store) List() ([]*Record, error) {
 		}
 		rec, err := s.Load(e.Name()[:len(e.Name())-len(".json")])
 		if err != nil {
-			// 单条损坏不得掩盖其余记录：跳过并继续（调用方无从知晓，
-			// 故损坏必须显式失败——这里直接返回错误，不静默丢记录）。
+			// 记录损坏必须显式失败：静默跳过等于丢掉一条交付。
 			return nil, fmt.Errorf("load delivery record %s: %w", e.Name(), err)
 		}
 		if rec != nil {
