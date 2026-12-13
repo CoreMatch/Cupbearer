@@ -179,6 +179,19 @@ type Baremetal struct {
 	Process  ProcessSpec  `yaml:"process" json:"process"`
 	Install  InstallSpec  `yaml:"install" json:"install"`
 	Artifact ArtifactSpec `yaml:"artifact" json:"artifact"`
+	// StateRoot 为显式指定的服务自有状态目录（规格 §10）：整棵树纳入部署恢复
+	// 范围，服务往里面加文件不必改声明。路径相对安装根目录。
+	StateRoot string `yaml:"state_root,omitempty" json:"state_root,omitempty"`
+	// ProtectedPaths 声明交付物替换前必须备份的文件与目录（契约 1.19.0 / 规格 §3）：
+	// 相对单元授权根（安装根目录）。声明即把这些路径纳入部署恢复范围；越界或与
+	// Cupbearer 拥有的可执行文件重叠的声明在捕获前被拒绝。
+	ProtectedPaths []string `yaml:"protected_paths,omitempty" json:"protected_paths,omitempty"`
+}
+
+// DeclaresProtectedPaths 报告该单元是否声明了受保护路径（快照步骤的前提）。
+func (m *Manifest) DeclaresProtectedPaths() bool {
+	return m != nil &&
+		(len(m.Baremetal.ProtectedPaths) > 0 || strings.TrimSpace(m.Baremetal.StateRoot) != "")
 }
 
 type ProcessSpec struct {

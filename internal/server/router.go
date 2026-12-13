@@ -74,6 +74,12 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			// 交付版本面（契约 1.18.0）：两个只读端点与既有只读面一致，
 			// 批准与应用经 deployAuth 强制 X-Deploy-Token（fail-closed）。
 			deploy.GET("/deliveries", handler.GetDeployDeliveries)
+			// 快照目录面（契约 1.19.0 §9）：基线载荷含业务状态，四个端点全部
+			// 要求部署令牌（未配置令牌时 fail-closed 503）。
+			deploy.GET("/snapshots", handler.deployAuth, handler.GetDeploySnapshots)
+			deploy.GET("/snapshots/:snapshot", handler.deployAuth, handler.GetDeploySnapshot)
+			deploy.DELETE("/snapshots/:snapshot", handler.deployAuth, handler.DeleteDeploySnapshot)
+			deploy.GET("/snapshots/:snapshot/download", handler.deployAuth, handler.DownloadDeploySnapshot)
 			deploy.GET("/deliveries/:delivery", handler.GetDeployDelivery)
 			deploy.POST("/deliveries/:delivery/approve", handler.deployAuth, handler.PostDeployDeliveryApprove)
 			deploy.POST("/deliveries/:delivery/apply", handler.deployAuth, handler.PostDeployDeliveryApply)

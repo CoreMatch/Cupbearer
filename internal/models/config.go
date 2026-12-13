@@ -89,6 +89,22 @@ type OrchestrationConfig struct {
 	// ordinary_dir。本期只实装 ordinary_dir，选中未实装后端由 preflight
 	// 以 unsupported 阻断，不静默替换。
 	BaremetalBackend map[string]string `yaml:"baremetal_backend,omitempty" json:"baremetal_backend,omitempty"`
+	// Retention 是基线快照的保留策略（契约 1.19.0 §10 / RetentionUsage）。零值
+	// 取内置缺省：已收口基线 24h 过期、每单元至多 3 个 eligible、字节帽不限。
+	// 被失败运行恢复 / 待合并 / 在飞事务 / 下载钉住的基线不受这些上限驱逐。
+	Retention SnapshotRetentionConfig `yaml:"retention,omitempty" json:"retention,omitempty"`
+}
+
+// SnapshotRetentionConfig 是快照保留上限（0/空 = 用内置缺省，不是「关闭」）。
+type SnapshotRetentionConfig struct {
+	// AgeHours 是「不再被需要」之后保留的小时数（默认 24）。
+	AgeHours int `yaml:"age_hours,omitempty" json:"age_hours,omitempty"`
+	// MaxEligible 是每单元保留的 eligible 基线数上限（默认 3）。
+	MaxEligible int `yaml:"max_eligible,omitempty" json:"max_eligible,omitempty"`
+	// OperatorBytes 是整机（操作员级）eligible 字节帽。
+	OperatorBytes int64 `yaml:"operator_bytes,omitempty" json:"operator_bytes,omitempty"`
+	// ProjectBytes 按项目名设 eligible 字节帽。
+	ProjectBytes map[string]int64 `yaml:"project_bytes,omitempty" json:"project_bytes,omitempty"`
 }
 
 // DeliveryConfig 描述本实例如何从 Grail 上游发现交付记录并决定其处置。

@@ -119,6 +119,9 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		if err := tx.Close(state, detail); err != nil {
 			res.Steps = append(res.Steps, StepRecord{Name: "journal-close", Detail: err.Error()})
 		}
+		// 收口即更新基线保留态：成功/已回滚 → 转入历史保留（一次验证成功的新
+		// 状态取代旧的待恢复基线）；失败 → 钉住待操作员按同一校验重试恢复。
+		o.settleSnapshotTx(m.Project, txID, state)
 	}
 	// 任何早退路径都必须收口事务（不静默）。
 	defer func() {
@@ -179,12 +182,15 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		return
 	}
 
-	// 3. 快照：替换前捕获受保护路径（§9）。失败置 partial/absent 语义，
-	//    不阻断但如实呈现；快照字节存 Cupbearer 存储目录。
+	// 3. 快照：替换前捕获受保护路径基线（规格 §3/§9）。基线建不起来就阻断
+	//    激活——不静默降级为「无快照部署」；快照字节存 Cupbearer 存储目录。
 	snap := o.captureSnapshotTx(m, eff, tx, "deploy:"+run.ID, deployVersion, activeBefore, "manual")
 	res.SnapshotID = snap.ID
 	res.SnapshotStatus = string(snap.Status)
 	res.ProtectedPaths = snap.ProtectedPaths
+	if snap.ID != "" {
+		run.SnapshotIDs = append(run.SnapshotIDs, snap.ID)
+	}
 	if !addStep("snapshot", snap.Err, snap.detailLine()) {
 		res.Outcome = OutcomeFailed
 		res.Detail = "snapshot capture failed: " + snap.Err.Error()
@@ -366,6 +372,7 @@ func (o *Orchestrator) rollbackFlatManaged(run *Run, m *manifest.Manifest, eff e
 		if txOpen {
 			txOpen = false
 			_ = tx.Close(state, detail)
+			o.settleSnapshotTx(m.Project, txID, state)
 		}
 	}
 	defer func() {
@@ -383,6 +390,9 @@ func (o *Orchestrator) rollbackFlatManaged(run *Run, m *manifest.Manifest, eff e
 	res.SnapshotID = snap.ID
 	res.SnapshotStatus = string(snap.Status)
 	res.ProtectedPaths = snap.ProtectedPaths
+	if snap.ID != "" {
+		run.SnapshotIDs = append(run.SnapshotIDs, snap.ID)
+	}
 	res.Steps = append(res.Steps, StepRecord{Name: "snapshot", OK: snap.Err == nil, Detail: snap.detailLine()})
 	if snap.Err != nil {
 		res.Outcome = OutcomeFailed

@@ -140,6 +140,9 @@ type Run struct {
 	// in-flight run 如实记录 backend + identifiers，重启后可对账）。
 	Backend string `json:"backend,omitempty"`
 	TxID    string `json:"tx_id,omitempty"`
+	// SnapshotIDs 列出本次运行捕获的基线快照（契约 1.19.0 run.snapshot_ids）：
+	// 每次受保护路径捕获一个，可跨多个单元。
+	SnapshotIDs []string `json:"snapshot_ids,omitempty"`
 }
 
 // addNote 同步追加运行备注的原文与结构化伴生条目。
@@ -156,6 +159,9 @@ type Orchestrator struct {
 	store  *Store
 	// bmJournal 是裸机部署事务 journal（懒建，进程内唯一写入口）。
 	bmJournal *Journal
+	// snapMu 守护 snapDownloads（下载在飞计数＝快照下载钉住，规格 §9/§10）。
+	snapMu        sync.Mutex
+	snapDownloads map[string]int
 	// guard 为面板守卫插件客户端；panel_guard.enabled=false 时为 nil
 	// （所有 aapanel 项目回到只读 foreign 语义）。
 	guard *panelguard.Client
@@ -371,6 +377,12 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		return nil, &ErrPreflightBlocked{Report: report}
 	}
 
+	// 运行开局对账（规格 §4.5、§10）：上次进程崩溃遗留的未收口事务按在位字节
+	// 分类复位，基线快照的钉住与保留状态同步补齐。结论进 run notes——降级
+	// 必须可被看见，不静默。
+	findings, recErr := o.Reconcile()
+	o.reconcileSnapshotsFromJournal()
+
 	run := &Run{
 		Type:      "deploy",
 		State:     "running",
@@ -379,6 +391,23 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		Results:   map[string]*ProjectResult{},
 		Preflight: report,
 		StartedAt: time.Now(),
+	}
+	for _, f := range findings {
+		switch f.Classification {
+		case RecoveryNotActivated, RecoveryApplied:
+			continue // 与声明一致，无需上报
+		}
+		text := fmt.Sprintf("recovery reconcile: %s transaction %s classified %s", f.Project, f.TxID, f.Classification)
+		if f.Detail != "" {
+			text += " — " + f.Detail
+		}
+		run.addNote(models.Message{Text: text,
+			Code:   "run_recovery_" + string(f.Classification),
+			Params: map[string]any{"project": f.Project, "tx_id": f.TxID, "classification": string(f.Classification)}})
+	}
+	if recErr != nil {
+		run.addNote(models.Message{Text: "recovery reconcile failed: " + recErr.Error(),
+			Code: "run_journal_unavailable", Params: map[string]any{"detail": recErr.Error()}})
 	}
 
 	o.mu.Lock()
@@ -1216,6 +1245,19 @@ type ProjectStatusView struct {
 	// 裸机运行时（契约 1.19.0 扩展，容器/插件项目不出现）：运行时目录与布局。
 	RuntimeDir string `json:"runtime_dir,omitempty"`
 	Layout     string `json:"layout,omitempty"`
+	// BinaryPath 是进程管理器实际启动的可执行文件路径；BinarySHA256 是最近
+	// 一次核实在位字节的摘要（按活动版本的登记记录给出）。
+	BinaryPath     string   `json:"binary_path,omitempty"`
+	BinarySHA256   string   `json:"binary_sha256,omitempty"`
+	ProtectedPaths []string `json:"protected_paths,omitempty"`
+	// MigrationRequired：单元仍是 legacy current/releases 布局，常规更新被阻断。
+	MigrationRequired bool `json:"migration_required,omitempty"`
+	// RollbackAvailable：本地留存的版本字节能否满足一次回滚（分发缓存不算）；
+	// 为 false 时 RollbackReasonCode 给出稳定原因（run_* 伴生）。
+	RollbackAvailable bool   `json:"rollback_available"`
+	RollbackCode      string `json:"rollback_reason_code,omitempty"`
+	// LatestSnapshotID：该单元最近一次登记的基线（不论可用性）。
+	LatestSnapshotID string `json:"latest_snapshot_id,omitempty"`
 	// Healthy 判定结果与健康探测原文。
 	Healthy *bool  `json:"healthy,omitempty"`
 	Detail  string `json:"detail,omitempty"`
@@ -1234,6 +1276,70 @@ type StatusReport struct {
 	TinyvisorReachable bool                   `json:"tinyvisor_reachable"`
 	ProcessManagers    []ProcessManagerStatus `json:"process_managers"`
 	Projects           []ProjectStatusView    `json:"projects"`
+	// Retention 是每单元的快照保留用量与已实施的驱逐（契约 1.19.0）。
+	Retention []SnapshotRetentionUsage `json:"retention,omitempty"`
+}
+
+// fillBaremetalStatus 补齐裸机单元的状态面扩展（契约 1.19.0
+// OrchestrationStatusProject）：可执行文件路径与摘要、受保护路径声明、
+// 迁移要求、回滚可行性与最近登记的基线。容器/插件/foreign 单元不调用。
+func (o *Orchestrator) fillBaremetalStatus(view *ProjectStatusView, m *manifest.Manifest, eff effective) {
+	if eff.root == "" {
+		return
+	}
+	view.BinaryPath = exePath(m, eff)
+	view.MigrationRequired = eff.isLegacyLayout()
+	if paths, _, derr := o.protectedDeclaration(m, eff); derr == nil {
+		view.ProtectedPaths = paths
+	}
+	if view.ActiveVersion != "" {
+		if rec, rerr := o.loadReleaseRecord(m.Project, view.ActiveVersion); rerr == nil {
+			view.BinarySHA256 = rec.SHA256
+		}
+	}
+	view.RollbackAvailable, view.RollbackCode = o.rollbackVerdict(m, eff, view.ActiveVersion)
+	if recs, serr := o.snapshotRecords(m.Project); serr == nil && len(recs) > 0 {
+		view.LatestSnapshotID = recs[0].SnapshotID
+	}
+}
+
+// rollbackVerdict 判定本地历史能否满足一次回滚（契约 rollback_available）：
+// 需要一个不同于当前版本、且存储字节与登记摘要一致的保留 release——
+// 分发缓存里的副本不算。
+func (o *Orchestrator) rollbackVerdict(m *manifest.Manifest, eff effective, active string) (bool, string) {
+	cands, err := o.candidatesOf(m, eff)
+	if err != nil || len(cands) == 0 {
+		return false, "run_rollback_no_retained_release"
+	}
+	target := ""
+	if ptr, perr := o.loadPointer(m.Project); perr == nil && ptr.Previous != "" && ptr.Previous != active {
+		target = ptr.Previous
+	} else {
+		for _, v := range cands {
+			if v != active {
+				target = v
+				break
+			}
+		}
+	}
+	if target == "" {
+		return false, "run_rollback_no_retained_release"
+	}
+	rec, rerr := o.loadReleaseRecord(m.Project, target)
+	if rerr != nil || rec.SHA256 == "" {
+		return false, "run_rollback_no_retained_release"
+	}
+	bin := filepath.Base(m.Baremetal.Install.BinaryName)
+	if bin == "" || bin == "." {
+		// 无可执行文件登记（脚本型单元）：保留记录在案即视为可回滚。
+		return true, ""
+	}
+	stored := filepath.Join(o.storageReleaseDir(m.Project, target), bin)
+	sha, herr := hashFileOnDisk(stored)
+	if herr != nil || sha != rec.SHA256 {
+		return false, "run_rollback_retained_bytes_unverified"
+	}
+	return true, ""
 }
 
 // Status 汇总项目声明、守护进程可达性和被动健康探测。
@@ -1311,6 +1417,9 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 			default:
 				view.Foreign = true
 			}
+			if !view.Foreign {
+				o.fillBaremetalStatus(&view, m, eff)
+			}
 		}
 
 		if err := o.probeOnce(ctx, m, eff.healthPort); err != nil {
@@ -1332,6 +1441,8 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		cancel()
 		report.ProcessManagers = append(report.ProcessManagers, ProcessManagerStatus{Manager: "aapanel", Reachable: err == nil})
 	}
+	// 契约 1.19.0：目录是保留用量的权威索引，状态面如实上报每单元开销与驱逐。
+	report.Retention = o.RetentionUsage()
 	return report, nil
 }
 
