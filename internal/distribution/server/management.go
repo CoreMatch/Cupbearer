@@ -119,6 +119,11 @@ func (s *Server) ChangeArtifactState(c *gin.Context) {
 // operatorSuccess 兼容扩展：既有 success/message/data 字段不变，
 // 稳定消息键以 message_code/message_params 伴生字段下发。
 func operatorSuccess(c *gin.Context, message models.Message, data gin.H) {
+	operatorSuccessStatus(c, http.StatusOK, message, data)
+}
+
+// operatorSuccessStatus 同 operatorSuccess，可指定状态码（如 202）。
+func operatorSuccessStatus(c *gin.Context, status int, message models.Message, data gin.H) {
 	out := gin.H{"success": true, "message": message.Text, "data": data}
 	if message.Code != "" {
 		out["message_code"] = message.Code
@@ -126,7 +131,7 @@ func operatorSuccess(c *gin.Context, message models.Message, data gin.H) {
 			out["message_params"] = message.Params
 		}
 	}
-	c.JSON(http.StatusOK, out)
+	c.JSON(status, out)
 }
 
 func artifactActionSuccess(c *gin.Context, data gin.H) {
