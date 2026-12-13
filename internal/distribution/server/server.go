@@ -40,6 +40,11 @@ type Server struct {
 	activeRun   *model.SyncRun
 	lastSuccess time.Time
 
+	// policyMu 保护预览登记表；previews 保存本节点签发过的策略预览
+	// （有界），apply 必须命中其中一条且当时的生效策略未移动。
+	policyMu sync.Mutex
+	previews map[string]*policyPreview
+
 	// OnSyncOnce 由注入的镜像同步器执行一次同步（避免循环依赖）。
 	// 返回错误时循环按周期重试，失败显式记录日志（不静默）。
 	OnSyncOnce func(ctx context.Context, opts model.SyncOptions) (*model.SyncOutcome, error)
