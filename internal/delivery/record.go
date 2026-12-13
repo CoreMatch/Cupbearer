@@ -231,9 +231,28 @@ type Summary struct {
 type Detail struct {
 	Summary
 	Services   []string        `json:"services,omitempty"`
+	Artifacts  []ArtifactView  `json:"artifacts,omitempty"`
 	Plan       *PlanView       `json:"plan,omitempty"`
 	Approval   Approval        `json:"approval"`
 	Executions []ExecutionView `json:"executions,omitempty"`
+}
+
+// ArtifactView 是契约 DeployDeliveryArtifact：交付在册产物的一条对外视图
+// （契约 1.19.0 baremetal.artifacts[]）。Unit 空串表示该服务的主单元；
+// 只填已核实的事实——清单里带的（版本/渠道/平台/摘要/大小/交付号）与本地清单
+// 能解析出的（单元标识、运行时目录、可执行文件路径）。
+type ArtifactView struct {
+	Service    string `json:"service"`
+	Unit       string `json:"unit"`
+	Version    string `json:"version"`
+	Source     string `json:"source,omitempty"`
+	Platform   string `json:"platform,omitempty"`
+	Digest     string `json:"digest,omitempty"`
+	SizeBytes  int64  `json:"size_bytes,omitempty"`
+	RuntimeDir string `json:"runtime_dir,omitempty"`
+	BinaryPath string `json:"binary_path,omitempty"`
+	Channel    string `json:"channel,omitempty"`
+	DeliveryID string `json:"delivery_id,omitempty"`
 }
 
 // PlanView 是契约 DeployDeliveryPlan。
@@ -301,6 +320,23 @@ func (r *Record) DetailOf() Detail {
 	detail := Detail{Summary: r.SummaryOf(), Approval: r.Approval}
 	for _, svc := range r.Manifest.Services {
 		detail.Services = append(detail.Services, svc.ServiceID)
+		refs := svc.ArtifactRefs()
+		if len(refs) < 2 {
+			// 单产物服务不新增 artifacts 键：详情响应与 1.19.0 之前逐字节一致。
+			continue
+		}
+		for _, ref := range refs {
+			detail.Artifacts = append(detail.Artifacts, ArtifactView{
+				Service:    svc.ServiceID,
+				Version:    ref.Version,
+				Source:     "grail", // 交付字节一律经 Grail 渠道钉住
+				Platform:   ref.Platform,
+				Digest:     ref.Digest,
+				SizeBytes:  ref.Size,
+				Channel:    ref.Channel,
+				DeliveryID: r.DeliveryID,
+			})
+		}
 	}
 	if r.Plan != nil {
 		detail.Plan = planView(r.Plan)

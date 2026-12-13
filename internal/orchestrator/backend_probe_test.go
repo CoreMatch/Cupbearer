@@ -276,3 +276,47 @@ func TestNearestExistingDirFallsBackToParent(t *testing.T) {
 		t.Fatalf("an existing dir must be returned as is: %q", got)
 	}
 }
+
+// jsonKeys 序列化后回读键集合，用于断言可选键的出现与否。
+func jsonKeys(t *testing.T, v any) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	view := map[string]any{}
+	if err := json.Unmarshal(raw, &view); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	return view
+}
+
+// 契约 1.19.0：多产物清单的面视图逐条上报在册产物；只声明单产物时该键不出现
+// （旧响应逐字节不变）。
+func TestManifestBaremetalFaceArtifacts(t *testing.T) {
+	o, m, root := backendEnv(t)
+	face := o.ManifestBaremetalFace(m)
+	if len(face.Artifacts) != 0 {
+		t.Fatalf("单产物清单不得上报 artifacts: %+v", face.Artifacts)
+	}
+	if _, ok := jsonKeys(t, face)["artifacts"]; ok {
+		t.Fatal("单产物清单的面视图 JSON 不得新增 artifacts 键")
+	}
+	m.Baremetal.Artifacts = []manifest.ArtifactSpec{
+		m.Baremetal.Artifact,
+		{Source: "local_path", LocalPath: filepath.Join(root, "worker"), Unit: "worker"},
+	}
+	face = o.ManifestBaremetalFace(m)
+	if len(face.Artifacts) != 2 {
+		t.Fatalf("artifacts = %+v, want 两条在册产物", face.Artifacts)
+	}
+	if face.Artifacts[0].Unit != "" || face.Artifacts[1].Unit != "worker" {
+		t.Fatalf("单元标识 = %q / %q, want 主单元在前", face.Artifacts[0].Unit, face.Artifacts[1].Unit)
+	}
+	if face.Artifacts[1].Source != "local_path" || face.Artifacts[1].URL == "" {
+		t.Fatalf("附属条目 = %+v, want 如实上报来源与位置", face.Artifacts[1])
+	}
+	if _, ok := jsonKeys(t, face)["artifacts"]; !ok {
+		t.Fatal("多产物清单的面视图必须带 artifacts 键")
+	}
+}

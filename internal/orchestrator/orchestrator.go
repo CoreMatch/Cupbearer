@@ -82,6 +82,22 @@ type StepRecord struct {
 	DetailParams map[string]any `json:"detail_params,omitempty"`
 }
 
+// ArtifactDeliveryRef 是运行结果里的一条交付产物引用（契约 1.19.0
+// DeployDeliveryArtifact）：每个在册产物一条，只写本次运行核实过的事实，
+// 未核实的字段省略。
+type ArtifactDeliveryRef struct {
+	Service    string `json:"service"`
+	Unit       string `json:"unit,omitempty"`
+	Version    string `json:"version,omitempty"`
+	Source     string `json:"source,omitempty"`
+	Platform   string `json:"platform,omitempty"`
+	Digest     string `json:"digest,omitempty"`
+	SizeBytes  int64  `json:"size_bytes,omitempty"`
+	RuntimeDir string `json:"runtime_dir,omitempty"`
+	BinaryPath string `json:"binary_path,omitempty"`
+	Channel    string `json:"channel,omitempty"`
+}
+
 // ProjectResult 是单项目运行结果。Detail 原文不动；
 // DetailCode/DetailParams 描述 Detail 的结构化模板（run_ / container_ 前缀），
 // Detail 为多段拼接时模板以 {base} 参数携带既有前段文本。
@@ -111,6 +127,9 @@ type ProjectResult struct {
 	// 验收产生的合并任务。容器/legacy 单元不出现。
 	MergeOutcome string   `json:"merge_outcome,omitempty"`
 	MergeJobIDs  []string `json:"merge_job_ids,omitempty"`
+	// Artifacts 是本次运行交付给该服务的产物引用（契约 1.19.0）：主单元在前，
+	// 附属单元按声明顺序跟随；无产物声明或本轮未交付产物时省略。
+	Artifacts []ArtifactDeliveryRef `json:"artifacts,omitempty"`
 }
 
 type RunOptions struct {

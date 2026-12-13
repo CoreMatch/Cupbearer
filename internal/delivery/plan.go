@@ -446,62 +446,97 @@ func containsString(values []string, want string) bool {
 }
 
 // addArtifactPinStep 核对交付钉住的产物在上游可解析且与声明的摘要一致。
+// 契约 0.4.0 多产物：附属条目（artifacts[1:]）各自成一步，主单元沿用既有
+// 步骤名与文案，只声明单产物的计划逐字节不变。
 func (s *Service) addArtifactPinStep(ctx context.Context, b *planBuilder, svc model.DeliveryService, view orchestrator.ProjectView) {
-	name := "verify-artifact-" + svc.ServiceID
-	step := verifyStep(name, "verify", svc.ServiceID, view.Project, "artifact", "")
-	step.Version = svc.Artifact.Version
-	detail, ok := s.verifyArtifactPin(ctx, svc, view)
-	step.Detail = detail
-	if !ok {
-		step.DetailCode = "delivery_artifact_unavailable"
-		b.block(step)
-		return
+	refs := deliveryArtifactRefs(svc)
+	pinned, err := s.engine.PinnedManifest(view.Project, svc.Artifact.Version)
+	for i, ref := range refs {
+		name := "verify-artifact-" + svc.ServiceID
+		if i > 0 {
+			name = fmt.Sprintf("%s[%d]", name, i)
+		}
+		step := verifyStep(name, "verify", svc.ServiceID, view.Project, "artifact", "")
+		step.Version = ref.Version
+		detail, ok := s.verifyArtifactPin(ctx, svc, view, ref, i, pinned, err)
+		step.Detail = detail
+		if !ok {
+			step.DetailCode = "delivery_artifact_unavailable"
+			b.block(step)
+			continue
+		}
+		b.add(step)
 	}
-	b.add(step)
 }
 
-// verifyArtifactPin 在计划期核对交付钉住的产物：目标版本必须是引擎接受的
-// 部署目标，本地清单的 Grail 声明须与交付一致，上游解析出的字节摘要须与
-// 交付声明的摘要逐字相同。
-func (s *Service) verifyArtifactPin(ctx context.Context, svc model.DeliveryService, view orchestrator.ProjectView) (string, bool) {
-	pinned, err := s.engine.PinnedManifest(view.Project, svc.Artifact.Version)
-	if err != nil {
-		return fmt.Sprintf("version %q is not a deployable target for project %s: %v", svc.Artifact.Version, view.Project, err), false
+// deliveryArtifactRefs 列出交付在册的产物声明，下标即本地清单
+// baremetal.artifacts[] 的位次：0 恒取 required 的 artifact（契约规定
+// artifacts[0] 逐字镜像它，不重复成步），附属条目按声明顺序取 artifacts[1:]。
+func deliveryArtifactRefs(svc model.DeliveryService) []model.DeliveryArtifact {
+	refs := []model.DeliveryArtifact{svc.Artifact}
+	if len(svc.Artifacts) > 1 {
+		refs = append(refs, svc.Artifacts[1:]...)
 	}
-	art := pinned.Baremetal.Artifact
+	return refs
+}
+
+// verifyArtifactPin 在计划期核对交付钉住的某一条产物：目标版本必须是引擎接受的
+// 部署目标，本地清单同位次的 Grail 声明须与交付一致，上游解析出的字节摘要须与
+// 交付声明的摘要逐字相同。pos 是该条目在交付声明序列里的位次；pinned 是引擎
+// 接受的目标版本清单（同一服务的各条产物共用），err 是取清单本身的失败。
+func (s *Service) verifyArtifactPin(ctx context.Context, svc model.DeliveryService, view orchestrator.ProjectView, ref model.DeliveryArtifact, pos int, pinned *manifest.Manifest, pinErr error) (string, bool) {
+	if pinErr != nil {
+		return fmt.Sprintf("version %q is not a deployable target for project %s: %v", svc.Artifact.Version, view.Project, pinErr), false
+	}
+	declared := pinned.Baremetal.ArtifactRefs()
+	if pos >= len(declared) {
+		return fmt.Sprintf("project %s declares %d artifact(s), the delivery pins %d: baremetal.artifacts[%d] is missing locally",
+			view.Project, len(declared), len(deliveryArtifactRefs(svc)), pos), false
+	}
+	art := declared[pos]
+	target := pinned
+	if pos > 0 {
+		// 附属单元按自身声明解析上游：清单副本把该条目当主链路走一遍既有解析。
+		name := art.StageName()
+		if name == "" {
+			return fmt.Sprintf("project %s declares companion artifact %s/%s with no deployable file name (set baremetal.artifacts[%d].unit)",
+				view.Project, ref.Project, ref.Channel, pos), false
+		}
+		target = pinned.ForArtifactUnit(art, name)
+	}
 	if art.Source != "grail" {
 		return fmt.Sprintf("project %s takes artifacts from %s; the delivery pins a Grail artifact %s/%s",
-			view.Project, art.Source, svc.Artifact.Project, svc.Artifact.Channel), false
+			view.Project, art.Source, ref.Project, ref.Channel), false
 	}
-	if art.Grail.Project != svc.Artifact.Project {
+	if art.Grail.Project != ref.Project {
 		return fmt.Sprintf("project %s resolves Grail project %q, the delivery pins %q",
-			view.Project, art.Grail.Project, svc.Artifact.Project), false
+			view.Project, art.Grail.Project, ref.Project), false
 	}
-	if art.Grail.Channel != svc.Artifact.Channel {
+	if art.Grail.Channel != ref.Channel {
 		return fmt.Sprintf("project %s resolves Grail channel %q, the delivery pins %q",
-			view.Project, art.Grail.Channel, svc.Artifact.Channel), false
+			view.Project, art.Grail.Channel, ref.Channel), false
 	}
-	if platform := pinned.EffectiveGrailPlatform(); platform != svc.Artifact.Platform && svc.Artifact.Platform != "" {
+	if platform := target.EffectiveGrailPlatform(); platform != ref.Platform && ref.Platform != "" {
 		return fmt.Sprintf("project %s resolves platform %q, the delivery pins %q",
-			view.Project, platform, svc.Artifact.Platform), false
+			view.Project, platform, ref.Platform), false
 	}
-	resolved, err := s.resolve(ctx, pinned, s.creds)
+	resolved, err := s.resolve(ctx, target, s.creds)
 	if err != nil {
 		return fmt.Sprintf("artifact %s/%s@%s is not resolvable from the upstream: %v",
-			svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, err), false
+			ref.Project, ref.Channel, ref.Version, err), false
 	}
-	if resolved.Digest != svc.Artifact.Digest {
+	if resolved.Digest != ref.Digest {
 		return fmt.Sprintf("upstream resolves %s for %s/%s@%s, the delivery pins %s",
-			resolved.Digest, svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, svc.Artifact.Digest), false
+			resolved.Digest, ref.Project, ref.Channel, ref.Version, ref.Digest), false
 	}
-	if svc.Artifact.Resource != "" && resolved.Resource != svc.Artifact.Resource {
-		return fmt.Sprintf("upstream resolves resource %q, the delivery pins %q", resolved.Resource, svc.Artifact.Resource), false
+	if ref.Resource != "" && resolved.Resource != ref.Resource {
+		return fmt.Sprintf("upstream resolves resource %q, the delivery pins %q", resolved.Resource, ref.Resource), false
 	}
-	if svc.Artifact.Size != 0 && resolved.Size != svc.Artifact.Size {
-		return fmt.Sprintf("upstream resolves %d bytes, the delivery pins %d", resolved.Size, svc.Artifact.Size), false
+	if ref.Size != 0 && resolved.Size != ref.Size {
+		return fmt.Sprintf("upstream resolves %d bytes, the delivery pins %d", resolved.Size, ref.Size), false
 	}
 	return fmt.Sprintf("artifact %s/%s@%s resolves from the upstream with digest %s (signature chain verified)",
-		svc.Artifact.Project, svc.Artifact.Channel, svc.Artifact.Version, svc.Artifact.Digest), true
+		ref.Project, ref.Channel, ref.Version, ref.Digest), true
 }
 
 // addProjectPreflightSteps 把某个项目的前置检查结论逐条落成步骤。

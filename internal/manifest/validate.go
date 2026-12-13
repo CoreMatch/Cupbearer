@@ -586,6 +586,14 @@ func validateBaremetal(rep *Report, m *Manifest) {
 	ctx := m.Project
 	bm := m.Baremetal
 
+	// 只声明 baremetal.artifacts[]（契约 1.19.0）时，把首个条目具化成主单元
+	// 声明——与 inst.KeepReleases 同一类装载期归一化：取包、守卫与各视图里的
+	// artifact_source 继续读单数 artifact，不必每处再判数组。
+	if bm.Artifact.Source == "" && len(bm.Artifacts) > 0 {
+		m.Baremetal.Artifact = bm.Artifacts[0]
+		bm.Artifact = m.Baremetal.Artifact
+	}
+
 	switch bm.Process.Manager {
 	case "":
 		rep.addf("validate_manager_required", "%s: baremetal.process.manager 必填", ps("project", ctx), ctx)
@@ -674,6 +682,11 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		// 只读 foreign（manual / 未纳管 aapanel）：产物段为信息性声明。
 		return
 	}
+	if len(bm.Artifacts) > 0 {
+		// 数组声明即在册产物全集，逐条按同一套来源规则校验。
+		validateBaremetalArtifacts(rep, ctx, bm)
+		return
+	}
 	if !validSources[art.Source] {
 		rep.addf("validate_artifact_source_invalid", "%s: baremetal.artifact.source 非法（%q），支持 ci_release | local_path | grail",
 			ps("project", ctx, "current", art.Source), ctx, art.Source)
@@ -690,6 +703,57 @@ func validateBaremetal(rep *Report, m *Manifest) {
 		}
 	case "grail":
 		validateGrailSpec(rep, ctx, "baremetal.artifact.grail", art.Grail)
+	}
+}
+
+// validateBaremetalArtifacts 校验 baremetal.artifacts[]（契约 1.19.0）：数组是
+// 该服务在册产物的全集，逐条套用与单数 artifact 相同的来源规则，定位前缀换成数组
+// 下标。主单元的可执行文件名仍取 baremetal.install.binary_name；附属单元按声明
+// 推导落盘文件名（见 ArtifactSpec.StageName），unit 非法或与主单元/彼此撞名一律
+// 拒绝——否则多单元字节会在同一个 release 目录里互相覆盖。
+func validateBaremetalArtifacts(rep *Report, ctx string, bm Baremetal) {
+	names := make(map[string]int, len(bm.Artifacts))
+	for i, art := range bm.Artifacts {
+		prefix := fmt.Sprintf("baremetal.artifacts[%d]", i)
+		if !validSources[art.Source] {
+			rep.addf("validate_artifact_source_invalid", "%s: %s.source 非法（%q），支持 ci_release | local_path | grail",
+				ps("project", ctx, "field", prefix+".source", "current", art.Source), ctx, prefix, art.Source)
+			continue
+		}
+		switch art.Source {
+		case "ci_release":
+			if art.Release.Repo == "" {
+				rep.addf("validate_release_repo_required", "%s: %s.release.repo 必填", ps("project", ctx, "field", prefix+".release.repo"), ctx, prefix)
+			}
+		case "local_path":
+			if art.LocalPath == "" {
+				rep.addf("validate_local_path_required", "%s: %s.local_path 必填", ps("project", ctx, "field", prefix+".local_path"), ctx, prefix)
+			}
+		case "grail":
+			validateGrailSpec(rep, ctx, prefix+".grail", art.Grail)
+		}
+		if art.Unit != "" && (!binaryNameRe.MatchString(art.Unit) || strings.Contains(art.Unit, "..") || art.Unit == "unknown") {
+			rep.addf("validate_binary_name_invalid", "%s: unit 非法（需匹配 ^[A-Za-z0-9._-]+$、不含 .. 且不得为 unknown）",
+				ps("project", ctx, "field", prefix+".unit", "binary_name", art.Unit), ctx)
+		}
+		if i == 0 {
+			continue // 主单元沿用 baremetal.install.binary_name，不参与撞名判定
+		}
+		name := art.StageName()
+		if name == "" {
+			continue
+		}
+		if name == bm.Install.BinaryName {
+			rep.addf("validate_binary_name_invalid", "%s: %s 的落盘文件名 %s 与主可执行文件同名，会覆盖主单元字节",
+				ps("project", ctx, "field", prefix+".unit", "binary_name", name), ctx, prefix, name)
+			continue
+		}
+		if prev, dup := names[name]; dup {
+			rep.addf("validate_binary_name_invalid", "%s: %s 的落盘文件名 %s 与 baremetal.artifacts[%d] 重复",
+				ps("project", ctx, "field", prefix+".unit", "binary_name", name), ctx, prefix, name, prev)
+			continue
+		}
+		names[name] = i
 	}
 }
 

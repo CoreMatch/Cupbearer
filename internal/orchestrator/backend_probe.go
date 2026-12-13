@@ -649,6 +649,48 @@ type BaremetalFace struct {
 	Layout            string   `json:"layout,omitempty"`
 	MigrationRequired bool     `json:"migration_required,omitempty"`
 	ProtectedPaths    []string `json:"protected_paths,omitempty"`
+	// Artifacts 是该单元在册的全部产物声明（契约 1.19.0 DeployArtifactRef）：
+	// 顺序即声明顺序，首个即主单元产物；未声明产物时省略。
+	Artifacts []ArtifactRef `json:"artifacts,omitempty"`
+}
+
+// ArtifactRef 是清单产物声明的对外视图（契约 1.19.0 DeployArtifactRef）：只
+// 给出来源与定位所需信息，不含凭据，也不把机器上的绝对布局写进响应。
+type ArtifactRef struct {
+	Source   string `json:"source"`
+	Unit     string `json:"unit,omitempty"`
+	Platform string `json:"platform,omitempty"`
+	Version  string `json:"version,omitempty"`
+	URL      string `json:"url,omitempty"`
+}
+
+// ArtifactRefs 把清单里的在册产物声明投影为对外视图（顺序即声明顺序）。
+func ArtifactRefs(m *manifest.Manifest) []ArtifactRef {
+	if m == nil {
+		return nil
+	}
+	refs := m.Baremetal.ArtifactRefs()
+	if len(refs) == 0 {
+		return nil
+	}
+	out := make([]ArtifactRef, 0, len(refs))
+	for _, spec := range refs {
+		ref := ArtifactRef{Source: spec.Source, Unit: spec.Unit}
+		switch spec.Source {
+		case "grail":
+			ref.Platform = spec.Grail.Platform
+			ref.Version = spec.Grail.Version
+		case "ci_release":
+			// 声明侧没有平台字段（平台取自生效运行形态），版本即 tag。
+			ref.Version = spec.Release.Tag
+			ref.URL = spec.Release.Asset
+		case "local_path":
+			// 只报声明值：解析后的绝对路径会把机器布局带进响应。
+			ref.URL = spec.LocalPath
+		}
+		out = append(out, ref)
+	}
+	return out
 }
 
 // ManifestBaremetalFace 按清单实际声明与盘上布局给出上述字段。
@@ -668,6 +710,11 @@ func (o *Orchestrator) ManifestBaremetalFace(m *manifest.Manifest) BaremetalFace
 	}
 	if paths, _, err := o.protectedDeclaration(m, eff); err == nil {
 		face.ProtectedPaths = paths
+	}
+	// 契约 1.19.0：在册产物多于一条才上报 artifacts[]，单产物清单的视图逐字节
+	// 不变（缺键即「一条产物、无单元、未声明数组」）。
+	if declared := ArtifactRefs(m); len(declared) > 1 {
+		face.Artifacts = declared
 	}
 	return face
 }

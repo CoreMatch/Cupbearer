@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"HA-Cupbearer/internal/artifact"
@@ -22,6 +23,40 @@ type stageFunc = func(ctx context.Context, m *manifest.Manifest, destDir string,
 
 // flatTxID 事务号：运行号 + 单元名（同运行多单元天然区分）。
 func flatTxID(runID, project string) string { return runID + "-" + sanitizeUnit(project) }
+
+// sha256Ref 把取包结果里的裸十六进制摘要写成契约形态 sha256:<64hex>；
+// 空摘要（本轮未取字节）保持空，由 omitempty 省略掉。
+func sha256Ref(sum string) string {
+	if sum == "" || strings.HasPrefix(sum, "sha256:") {
+		return sum
+	}
+	return "sha256:" + sum
+}
+
+// fileSize 返回文件字节数，读不到（文件不存在等）记 0。
+func fileSize(path string) int64 {
+	if info, err := os.Stat(path); err == nil {
+		return info.Size()
+	}
+	return 0
+}
+
+// artifactSpecKey 给出产物声明的可比较身份（ArtifactSpec 含 map 字段不能直接
+// ==，这里按在册字段拼键）。
+func artifactSpecKey(a manifest.ArtifactSpec) string {
+	return strings.Join([]string{a.Source, a.Unit, a.LocalPath,
+		a.Release.Repo, a.Release.Tag, a.Release.Asset, a.Release.ChecksumAsset,
+		a.Grail.BaseURL, a.Grail.Project, a.Grail.Channel, a.Grail.Version, a.Grail.Platform}, "\x00")
+}
+
+// companionVersion 给出附属单元声明里钉住的版本（grail 显式版本 / ci_release
+// tag / 本地文件的版本无从声明时为空）。
+func companionVersion(spec manifest.ArtifactSpec) string {
+	if spec.Grail.Version != "" {
+		return spec.Grail.Version
+	}
+	return spec.Release.Tag
+}
 
 // stageToStorage 复用既有取包链路，把交付字节与版本记录写入 Cupbearer
 // 存储目录（运行时目录之外，字节所有权分离）。
@@ -180,6 +215,56 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 		return
 	}
 	srcFile := filepath.Join(relDir, bin)
+	// 本轮交付的产物引用（契约 1.19.0 baremetal.artifacts[]）：主单元在前，
+	// 附属单元按声明顺序跟随。只有激活成功才写进结果——「本轮没有交付新字节」
+	// 的运行（up-to-date）保持空。
+	artifactRefs := []ArtifactDeliveryRef{{
+		Service:    m.Project,
+		Version:    deployVersion,
+		Source:     m.Baremetal.Artifact.Source,
+		Platform:   m.Baremetal.Artifact.Grail.Platform,
+		Digest:     sha256Ref(staged.SHA256),
+		SizeBytes:  fileSize(srcFile),
+		RuntimeDir: root,
+		BinaryPath: exePath(m, eff),
+		Channel:    m.Baremetal.Artifact.Grail.Channel,
+	}}
+
+	// 1b. 附属单元产物：与主可执行文件同批落进同一个存储侧 release 目录，文件名
+	// 按声明推导（见 ArtifactSpec.StageName）。只声明 baremetal.artifact 的清单
+	// 在这里一次都不进——单产物路径逐字节不变。附属单元复用主单元的取包链路，
+	// 但不参与激活与守卫：契约没有在册的逐单元启动字段，被启动的可执行文件仍
+	// 只有主单元。
+	for _, spec := range m.Baremetal.Artifacts {
+		if artifactSpecKey(spec) == artifactSpecKey(m.Baremetal.Artifact) {
+			continue // 归一化后数组首个即主单元声明
+		}
+		name := spec.StageName()
+		if name == "" || name == bin {
+			continue
+		}
+		cres, cErr := stage(ctx, m.ForArtifactUnit(spec, name), relDir, o.creds)
+		if !addStep("artifact:"+name, cErr, fmt.Sprintf("stage %s companion artifact into cupbearer storage (sha256 %s)",
+			spec.Source, shortSHA(cres.SHA256))) {
+			res.Outcome = OutcomeFailed
+			res.Detail = "companion artifact stage failed"
+			return
+		}
+		unit := spec.Unit
+		if unit == "" {
+			unit = name
+		}
+		artifactRefs = append(artifactRefs, ArtifactDeliveryRef{
+			Service:   m.Project,
+			Unit:      unit,
+			Version:   companionVersion(spec),
+			Source:    spec.Source,
+			Platform:  spec.Grail.Platform,
+			Digest:    sha256Ref(cres.SHA256),
+			SizeBytes: fileSize(filepath.Join(relDir, name)),
+			Channel:   spec.Grail.Channel,
+		})
+	}
 
 	// 1.5 共享数据目录：与旧路径同语义，声明时幂等确保存在。
 	if shared := m.Baremetal.Install.SharedData; shared != "" {
@@ -404,6 +489,10 @@ func (o *Orchestrator) deployFlat(ctx context.Context, run *Run, m *manifest.Man
 	}
 
 	o.recordStoragePrune(res, m, deployVersion, ptr.Previous)
+	// 多产物才上报：单产物运行的结果 JSON 与契约 1.19.0 之前逐字节一致。
+	if len(artifactRefs) > 1 {
+		res.Artifacts = artifactRefs
+	}
 	res.Outcome = OutcomeDeployed
 	res.Detail = fmt.Sprintf("version %s active and healthy (flat runtime dir)", deployVersion)
 }

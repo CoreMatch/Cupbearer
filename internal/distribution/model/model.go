@@ -273,12 +273,26 @@ type DeliveryEnvManifest struct {
 
 // DeliveryService 是交付携带的一个服务。
 type DeliveryService struct {
-	ServiceID string               `json:"service_id"` // 稳定服务 id（非仓库名、非面板显示名）
-	GitRepo   string               `json:"git_repo"`
-	PanelName string               `json:"panel_name"`
-	Commit    string               `json:"commit"`
-	Artifact  DeliveryArtifact     `json:"artifact"`
+	ServiceID string           `json:"service_id"` // 稳定服务 id（非仓库名、非面板显示名）
+	GitRepo   string           `json:"git_repo"`
+	PanelName string           `json:"panel_name"`
+	Commit    string           `json:"commit"`
+	Artifact  DeliveryArtifact `json:"artifact"`
+	// Artifacts 按声明顺序给出该服务交付的全部产物（grail.yaml 0.4.0）：可执行
+	// 产物 + 随同一服务交付的附属产物，首个逐字镜像单数 Artifact。只有多产物服务
+	// 才出现该数组，因此单产物清单的字节与推导出的 delivery_id 与 0.3.0 一致。
+	Artifacts []DeliveryArtifact   `json:"artifacts,omitempty"`
 	Desired   DeliveryDesiredState `json:"desired"`
+}
+
+// ArtifactRefs 返回该服务在册的全部产物引用（grail.yaml 0.4.0）：声明
+// artifacts[] 时按声明顺序返回其条目，否则返回单数 Artifact 的单元素切片。
+// 消费方据此遍历产物，无需再区分两种清单形状。
+func (s DeliveryService) ArtifactRefs() []DeliveryArtifact {
+	if len(s.Artifacts) > 0 {
+		return s.Artifacts
+	}
+	return []DeliveryArtifact{s.Artifact}
 }
 
 // DeliveryArtifact 是该服务交付所钉住的产物。
