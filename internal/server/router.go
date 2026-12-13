@@ -39,6 +39,13 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 	distributionAPI.Use(handler.operatorAuth)
 	distributionAPI.GET("/artifacts", handler.getDistributionArtifacts)
 	distributionAPI.POST("/artifacts/:project/:channel/:version/:action", handler.changeDistributionArtifact)
+	// 镜像运维面（规格 §4）：同步历史与触发、镜像策略读写、下游节点详情。
+	distributionAPI.GET("/sync/runs", handler.listDistributionSyncRuns)
+	distributionAPI.POST("/sync/runs", handler.startDistributionSyncRun)
+	distributionAPI.GET("/mirror/policy", handler.getDistributionMirrorPolicy)
+	distributionAPI.POST("/mirror/policy/preview", handler.previewDistributionMirrorPolicy)
+	distributionAPI.POST("/mirror/policy/apply", handler.applyDistributionMirrorPolicy)
+	distributionAPI.GET("/nodes/:node", handler.getDistributionNodeDetail)
 
 	router.GET("/healthz", handler.Healthz)
 
