@@ -1,0 +1,355 @@
+package delivery
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/url"
+	"strconv"
+	"time"
+
+	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/distribution/client"
+	"HA-Cupbearer/internal/distribution/model"
+	"HA-Cupbearer/internal/distribution/signing"
+	diststore "HA-Cupbearer/internal/distribution/store"
+)
+
+// listLimit 是每批发现的上限（节点侧 1-500，越界回落默认值）。
+const listLimit = 500
+
+// UpstreamSummary 是节点列表接口给出的交付摘要（未验签，仅用于定位与回显）。
+type UpstreamSummary struct {
+	DeliveryID  string   `json:"delivery_id"`
+	Seq         int64    `json:"seq"`
+	Issuer      string   `json:"issuer"`
+	IssuedAt    string   `json:"issued_at"`
+	Environment string   `json:"environment"`
+	Services    []string `json:"services"`
+}
+
+// Upstream 是交付记录的发现源（生产实现走 Grail 节点的 /v1/deliveries）。
+type Upstream interface {
+	// List 返回 seq 大于 since 的交付摘要（最新在前）。
+	List(ctx context.Context, since int64, limit int) ([]UpstreamSummary, error)
+	// Fetch 返回一条交付记录的签名信封（原样，不重新序列化）。
+	Fetch(ctx context.Context, id string) (*model.Envelope, error)
+}
+
+// nodeUpstream 经现有 Grail 客户端读交付记录（读凭据来自凭据文件）。
+type nodeUpstream struct{ c *client.Client }
+
+func newNodeUpstream(baseURL string, creds *config.Credentials) Upstream {
+	c := client.New(baseURL)
+	if creds != nil && creds.GrailReadToken != "" {
+		c = c.WithBearer(creds.GrailReadToken)
+	}
+	return &nodeUpstream{c: c}
+}
+
+func (n *nodeUpstream) List(ctx context.Context, since int64, limit int) ([]UpstreamSummary, error) {
+	q := url.Values{"limit": {strconv.Itoa(limit)}}
+	if since > 0 {
+		q.Set("since", strconv.FormatInt(since, 10))
+	}
+	var out struct {
+		Cursor     string            `json:"cursor"`
+		Deliveries []UpstreamSummary `json:"deliveries"`
+	}
+	if err := n.c.GetJSON(ctx, "/v1/deliveries", q, &out); err != nil {
+		return nil, err
+	}
+	return out.Deliveries, nil
+}
+
+func (n *nodeUpstream) Fetch(ctx context.Context, id string) (*model.Envelope, error) {
+	var env model.Envelope
+	if err := n.c.GetJSON(ctx, "/v1/deliveries/"+url.PathEscape(id), nil, &env); err != nil {
+		return nil, err
+	}
+	return &env, nil
+}
+
+// Discover 从上游发现比本地游标更新的交付记录：验签 → 落盘 → 策略处置。
+// 幂等：已落盘的 delivery_id 不再取件，同一交付永远是同一条本地记录。
+// 游标只推进到"其上全部记录都已落盘"的位置——取件失败即停，绝不跳过
+// 未处理项（重启后按同一游标重新发现）。
+func (s *Service) Discover(ctx context.Context) error {
+	if !s.Enabled() {
+		return nil
+	}
+	s.discoverMu.Lock()
+	defer s.discoverMu.Unlock()
+
+	if s.creds == nil || s.creds.GrailRootPublicKey == "" {
+		return fmt.Errorf("delivery discovery requires grail_root_public_key in the credentials file (trust anchor)")
+	}
+	cursor, err := s.store.Cursor()
+	if err != nil {
+		return err
+	}
+	summaries, err := s.upstream.List(ctx, cursor, listLimit)
+	if err != nil {
+		return fmt.Errorf("list deliveries since %d: %w", cursor, err)
+	}
+
+	safe := cursor // 可安全推进到的游标
+	for _, sum := range summaries {
+		if sum.Seq <= cursor {
+			continue
+		}
+		known, err := s.store.Load(sum.DeliveryID)
+		if err != nil {
+			return err
+		}
+		if known != nil {
+			if sum.Seq > safe {
+				safe = sum.Seq
+			}
+			continue
+		}
+		if err := s.ingest(ctx, sum); err != nil {
+			// 本条未落盘：游标不得越过它，先返回错误等下一轮重试。
+			if saveErr := s.store.SaveCursor(safe); saveErr != nil {
+				log.Printf("delivery: save cursor: %v", saveErr)
+			}
+			return fmt.Errorf("ingest delivery %s: %w", sum.DeliveryID, err)
+		}
+		if sum.Seq > safe {
+			safe = sum.Seq
+		}
+	}
+	if safe > cursor {
+		if err := s.store.SaveCursor(safe); err != nil {
+			return err
+		}
+	}
+	if len(summaries) == listLimit {
+		log.Printf("delivery: discovery batch hit the node bound (%d records); older records below the window are only reachable via a full-backlog sync", listLimit)
+	}
+	if err := s.refreshPending(ctx); err != nil {
+		return err
+	}
+	s.autoApply(ctx)
+	return nil
+}
+
+// autoApply 对策略判定为 auto-apply 且计划无阻断项的交付启动应用。
+// 应用本身仍是异步执行（单飞）；被占用（ErrBusy）时留待下一轮。
+func (s *Service) autoApply(ctx context.Context) {
+	s.mu.Lock()
+	records, err := s.store.List()
+	if err != nil {
+		s.mu.Unlock()
+		log.Printf("delivery: read records: %v", err)
+		return
+	}
+	type pending struct{ id, rule string }
+	var ready []pending
+	for _, rec := range records {
+		if rec.State == StateApproved && rec.Policy.Decision == DecisionApply {
+			ready = append(ready, pending{id: rec.DeliveryID, rule: rec.Policy.MatchedRule})
+		}
+	}
+	s.mu.Unlock()
+
+	for _, item := range ready {
+		if _, err := s.Apply(ctx, item.id, "policy:"+item.rule); err != nil {
+			if errors.Is(err, ErrBusy) {
+				continue
+			}
+			log.Printf("delivery: auto-apply %s: %v", item.id, err)
+		}
+	}
+}
+
+// ingest 取一条交付的签名信封、验签、落盘并做策略处置。
+func (s *Service) ingest(ctx context.Context, sum UpstreamSummary) error {
+	rec := &Record{
+		DeliveryID:   sum.DeliveryID,
+		Seq:          sum.Seq,
+		Issuer:       sum.Issuer,
+		IssuedAt:     sum.IssuedAt,
+		Environment:  sum.Environment,
+		DiscoveredAt: time.Now(),
+		State:        StateDiscovered,
+	}
+
+	env, err := s.upstream.Fetch(ctx, sum.DeliveryID)
+	if err != nil {
+		return err
+	}
+	manifestValue, digest, verr := s.verify(sum.DeliveryID, env)
+	if verr != nil {
+		// 验签/结构不过关的交付必须留痕并拒绝，绝不静默忽略。
+		s.reject(rec, verr.Error())
+		return s.saveNew(ctx, rec)
+	}
+	rec.Manifest = manifestValue
+	rec.Digest = digest
+	rec.Issuer = manifestValue.Issuer
+	rec.IssuedAt = manifestValue.IssuedAt
+	rec.Environment = manifestValue.Environment
+	rec.Seq = manifestValue.Seq
+	if reason := s.policy.trust(rec.Issuer, rec.Environment); reason != "" {
+		s.reject(rec, reason)
+		return s.saveNew(ctx, rec)
+	}
+	return s.saveNew(ctx, rec)
+}
+
+// verify 用钉住的根公钥验证信封并核对结构；失败返回具体理由。
+func (s *Service) verify(id string, env *model.Envelope) (model.DeliveryManifest, string, error) {
+	var m model.DeliveryManifest
+	if env == nil {
+		return m, "", fmt.Errorf("empty delivery envelope")
+	}
+	pub, err := signing.DecodePublicKey(s.creds.GrailRootPublicKey)
+	if err != nil {
+		return m, "", fmt.Errorf("grail trust anchor: %w", err)
+	}
+	if err := signing.VerifyEnvelope(env, pub, &m); err != nil {
+		return m, "", fmt.Errorf("signature verification failed: %w", err)
+	}
+	if m.DeliveryID != id {
+		return m, "", fmt.Errorf("signed payload is for delivery %q, not %q", m.DeliveryID, id)
+	}
+	if m.Environment == "" {
+		return m, "", fmt.Errorf("delivery declares no environment")
+	}
+	if len(m.Services) == 0 {
+		return m, "", fmt.Errorf("delivery declares no services")
+	}
+	seen := map[string]bool{}
+	for _, svc := range m.Services {
+		if svc.ServiceID == "" {
+			return m, "", fmt.Errorf("delivery carries a service without service_id")
+		}
+		if seen[svc.ServiceID] {
+			return m, "", fmt.Errorf("delivery carries service_id %q twice", svc.ServiceID)
+		}
+		seen[svc.ServiceID] = true
+		if !diststore.DigestRe.MatchString(svc.Artifact.Digest) {
+			return m, "", fmt.Errorf("service %q artifact digest %q is not sha256:<64hex>", svc.ServiceID, svc.Artifact.Digest)
+		}
+	}
+	return m, payloadDigest(env.Payload), nil
+}
+
+// reject 把记录置为 rejected 并记录理由（原文 + 结构化伴生）。
+func (s *Service) reject(rec *Record, reason string) {
+	rec.State = StateRejected
+	rec.Policy.Decision = DecisionReject
+	rec.Policy.setPending(reason, "delivery_rejected", map[string]any{"delivery_id": rec.DeliveryID})
+}
+
+// saveNew 落盘一条新记录并做策略处置（取件与验签已完成）。
+func (s *Service) saveNew(ctx context.Context, rec *Record) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if rec.State != StateRejected {
+		if err := s.evaluateLocked(ctx, rec); err != nil {
+			return err
+		}
+	}
+	return s.store.Save(rec)
+}
+
+// evaluateLocked 对一条新发现且已验签的交付做策略处置（调用方持有 s.mu）。
+func (s *Service) evaluateLocked(ctx context.Context, rec *Record) error {
+	groups, err := s.serviceGroups(rec.Manifest)
+	if err != nil {
+		// 本地清单不可用：分组维度无从匹配，按默认 register-only 处置并留痕。
+		rec.State = StateRegistered
+		rec.Policy.Decision = DecisionRegisterOnly
+		rec.Policy.MatchedRule = ""
+		rec.Policy.setPending("local manifests are unavailable: "+err.Error(), "delivery_manifests_unavailable", nil)
+		return nil
+	}
+	in := policyInput{
+		Environment: rec.Environment,
+		Issuer:      rec.Issuer,
+		ChangeScope: rec.Manifest.Constraints.ChangeScope,
+	}
+	for _, svc := range rec.Manifest.Services {
+		in.Services = append(in.Services, serviceFacts{
+			ID:      svc.ServiceID,
+			Channel: svc.Artifact.Channel,
+			Group:   groups[svc.ServiceID],
+		})
+	}
+	decision, rule := s.policy.decide(in)
+	rec.Policy.Decision = decision
+	rec.Policy.MatchedRule = rule
+
+	if decision == DecisionRegisterOnly {
+		rec.State = StateRegistered
+		rec.Policy.setPending(registerOnlyReason(rule), "delivery_register_only", map[string]any{"rule": rule})
+		return nil
+	}
+
+	plan, err := s.derivePlan(ctx, rec)
+	if err != nil {
+		return err
+	}
+	rec.Plan = plan
+	s.disposition(rec, plan)
+	return nil
+}
+
+func registerOnlyReason(rule string) string {
+	if rule == "" {
+		return "no policy rule matched; default posture records this delivery only (no change will be applied)"
+	}
+	return fmt.Sprintf("policy rule %q records this delivery only (no change will be applied)", rule)
+}
+
+// refreshPending 重新推导仍待批准的交付计划，使详情端点呈现的计划与现实一致。
+// 计划摘要变化即撤销旧批准（批准只对一份计划有效）。
+func (s *Service) refreshPending(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	records, err := s.store.List()
+	if err != nil {
+		return err
+	}
+	for _, rec := range records {
+		if rec.State != StatePendingApproval || rec.Policy.Decision == DecisionRegisterOnly || rec.Policy.Decision == DecisionReject {
+			continue
+		}
+		plan, err := s.derivePlan(ctx, rec)
+		if err != nil {
+			log.Printf("delivery: re-plan %s: %v", rec.DeliveryID, err)
+			continue
+		}
+		if rec.Plan != nil && rec.Plan.PlanDigest == plan.PlanDigest {
+			continue
+		}
+		rec.Plan = plan
+		s.disposition(rec, plan)
+		if err := s.store.Save(rec); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// serviceGroups 返回交付服务对应的本地清单分组（按 service_id 解析；
+// 解析不到的服务分组为空，命中 project_group 约束的规则自然不会匹配）。
+func (s *Service) serviceGroups(m model.DeliveryManifest) (map[string]string, error) {
+	views, err := s.engine.Projects()
+	if err != nil {
+		return nil, err
+	}
+	index := newProjectIndex(views)
+	out := make(map[string]string, len(m.Services))
+	for _, svc := range m.Services {
+		group := ""
+		if view, reason := index.resolve(svc); reason == "" {
+			group = view.Group
+		}
+		out[svc.ServiceID] = group
+	}
+	return out, nil
+}

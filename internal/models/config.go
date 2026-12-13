@@ -99,6 +99,11 @@ type DeliveryConfig struct {
 	StateDir string `yaml:"state_dir" json:"state_dir"`
 	// BaselineDir 存放"最近一次成功应用的交付"基线证据；留空取 StateDir。
 	BaselineDir string `yaml:"baseline_dir" json:"baseline_dir"`
+	// TrustedIssuers 是允许的 issuer 白名单；空 = 不限制（根密钥已背书）。
+	// 命中白名单外的交付一律 rejected 并记录理由，绝不静默忽略。
+	TrustedIssuers []string `yaml:"trusted_issuers" json:"trusted_issuers"`
+	// Environments 是允许的环境白名单；空 = 不限制。
+	Environments []string `yaml:"environments" json:"environments"`
 	// Rules 按声明顺序匹配，首条命中者决定处置；无规则命中时为 register-only。
 	Rules []DeliveryRule `yaml:"rules" json:"rules"`
 }

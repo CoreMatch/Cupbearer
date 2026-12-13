@@ -31,12 +31,17 @@ type ProjectView struct {
 	BinaryName     string
 	PanelProject   string
 	PanelStartMode string
-	ServiceVersion string
-	ArtifactSource string
-	Grail          manifest.GrailSpec
-	Ports          []manifest.Port
-	Health         manifest.Health
-	DependsOn      []manifest.Dependency
+	// PanelProvisioned/PanelPort/PanelDomains 是 panel_guard.provision 的接线
+	//（未配置时为零值）。
+	PanelProvisioned bool
+	PanelPort        int
+	PanelDomains     []string
+	ServiceVersion   string
+	ArtifactSource   string
+	Grail            manifest.GrailSpec
+	Ports            []manifest.Port
+	Health           manifest.Health
+	DependsOn        []manifest.Dependency
 	// ActiveVersion 是 current 软链指向的在位版本（裸金属；不存在为空）。
 	ActiveVersion string
 }
@@ -88,6 +93,11 @@ func (o *Orchestrator) projectView(m *manifest.Manifest) ProjectView {
 		Ports:          append([]manifest.Port(nil), m.Facts.Ports...),
 		Health:         m.Facts.Health,
 		DependsOn:      append([]manifest.Dependency(nil), m.Facts.DependsOn...),
+	}
+	if spec, ok := o.cfg.Orchestration.PanelGuard.Provision[m.Project]; ok {
+		view.PanelProvisioned = true
+		view.PanelPort = spec.Port
+		view.PanelDomains = append([]string(nil), spec.Domains...)
 	}
 	if eff.runtime != "container" {
 		view.ActiveVersion = readActiveVersion(eff.root)
@@ -246,13 +256,13 @@ func (o *Orchestrator) AdapterCapabilities() []AdapterCapability {
 	tinyvisor := AdapterCapability{
 		Manager:   "tinyvisor",
 		Available: o.cfg.Orchestration.Tinyvisor.URL != "",
-		Read:      true, // GetByName / List
-		Create:    true, // Upsert 按名创建
-		Modify:    true, // Upsert 更新 + current 软链切换
+		Read:      true,  // GetByName / List
+		Create:    true,  // Upsert 按名创建
+		Modify:    true,  // Upsert 更新 + current 软链切换
 		Stop:      false, // 客户端没有"只停不起"的接口
-		Start:     true, // RestartByName：未运行时直接启动
+		Start:     true,  // RestartByName：未运行时直接启动
 		Retire:    false, // 客户端没有注销脚本的接口
-		Recover:   true, // 自动回滚：切链 + 重启 + 健康判定
+		Recover:   true,  // 自动回滚：切链 + 重启 + 健康判定
 	}
 	panel := AdapterCapability{Manager: "aapanel", Available: o.guard != nil}
 	if panel.Available {
