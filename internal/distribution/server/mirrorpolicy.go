@@ -215,7 +215,8 @@ func (s *Server) subscriptionsOf(cfg *config.Config) []gin.H {
 }
 
 // buildPolicyView 渲染给定配置的策略视图（生效值或候选值都用它）。
-func (s *Server) buildPolicyView(cfg *config.Config) gin.H {
+// dist 是本节点分发监听器对本次请求呈现的来源地址。
+func (s *Server) buildPolicyView(cfg *config.Config, dist string) gin.H {
 	role := "origin"
 	if cfg.Node.Role == "mirror" {
 		role = "mirror"
@@ -239,7 +240,7 @@ func (s *Server) buildPolicyView(cfg *config.Config) gin.H {
 			"base_path":           cfg.EffectiveWebsiteBasePath(),
 			"cache_bound_seconds": cfg.EffectiveCacheBoundSeconds(),
 		},
-		"registration": s.registrationView(cfg),
+		"registration": s.registrationView(cfg, dist),
 		"notes":        s.policyNotes(cfg),
 	}
 	if up := s.upstreamView(cfg); len(up) > 0 {
@@ -317,10 +318,13 @@ func (s *Server) upstreamView(cfg *config.Config) gin.H {
 }
 
 // registrationView 报告本节点作为父级时下游需要的事实（不含任何密钥值）。
-func (s *Server) registrationView(cfg *config.Config) gin.H {
+func (s *Server) registrationView(cfg *config.Config, dist string) gin.H {
 	accepts := s.registrationSupported()
 	return gin.H{
-		"accepts_downstreams":       accepts,
+		"accepts_downstreams": accepts,
+		// 本节点不掌握部署者的对外域名（它由前置代理决定），因此公布
+		// 本次请求看到的分发监听器来源。
+		"distribution_base_url":     dist,
 		"default_channels":          []string{"release"},
 		"min_poll_interval_seconds": cfg.Node.Limits.SyncMinIntervalSeconds,
 		"instructions": models.Msg("dist_registration_instructions",
@@ -398,7 +402,8 @@ func (s *Server) GetMirrorPolicy(c *gin.Context) {
 			map[string]any{"role": s.cfg.Node.Role})
 		return
 	}
-	operatorSuccess(c, models.Msg("dist_mirror_policy_read", "effective mirror policy", nil), s.buildPolicyView(s.cfg))
+	operatorSuccess(c, models.Msg("dist_mirror_policy_read", "effective mirror policy", nil),
+		s.buildPolicyView(s.cfg, requestBase(c)))
 }
 
 // PreviewMirrorPolicy 计算影响且不写任何东西（POST .../policy/preview）。
@@ -487,7 +492,7 @@ func (s *Server) policyMutation(c *gin.Context, apply bool) {
 	*s.cfg = *candidate
 
 	data := gin.H{
-		"policy":          s.buildPolicyView(s.cfg),
+		"policy":          s.buildPolicyView(s.cfg, requestBase(c)),
 		"applied_at":      time.Now().UTC().Format(time.RFC3339),
 		"config_path":     s.configPath,
 		"previous_digest": current,

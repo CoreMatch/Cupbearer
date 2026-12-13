@@ -68,5 +68,11 @@ func NewRouter(s *Server) *gin.Engine {
 	r.GET("/v1/admin/nodes", s.handleAdminListNodes)
 	r.DELETE("/v1/admin/nodes/:node", s.handleAdminDeleteNode)
 
+	// --- 公开镜像目录站（规格 §3：目录是节点属性，由分发监听器直出 HTML）---
+	// 站点是独立开关：挂载本身不改变任何取件与鉴权规则，关掉后这些路径逐一
+	// 404。路由字面量集中在 website 包内——本文件是 grail.yaml 防漂移校验的
+	// 提取源，站点页面在 ha-cupbearer.yaml 以 root-relative 路径登记。
+	mountWebsite(r, s)
+
 	return r
 }
