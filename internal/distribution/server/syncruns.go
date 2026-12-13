@@ -284,8 +284,8 @@ func (s *Server) ListSyncRuns(c *gin.Context) {
 	limit := 50
 	if v := c.Query("limit"); v != "" {
 		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 || n > 200 {
-			mirrorRefusal(c, http.StatusBadRequest, "invalid_request", "limit must be 1..200", map[string]any{"limit": v})
+		if err != nil || n < 1 || n > 500 {
+			mirrorRefusal(c, http.StatusBadRequest, "invalid_request", "limit must be 1..500", map[string]any{"limit": v})
 			return
 		}
 		limit = n
@@ -315,6 +315,10 @@ func (s *Server) ListSyncRuns(c *gin.Context) {
 			continue
 		}
 		filtered = append(filtered, r)
+	}
+	// 契约要求历史最新在前；store 的落盘顺序是升序，这里整体倒装。
+	for i, j := 0, len(filtered)-1; i < j; i, j = i+1, j-1 {
+		filtered[i], filtered[j] = filtered[j], filtered[i]
 	}
 	total := len(filtered)
 	page := []*model.SyncRun{}

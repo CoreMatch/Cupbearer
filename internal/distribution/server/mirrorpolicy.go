@@ -439,14 +439,18 @@ func (s *Server) policyMutation(c *gin.Context, apply bool) {
 		return
 	}
 	if field != "" {
-		mirrorRefusal(c, http.StatusBadRequest, mirror.PolicyInvalid, reason, map[string]any{"field": field})
+		// error-codes 登记 mirror_policy_invalid 的 params 是 field + reason，
+		// 只把 reason 放进 message 会让消费方拿不到可插值的结构化原因。
+		mirrorRefusal(c, http.StatusBadRequest, mirror.PolicyInvalid, reason,
+			map[string]any{"field": field, "reason": reason})
 		return
 	}
 	current := policyDigestOf(s.cfg)
 	candidate := s.cfg.Clone()
 	impacts, resync, dropsContent, reclaimable, field, reason, ok := applyPolicyPatch(s, s.cfg, candidate, body)
 	if !ok {
-		mirrorRefusal(c, http.StatusBadRequest, mirror.PolicyInvalid, reason, map[string]any{"field": field})
+		mirrorRefusal(c, http.StatusBadRequest, mirror.PolicyInvalid, reason,
+			map[string]any{"field": field, "reason": reason})
 		return
 	}
 	if err := candidate.Validate(); err != nil {

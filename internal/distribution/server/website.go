@@ -40,11 +40,14 @@ func requestBase(c *gin.Context) string {
 // SiteSummary 是便宜的配置视图：站点开关、暴露模式、节点名与缓存上界。
 func (s *Server) SiteSummary() website.Site {
 	return website.Site{
-		Enabled:    s.cfg.WebsiteExposed(),
-		Exposure:   s.cfg.WebsiteExposure(),
-		NodeName:   s.nodeName(),
-		Role:       s.roleText(),
-		CacheBound: s.cfg.EffectiveCacheBoundSeconds(),
+		Enabled:  s.cfg.WebsiteExposed(),
+		Exposure: s.cfg.WebsiteExposure(),
+		// 匿名取件是否可行由 node.public 决定：私有节点开了站点也不能
+		// 因为开站而给出可执行下载链接（规格 §3）。
+		AnonymousReads: s.cfg.Node.Public,
+		NodeName:       s.nodeName(),
+		Role:           s.roleText(),
+		CacheBound:     s.cfg.EffectiveCacheBoundSeconds(),
 	}
 }
 
