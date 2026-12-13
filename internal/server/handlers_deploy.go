@@ -653,5 +653,6 @@ func (h *Handler) GetDeployMigrations(c *gin.Context) {
 		}
 		out["plan"] = plan
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "data": out})
+	c.JSON(http.StatusOK, gin.H{
+		"success": true, "message": "legacy layout migrations listed", "data": out})
 }
