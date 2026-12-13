@@ -30,7 +30,7 @@ func (o *Orchestrator) isSelfProject(m *manifest.Manifest, eff effective) bool {
 	if err != nil {
 		return false
 	}
-	bin := filepath.Join(currentLink(eff.root), m.Baremetal.Install.BinaryName)
+	bin := exePath(m, eff)
 	return sameRealPath(exe, bin)
 }
 

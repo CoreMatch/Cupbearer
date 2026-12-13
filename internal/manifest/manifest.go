@@ -179,6 +179,97 @@ type Baremetal struct {
 	Process  ProcessSpec  `yaml:"process" json:"process"`
 	Install  InstallSpec  `yaml:"install" json:"install"`
 	Artifact ArtifactSpec `yaml:"artifact" json:"artifact"`
+	// StateRoot 为显式指定的服务自有状态目录（规格 §10）：整棵树纳入部署恢复
+	// 范围，服务往里面加文件不必改声明。路径相对安装根目录。
+	StateRoot string `yaml:"state_root,omitempty" json:"state_root,omitempty"`
+	// ProtectedPaths 声明交付物替换前必须备份的文件与目录（契约 1.19.0 / 规格 §3）：
+	// 相对单元授权根（安装根目录）。声明即把这些路径纳入部署恢复范围；越界或与
+	// Cupbearer 拥有的可执行文件重叠的声明在捕获前被拒绝。
+	ProtectedPaths []string `yaml:"protected_paths,omitempty" json:"protected_paths,omitempty"`
+	// Merge 是分阶段验收与延迟合并声明（契约 1.19.0 / 规格 §7）：声明
+	// StagedState 即进入「验收不合并」语义。
+	Merge MergeSpec `yaml:"merge,omitempty" json:"merge,omitempty"`
+	// MaintenanceWindow 是单元自有的维护窗口声明（只读上报，Cupbearer 不排程）。
+	MaintenanceWindow MaintenanceWindowSpec `yaml:"maintenance_window,omitempty" json:"maintenance_window,omitempty"`
+	// Artifacts 让一个服务声明多个在册产物（契约 1.19.0 baremetal.artifacts[]：
+	// 一个服务交付多个可执行文件，例如前端产物 + 后端产物）；按声明顺序，首个
+	// 即 Artifact。只声明 artifact 时该数组为空——取包、激活、守卫与运行时目录
+	// 逐字节不变（空配置行为不变）。
+	Artifacts []ArtifactSpec `yaml:"artifacts,omitempty" json:"artifacts,omitempty"`
+}
+
+// ArtifactRefs 返回该裸机项目在册的全部产物声明（契约 1.19.0）：声明了
+// artifacts[] 就按声明顺序返回其条目；否则单数 artifact 有来源时返回其
+// 单元素切片；两者都未声明（容器项目、清单尚未落产物）返回 nil。
+func (b Baremetal) ArtifactRefs() []ArtifactSpec {
+	if len(b.Artifacts) > 0 {
+		return b.Artifacts
+	}
+	if b.Artifact.Source == "" {
+		return nil
+	}
+	return []ArtifactSpec{b.Artifact}
+}
+
+// ForArtifactUnit 返回把裸机产物声明替换为附属单元条目的清单副本（契约 1.19.0
+// baremetal.artifacts[]）：附属单元复用与主单元完全相同的取包链路，只把来源声明
+// 与落盘文件名换成该单元。浅拷贝，只覆盖产物段；原清单不被修改。
+func (m *Manifest) ForArtifactUnit(spec ArtifactSpec, name string) *Manifest {
+	clone := *m
+	artifact := spec
+	// 单元标识已换成调用方决定的落盘文件名，副本里按主单元链路处理。
+	artifact.Unit = ""
+	clone.Baremetal.Artifact = artifact
+	clone.Baremetal.Artifacts = nil
+	clone.Baremetal.Install.BinaryName = name
+	return &clone
+}
+
+// PrimaryArtifact 返回主单元的产物声明：单数 artifact 优先（保住 1.5.0 起
+// artifact_source 的既有含义），只有数组声明时取首个条目；无在册产物返回零值。
+func (b Baremetal) PrimaryArtifact() ArtifactSpec {
+	if b.Artifact.Source != "" {
+		return b.Artifact
+	}
+	if len(b.Artifacts) > 0 {
+		return b.Artifacts[0]
+	}
+	return ArtifactSpec{}
+}
+
+// MergeSpec 声明候选运行写入的隔离状态目录与合并间隔。
+type MergeSpec struct {
+	// StagedState 是候选运行写入的隔离状态目录（相对安装根）；验收时封存成
+	// Cupbearer 拥有的已接受状态，合并任务再把它并进受保护路径。
+	StagedState string `yaml:"staged_state,omitempty" json:"staged_state,omitempty"`
+	// DelaySeconds 是项目声明的合并间隔（0 = 不声明，交给操作员配置/五天缺省）。
+	DelaySeconds int `yaml:"delay_seconds,omitempty" json:"delay_seconds,omitempty"`
+	// BeforeRestart 表示该单元要在重启窗口内合并：无法保证在窗口内安全完成时
+	// 报告为已接受待后续执行，而不是让运行失败（契约 merge_before_restart）。
+	BeforeRestart bool `yaml:"before_restart,omitempty" json:"before_restart,omitempty"`
+}
+
+// MaintenanceWindowSpec 是维护窗口声明。时间戳接受 RFC3339，或按本机时区解释
+// 的 "2006-01-02 15:04:05"。
+type MaintenanceWindowSpec struct {
+	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// StartAt / EndAt 划出受门控时段；任一端都可缺省（只限一端）。
+	StartAt              string `yaml:"start_at,omitempty" json:"start_at,omitempty"`
+	EndAt                string `yaml:"end_at,omitempty" json:"end_at,omitempty"`
+	DurationLimitSeconds int    `yaml:"duration_limit_seconds,omitempty" json:"duration_limit_seconds,omitempty"`
+	// Interval 是重复形状（once | daily | weekly | monthly | 自定义文本）。
+	Interval string `yaml:"interval,omitempty" json:"interval,omitempty"`
+}
+
+// DeclaresStagedState 报告单元是否声明了隔离状态目录（验收不合并语义的前提）。
+func (m *Manifest) DeclaresStagedState() bool {
+	return m != nil && strings.TrimSpace(m.Baremetal.Merge.StagedState) != ""
+}
+
+// DeclaresProtectedPaths 报告该单元是否声明了受保护路径（快照步骤的前提）。
+func (m *Manifest) DeclaresProtectedPaths() bool {
+	return m != nil &&
+		(len(m.Baremetal.ProtectedPaths) > 0 || strings.TrimSpace(m.Baremetal.StateRoot) != "")
 }
 
 type ProcessSpec struct {
@@ -248,6 +339,35 @@ type ArtifactSpec struct {
 	LocalVersions map[string]string `yaml:"local_versions,omitempty" json:"local_versions,omitempty"`
 	// Grail 是 grail 来源的上游声明（MC-Contract grail.yaml）。
 	Grail GrailSpec `yaml:"grail" json:"grail"`
+	// Unit 是该产物所属的部署单元标识（契约 1.19.0 baremetal.artifacts[]）：
+	// 一个单元一个可执行文件，空值表示项目的主单元。它同时决定附属单元在
+	// 存储 release 目录里的落盘文件名（未声明 unit 时按来源推导，见 StageName）。
+	Unit string `yaml:"unit,omitempty" json:"unit,omitempty"`
+}
+
+// StageName 返回该产物落进 release 目录时使用的文件名。主单元沿用
+// baremetal.install.binary_name（由调用方决定）；附属单元按声明推导：显式
+// unit 优先，其次 local_path 的 basename、ci_release 资产名的 basename、
+// grail 项目名。无法推导时返回空串。
+func (a ArtifactSpec) StageName() string {
+	if a.Unit != "" {
+		return a.Unit
+	}
+	switch a.Source {
+	case "local_path":
+		if a.LocalPath != "" {
+			return filepath.Base(a.LocalPath)
+		}
+	case "ci_release":
+		if a.Release.Asset != "" {
+			return filepath.Base(a.Release.Asset)
+		}
+	case "grail":
+		if a.Grail.Project != "" {
+			return filepath.Base(a.Grail.Project)
+		}
+	}
+	return ""
 }
 
 // GrailSpec 声明 Grail 上游：base_url + project + channel (+version/platform)。
@@ -266,7 +386,13 @@ type GrailSpec struct {
 // 目录。清单非经文件装载（SourcePath 为空）且为相对路径时，退化为
 // 相对进程工作目录（保持历史行为）。
 func (m *Manifest) ResolveLocalPath() string {
-	p := m.Baremetal.Artifact.LocalPath
+	return m.ResolveArtifactLocalPath(m.Baremetal.Artifact)
+}
+
+// ResolveArtifactLocalPath 与 ResolveLocalPath 同一套规则，但作用于
+// baremetal.artifacts[] 的任意条目（多产物时每条各自解析本地路径）。
+func (m *Manifest) ResolveArtifactLocalPath(a ArtifactSpec) string {
+	p := a.LocalPath
 	if p == "" || filepath.IsAbs(p) {
 		return p
 	}

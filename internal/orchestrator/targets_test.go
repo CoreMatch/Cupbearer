@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"HA-Cupbearer/internal/manifest"
@@ -31,7 +30,7 @@ func TestRegisteredVersionDeployAndRollback(t *testing.T) {
 				env.cfg.Orchestration.PanelGuard.Enabled = true
 				env.orch.guard, _ = newStubGuard(t, map[string]string{
 					"list-projects": fmt.Sprintf(`{"status":true,"data":{"projects":[{"name":"SvcPanel","allowlisted":true,"exe":%q,"status":"running"}]}}`,
-						filepath.Join(env.root, "current", "svc-a")),
+						flatExePath(m, env.orch.effective(m))),
 				})
 			}
 			const candidate = "1.0.1-candidate"
@@ -48,21 +47,30 @@ func TestRegisteredVersionDeployAndRollback(t *testing.T) {
 			m.Baremetal.Artifact.LocalVersions = map[string]string{candidate: "candidate"}
 			m.Facts.Smoke = []manifest.SmokeCheck{functionalSmokeCheck()}
 			writeManifestFile(t, path, m)
-			caps, versions := env.orch.DeploymentOptions(m)
-			if !caps.CanDeploy || !caps.CanRollback || len(versions) != 1 || versions[0] != candidate {
-				t.Fatalf("capabilities=%+v versions=%v", caps, versions)
-			}
 			oldDir := releaseDir(env.root, "1.0.0")
 			if err := os.MkdirAll(oldDir, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			oldBinary := filepath.Join(oldDir, "svc-a")
-			write(oldBinary, []byte("binary-v1"))
+			write(filepath.Join(oldDir, "svc-a"), []byte("binary-v1"))
 			if err := switchSymlink(env.root, "1.0.0"); err != nil {
 				t.Fatal(err)
 			}
 			startSvcServer(t, env, true)
 			env.stub.setStatus("svc-a", "running")
+			// legacy 单元的常规更新被冻结（规格 §5）：先显式迁移，历史版本随
+			// 迁移收进 Cupbearer 存储，之后的部署与回滚都走扁平布局。
+			mrec, err := env.orch.MigrateLegacy(context.Background(), "svc-a", false)
+			if err != nil {
+				t.Fatalf("migration failed: %v rec=%+v", err, mrec)
+			}
+			if mrec.State != MigrationVerified || mrec.Frozen || len(mrec.RecordedReleases) != 1 ||
+				mrec.RecordedReleases[0] != "1.0.0" {
+				t.Fatalf("migration record = %+v", mrec)
+			}
+			caps, versions := env.orch.DeploymentOptions(m)
+			if !caps.CanDeploy || !caps.CanRollback || len(versions) != 1 || versions[0] != candidate {
+				t.Fatalf("capabilities=%+v versions=%v", caps, versions)
+			}
 			opts := RunOptions{Projects: []string{"svc-a"}, TargetVersions: map[string]string{"svc-a": candidate}}
 			report, err := env.orch.PreflightDeploy(context.Background(), opts.Projects, "", opts.TargetVersions)
 			if err != nil || report.HasBlockers() {
@@ -82,27 +90,37 @@ func TestRegisteredVersionDeployAndRollback(t *testing.T) {
 			if result.Outcome != OutcomeDeployed || result.ActiveVersion != candidate {
 				t.Fatalf("deploy result = %+v", result)
 			}
-			got, err := os.ReadFile(filepath.Join(env.root, "current", "svc-a"))
+			exe := flatExePath(m, env.orch.effective(m))
+			got, err := os.ReadFile(exe)
 			if err != nil || string(got) != string(binary) {
 				t.Fatalf("active binary = %q, error = %v", got, err)
 			}
-			got, err = os.ReadFile(oldBinary)
-			if err != nil || string(got) != "binary-v1" {
-				t.Fatalf("old binary = %q, error = %v", got, err)
+			if _, err := os.Stat(filepath.Join(env.root, "current")); !os.IsNotExist(err) {
+				t.Fatalf("migrated unit must not keep the legacy current link: %v", err)
 			}
 			run, err = env.orch.Rollback("svc-a", "1.0.0", false)
 			if err != nil {
 				t.Fatal(err)
 			}
 			result = waitForRunFile(t, env.orch, run.ID).Results["svc-a"]
-			if result.Outcome != OutcomeRolledBack || readActiveVersion(env.root) != "1.0.0" {
+			if result.Outcome != OutcomeRolledBack || result.ActiveVersion != "1.0.0" {
 				t.Fatalf("rollback result = %+v", result)
 			}
 			write(candidatePath, []byte("different binary"))
 			write(candidatePath+".sha256", fmt.Appendf(nil, "%x  candidate\n", sha256.Sum256([]byte("different binary"))))
 			report, err = env.orch.PreflightDeploy(context.Background(), opts.Projects, "", opts.TargetVersions)
-			if err != nil || !report.HasBlockers() || !strings.Contains(report.Blockers[0].Detail, "different or unreadable binary") {
-				t.Fatalf("overwriting a registered version should be blocked: %+v, %v", report, err)
+			// 迁移验证通过后常规更新恢复：preflight 不再有 layout_migration 阻断。
+			// 已安装版本保存在 Cupbearer 存储里，覆盖本地候选文件不会动摇历史。
+			if err != nil || report.HasBlockers() {
+				t.Fatalf("migrated unit must resume regular updates: %+v, %v", report, err)
+			}
+			for _, r := range report.Results {
+				if r.Name == "layout_migration" {
+					t.Fatalf("layout blocker must disappear after migration: %+v", r)
+				}
+			}
+			if _, err := os.Stat(env.orch.storageReleaseDir("svc-a", "1.0.0")); err != nil {
+				t.Fatalf("migrated history lost its rollback bytes: %v", err)
 			}
 		})
 	}

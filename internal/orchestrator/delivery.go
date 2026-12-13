@@ -38,10 +38,13 @@ type ProjectView struct {
 	PanelDomains     []string
 	ServiceVersion   string
 	ArtifactSource   string
-	Grail            manifest.GrailSpec
-	Ports            []manifest.Port
-	Health           manifest.Health
-	DependsOn        []manifest.Dependency
+	// Artifacts 是该清单在册的全部产物声明（契约 1.19.0 baremetal.artifacts[]，
+	// 已按主单元归一化）：只声明 baremetal.artifact 时为单元素切片。
+	Artifacts []manifest.ArtifactSpec
+	Grail     manifest.GrailSpec
+	Ports     []manifest.Port
+	Health    manifest.Health
+	DependsOn []manifest.Dependency
 	// ActiveVersion 是 current 软链指向的在位版本（裸金属；不存在为空）。
 	ActiveVersion string
 }
@@ -89,6 +92,7 @@ func (o *Orchestrator) projectView(m *manifest.Manifest) ProjectView {
 		PanelStartMode: eff.panelStartMode,
 		ServiceVersion: m.ServiceVersion,
 		ArtifactSource: m.Baremetal.Artifact.Source,
+		Artifacts:      append([]manifest.ArtifactSpec(nil), m.Baremetal.ArtifactRefs()...),
 		Grail:          m.Baremetal.Artifact.Grail,
 		Ports:          append([]manifest.Port(nil), m.Facts.Ports...),
 		Health:         m.Facts.Health,
@@ -100,7 +104,7 @@ func (o *Orchestrator) projectView(m *manifest.Manifest) ProjectView {
 		view.PanelDomains = append([]string(nil), spec.Domains...)
 	}
 	if eff.runtime != "container" {
-		view.ActiveVersion = readActiveVersion(eff.root)
+		view.ActiveVersion = o.activeVersionOf(m, eff)
 	}
 	return view
 }

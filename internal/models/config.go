@@ -84,6 +84,53 @@ type OrchestrationConfig struct {
 	// Delivery 为交付版本（交付记录）的发现与处置策略。零值
 	//（upstream_base_url 为空）= 不轮询、不发现，行为与今天完全一致。
 	Delivery DeliveryConfig `yaml:"delivery" json:"delivery"`
+	// BaremetalBackend 按部署目标选择裸机部署的存储后端（契约 1.19.0 §11）：
+	// 键为项目名或 "*"（全局缺省），值取契约 StorageBackend 词表。留空 =
+	// ordinary_dir。本期只实装 ordinary_dir，选中未实装后端由 preflight
+	// 以 unsupported 阻断，不静默替换。
+	BaremetalBackend map[string]string `yaml:"baremetal_backend,omitempty" json:"baremetal_backend,omitempty"`
+	// Retention 是基线快照的保留策略（契约 1.19.0 §10 / RetentionUsage）。零值
+	// 取内置缺省：已收口基线 24h 过期、每单元至多 3 个 eligible、字节帽不限。
+	// 被失败运行恢复 / 待合并 / 在飞事务 / 下载钉住的基线不受这些上限驱逐。
+	Retention SnapshotRetentionConfig `yaml:"retention,omitempty" json:"retention,omitempty"`
+	// Merge 是延迟合并间隔的操作员层配置（契约 1.19.0 MergeIntervalView：
+	// `user` 层）。零值 = 不覆盖，按项目声明或五天缺省解析。
+	Merge MergeConfig `yaml:"merge,omitempty" json:"merge,omitempty"`
+	// Limits 是编排运行面的操作员上限（契约 1.19.0 DeployOrchestrationLimits）。
+	// 零值取内置缺省（单次运行至多 500 个部署目标）。
+	Limits LimitsConfig `yaml:"limits,omitempty" json:"limits,omitempty"`
+}
+
+// LimitsConfig 是 orchestration.limits。
+type LimitsConfig struct {
+	// MaxBatch 是一次运行可纳入的部署目标上限；0 = 内置缺省 500。
+	// 超范围在生成运行 ID、写日志或改状态之前按 400 拒绝
+	//（稳定码 run_batch_too_large）。
+	MaxBatch int `yaml:"max_batch,omitempty" json:"max_batch,omitempty"`
+}
+
+// MergeConfig 是操作员层的延迟合并配置。
+type MergeConfig struct {
+	// IntervalSeconds 是该部署目标的合并等待（契约 user_override_seconds）；
+	// 0 = 操作员不声明，项目更长的值仍生效，五天兜底。
+	IntervalSeconds int `yaml:"interval_seconds,omitempty" json:"interval_seconds,omitempty"`
+	// Targets 按项目名覆盖更长的等待（键为项目名，值为秒）。
+	Targets map[string]int `yaml:"targets,omitempty" json:"targets,omitempty"`
+	// AllowShorterProjects 允许项目声明比操作员更短的间隔生效（契约
+	// MergeIntervalView 说明：默认不允许，项目只能延长）。
+	AllowShorterProjects bool `yaml:"allow_shorter_projects,omitempty" json:"allow_shorter_projects,omitempty"`
+}
+
+// SnapshotRetentionConfig 是快照保留上限（0/空 = 用内置缺省，不是「关闭」）。
+type SnapshotRetentionConfig struct {
+	// AgeHours 是「不再被需要」之后保留的小时数（默认 24）。
+	AgeHours int `yaml:"age_hours,omitempty" json:"age_hours,omitempty"`
+	// MaxEligible 是每单元保留的 eligible 基线数上限（默认 3）。
+	MaxEligible int `yaml:"max_eligible,omitempty" json:"max_eligible,omitempty"`
+	// OperatorBytes 是整机（操作员级）eligible 字节帽。
+	OperatorBytes int64 `yaml:"operator_bytes,omitempty" json:"operator_bytes,omitempty"`
+	// ProjectBytes 按项目名设 eligible 字节帽。
+	ProjectBytes map[string]int64 `yaml:"project_bytes,omitempty" json:"project_bytes,omitempty"`
 }
 
 // DeliveryConfig 描述本实例如何从 Grail 上游发现交付记录并决定其处置。

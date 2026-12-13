@@ -84,6 +84,12 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 		ArtifactSource string `json:"artifact_source"`
 		// FileUpdateHookCount 让操作面在部署前可见文件更新动作的数量。
 		FileUpdateHookCount int `json:"file_update_hook_count"`
+		// MergeDelay 是裸机单元解析后的延迟合并间隔秒（契约 1.19.0
+		// manifests.view.merge_delay；容器/插件/external 单元为 0）。
+		MergeDelay int `json:"merge_delay,omitempty"`
+		// 契约 1.19.0：清单视图同时给出部署单元的运行时目录、可执行文件路径、
+		// 布局与迁移要求、声明的受保护路径（容器/插件/external 单元不出现）。
+		orchestrator.BaremetalFace
 	}
 	views := make([]view, 0, len(manifests))
 	for _, m := range manifests {
@@ -96,6 +102,10 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 		if m.IsPlugin() {
 			manager = "plugin"
 			artifactSource = ""
+		}
+		mergeDelay := 0
+		if !m.IsExternal() && !m.IsPlugin() && m.Baremetal.Install.Root != "" {
+			mergeDelay = h.orch.MergeDelaySeconds(m)
 		}
 		capabilities, versions := h.orch.DeploymentOptions(m)
 		views = append(views, view{
@@ -111,6 +121,8 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			Imported:            h.orch.IsImportedManifest(m.SourcePath),
 			ArtifactSource:      artifactSource,
 			FileUpdateHookCount: len(m.Hooks.AfterFileUpdate),
+			MergeDelay:          mergeDelay,
+			BaremetalFace:       h.orch.ManifestBaremetalFace(m),
 		})
 	}
 
@@ -124,6 +136,8 @@ func (h *Handler) GetDeployManifests(c *gin.Context) {
 			"count":    len(manifests),
 			"projects": views,
 			"errors":   loadErrors,
+			// 契约 1.19.0：服务端真正执行的批量上限（run/rollback 按它拒绝）。
+			"limits": h.orch.OrchestrationLimits(),
 			// i18n 伴生字段：与 errors 同序；旧客户端可忽略。
 			"error_messages": rep.ErrorMessages,
 		},
@@ -297,6 +311,17 @@ func (h *Handler) PostDeployRun(c *gin.Context) {
 			})
 			return
 		}
+		// 契约 1.19.0：范围超过 orchestration.limits.max_batch 的运行在任何
+		// 副作用之前被拒绝，稳定码 run_batch_too_large + 参数。
+		if batch, ok := batchRefusal(err); ok {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"success": false,
+				"message": "deployment scope exceeds the effective orchestration limit; run refused",
+				"code":    batch.Code(),
+				"params":  batch.RefusalParams(),
+			})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": err.Error(),
@@ -411,6 +436,13 @@ func (h *Handler) PostDeployRollback(c *gin.Context) {
 			"success": false,
 			"message": err.Error(),
 		}
+		// 契约 1.19.0：级联展开后超限的回滚同样在任何副作用之前被拒绝。
+		if batch, ok := batchRefusal(err); ok {
+			out["code"] = batch.Code()
+			out["params"] = batch.RefusalParams()
+			c.JSON(http.StatusBadRequest, out)
+			return
+		}
 		// 稳定码伴生（code-first i18n）：message 逐字不变，回滚目标不可用
 		// 类拒绝额外带 code/params；其余拒绝保持既有形状。
 		if code, params, ok := classifyRollbackRefusal(err, body.Project, body.To); ok {
@@ -484,6 +516,16 @@ func (h *Handler) PostDeployContainerTrigger(c *gin.Context) {
 // params 只放端点已知、展示所需的标量。orchestrator 侧文案变化时这些
 // 归因会静默退化为"无码"，不会误标。
 
+// batchRefusal 识别批量上限拒绝（400 run_batch_too_large）：命中时返回错误
+// 本身以携带 Code()/RefusalParams()，未命中返回 false。
+func batchRefusal(err error) (*orchestrator.ErrBatchTooLarge, bool) {
+	var batch *orchestrator.ErrBatchTooLarge
+	if errors.As(err, &batch) {
+		return batch, true
+	}
+	return nil, false
+}
+
 // classifyRollbackRefusal 识别回滚目标不可用类拒绝（目标版本摘要未记录、
 // 目标镜像已被清理、没有可回滚的前一版本）→ rollback_not_available。
 func classifyRollbackRefusal(err error, project, to string) (string, map[string]any, bool) {
@@ -544,4 +586,73 @@ func (h *Handler) PostPanelProject(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": outcome, "data": gin.H{"project": req.Project, "outcome": outcome}})
+}
+
+// PostDeployMigrate 是 legacy 单元的显式迁移入口（规格 §5 / 决策 D1）：旧
+// 布局的常规更新被冻结，只有这里会动它。dry_run 只出计划、零写入；不可迁移
+// 出 409 并附逐单元计划，跑了但没验证通过同样出 409 并附冻结中的记录——
+// 绝不静默半途迁移。
+func (h *Handler) PostDeployMigrate(c *gin.Context) {
+	if h.orchestrationDisabled(c) {
+		return
+	}
+	var body struct {
+		Project string `json:"project"`
+		DryRun  bool   `json:"dry_run,omitempty"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil && !errors.Is(err, io.EOF) {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid migrate payload"})
+		return
+	}
+	if strings.TrimSpace(body.Project) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "project is required"})
+		return
+	}
+	rec, err := h.orch.MigrateLegacy(c.Request.Context(), body.Project, body.DryRun)
+	var blocked *orchestrator.ErrMigrationBlocked
+	if errors.As(err, &blocked) {
+		c.JSON(http.StatusConflict, gin.H{
+			"success": false,
+			"message": "the unit cannot be migrated yet; nothing was changed",
+			"code":    orchestrator.CodeLayoutMigrationRequired,
+			"data":    gin.H{"plan": blocked.Plan},
+		})
+		return
+	}
+	if err != nil {
+		out := gin.H{"success": false, "message": err.Error()}
+		if rec != nil {
+			// 迁移已开跑但未通过验证：记录留在盘上，冻结继续生效。
+			out["code"] = rec.ReasonCode
+			out["data"] = rec
+			c.JSON(http.StatusConflict, out)
+			return
+		}
+		c.JSON(http.StatusBadRequest, out)
+		return
+	}
+	message := "legacy layout migrated and verified"
+	if rec.State == orchestrator.MigrationPlanned {
+		message = "migration plan only; nothing was changed"
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": message, "data": rec})
+}
+
+// GetDeployMigrations 只读迁移面：全部落盘记录，可按单元取显式迁移计划。
+// 计划含摘要与盘上版本清单，与快照目录面同样要求部署令牌（fail-closed）。
+func (h *Handler) GetDeployMigrations(c *gin.Context) {
+	if h.orchestrationDisabled(c) {
+		return
+	}
+	out := gin.H{"migrations": h.orch.Migrations()}
+	if project := strings.TrimSpace(c.Query("project")); project != "" {
+		plan, err := h.orch.MigrationPlan(project)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+			return
+		}
+		out["plan"] = plan
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"success": true, "message": "legacy layout migrations listed", "data": out})
 }

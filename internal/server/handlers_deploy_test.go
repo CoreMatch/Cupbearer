@@ -580,3 +580,229 @@ func TestPostDeployRollbackUncodedRefusalStaysPlain(t *testing.T) {
 		t.Errorf("unclassified refusal must stay uncoded, got %q", *out.Code)
 	}
 }
+
+// TestDeployBatchLimitRefusal 覆盖契约 1.19.0 的批量上限面：清单视图回显真正
+// 生效的 limits；范围超限的运行在生成运行 ID、写日志、改动状态之前被 400
+// run_batch_too_large 拒绝（带 params），且不留任何运行记录。
+func TestDeployBatchLimitRefusal(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	scanRoot := cfg.Orchestration.ScanRoots[0]
+	sideDir := filepath.Join(scanRoot, "ext-side")
+	if err := os.MkdirAll(sideDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// 静态可达：桩应答 /healthz，preflight 的 external 检查会真探一次。
+	sideSrv := startTinyvisorStub(t, "unused-sidecar-key")
+	t.Cleanup(sideSrv.Close)
+	sideHost, sideHostPort, err := net.SplitHostPort(strings.TrimPrefix(sideSrv.URL, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sideNum, err := strconv.Atoi(sideHostPort)
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := &manifest.Manifest{
+		ManifestVersion: 1,
+		Kind:            "external",
+		Project:         "ext-side",
+		Group:           "infra",
+		Facts: manifest.Facts{
+			Ports:    []manifest.Port{{Name: "tcp", Port: sideNum, Exposure: "loopback"}},
+			External: &manifest.ExternalFacts{Host: sideHost},
+		},
+	}
+	body, err := yaml.Marshal(side)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sideDir, "deploy-manifest.yaml"), body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	router := newDeployTestEnv(t, orch, cfg)
+	get := func(path string) []byte {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d", path, rr.Code)
+		}
+		return rr.Body.Bytes()
+	}
+
+	// 缺省上限 500 与来源层如实上报。
+	var manifests struct {
+		Data struct {
+			Limits struct {
+				MaxBatch int    `json:"max_batch"`
+				Source   string `json:"source"`
+			} `json:"limits"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(get("/api/v1/deploy/manifests"), &manifests); err != nil {
+		t.Fatal(err)
+	}
+	if manifests.Data.Limits.MaxBatch != orchestrator.DefaultMaxBatch ||
+		manifests.Data.Limits.Source != "default" {
+		t.Fatalf("manifests limits = %+v", manifests.Data.Limits)
+	}
+
+	cfg.Orchestration.Limits = models.LimitsConfig{MaxBatch: 1}
+	if err := json.Unmarshal(get("/api/v1/deploy/manifests"), &manifests); err != nil {
+		t.Fatal(err)
+	}
+	if manifests.Data.Limits.MaxBatch != 1 || manifests.Data.Limits.Source != "config" {
+		t.Fatalf("configured limits = %+v", manifests.Data.Limits)
+	}
+
+	post := func(path, payload string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader([]byte(payload)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Deploy-Token", "test-deploy-token")
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		return rr
+	}
+
+	// 范围内两个单元、上限 1 → 超限拒绝（无 projects 即全范围）。
+	rr := post("/api/v1/deploy/run", `{}`)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("over-limit run status = %d body=%s", rr.Code, rr.Body)
+	}
+	var refusal struct {
+		Success bool           `json:"success"`
+		Code    string         `json:"code"`
+		Params  map[string]any `json:"params"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &refusal); err != nil {
+		t.Fatal(err)
+	}
+	if refusal.Success || refusal.Code != "run_batch_too_large" {
+		t.Fatalf("refusal body = %s", rr.Body)
+	}
+	if refusal.Params["projects"] != float64(2) || refusal.Params["max_batch"] != float64(1) {
+		t.Fatalf("refusal params = %v", refusal.Params)
+	}
+	// 拒绝发生在任何副作用之前：没有运行记录、状态页也看不到运行。
+	var runs struct {
+		Data struct {
+			Runs []json.RawMessage `json:"runs"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(get("/api/v1/deploy/runs"), &runs); err != nil {
+		t.Fatal(err)
+	}
+	if len(runs.Data.Runs) != 0 {
+		t.Fatalf("refused run must leave no record, got %d", len(runs.Data.Runs))
+	}
+	if cur := orch.CurrentRun(); cur != nil {
+		t.Fatalf("refused run must not occupy the single-flight slot: %+v", cur.ID)
+	}
+}
+
+// legacy 迁移面走 HTTP：只读计划、显式 dry_run、以及冻结在 run 面上的体现。
+func TestDeployMigrateHandlers(t *testing.T) {
+	orch, cfg, _ := buildOrchestrationEnv(t)
+	router := newDeployTestEnv(t, orch, cfg)
+
+	ms, _ := orch.Load()
+	var root string
+	for _, m := range ms {
+		if m.Project == "svc-a" {
+			root = m.Baremetal.Install.Root
+		}
+	}
+	if root == "" {
+		t.Fatal("svc-a install root missing")
+	}
+	dir := filepath.Join(root, "releases", "0.9.0")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "svc-a"), []byte("old bytes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("releases", "0.9.0"), filepath.Join(root, "current")); err != nil {
+		t.Fatal(err)
+	}
+
+	do := func(method, path, payload string, token bool) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, path, bytes.NewReader([]byte(payload)))
+		req.Header.Set("Content-Type", "application/json")
+		if token {
+			req.Header.Set("X-Deploy-Token", "test-deploy-token")
+		}
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		return rr
+	}
+
+	// 部署面 fail-closed：没有令牌进不来。
+	if rr := do(http.MethodGet, "/api/v1/deploy/migrations", "", false); rr.Code == http.StatusOK {
+		t.Fatalf("migrations view accepted an unauthenticated request")
+	}
+
+	// 只读计划：布局判定与可迁移性如实上报。
+	rr := do(http.MethodGet, "/api/v1/deploy/migrations?project=svc-a", "", true)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("migrations status = %d body=%s", rr.Code, rr.Body)
+	}
+	var view struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Migrations []map[string]any `json:"migrations"`
+			Plan       struct {
+				Layout     string   `json:"layout"`
+				Migratable bool     `json:"migratable"`
+				Steps      []string `json:"steps"`
+			} `json:"plan"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &view); err != nil {
+		t.Fatal(err)
+	}
+	if view.Data.Plan.Layout != "legacy_releases_current" || !view.Data.Plan.Migratable ||
+		len(view.Data.Plan.Steps) != 6 || len(view.Data.Migrations) != 0 {
+		t.Fatalf("migrations view = %+v", view.Data)
+	}
+
+	// 缺 project → 400，不猜单元。
+	if rr := do(http.MethodPost, "/api/v1/deploy/migrate", `{}`, true); rr.Code != http.StatusBadRequest {
+		t.Fatalf("empty project status = %d body=%s", rr.Code, rr.Body)
+	}
+
+	// dry_run 只出计划：旧布局原样。
+	rr = do(http.MethodPost, "/api/v1/deploy/migrate", `{"project":"svc-a","dry_run":true}`, true)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("dry run status = %d body=%s", rr.Code, rr.Body)
+	}
+	var planned struct {
+		Success bool `json:"success"`
+		Data    struct {
+			State            string   `json:"state"`
+			LayoutBefore     string   `json:"layout_before"`
+			RecordedReleases []string `json:"recorded_releases"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &planned); err != nil {
+		t.Fatal(err)
+	}
+	if !planned.Success || planned.Data.State != "planned" ||
+		planned.Data.LayoutBefore != "legacy_releases_current" || len(planned.Data.RecordedReleases) != 1 {
+		t.Fatalf("dry run payload = %+v", planned.Data)
+	}
+	if _, err := os.Stat(filepath.Join(root, "svc-a")); err == nil {
+		t.Fatal("dry run must not flatten the executable")
+	}
+
+	// 冻结在 run 面上的体现：全范围 run 被 preflight 阻断，稳定码可辨。
+	frozen := do(http.MethodPost, "/api/v1/deploy/run", `{}`, true)
+	if frozen.Code != http.StatusBadRequest {
+		t.Fatalf("frozen run status = %d body=%s", frozen.Code, frozen.Body)
+	}
+	if !strings.Contains(frozen.Body.String(), "layout_migration_required") {
+		t.Fatalf("frozen run body must carry the layout code: %s", frozen.Body)
+	}
+}

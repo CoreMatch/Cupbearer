@@ -82,6 +82,22 @@ type StepRecord struct {
 	DetailParams map[string]any `json:"detail_params,omitempty"`
 }
 
+// ArtifactDeliveryRef 是运行结果里的一条交付产物引用（契约 1.19.0
+// DeployDeliveryArtifact）：每个在册产物一条，只写本次运行核实过的事实，
+// 未核实的字段省略。
+type ArtifactDeliveryRef struct {
+	Service    string `json:"service"`
+	Unit       string `json:"unit,omitempty"`
+	Version    string `json:"version,omitempty"`
+	Source     string `json:"source,omitempty"`
+	Platform   string `json:"platform,omitempty"`
+	Digest     string `json:"digest,omitempty"`
+	SizeBytes  int64  `json:"size_bytes,omitempty"`
+	RuntimeDir string `json:"runtime_dir,omitempty"`
+	BinaryPath string `json:"binary_path,omitempty"`
+	Channel    string `json:"channel,omitempty"`
+}
+
 // ProjectResult 是单项目运行结果。Detail 原文不动；
 // DetailCode/DetailParams 描述 Detail 的结构化模板（run_ / container_ 前缀），
 // Detail 为多段拼接时模板以 {base} 参数携带既有前段文本。
@@ -99,6 +115,21 @@ type ProjectResult struct {
 	Steps         []StepRecord `json:"steps,omitempty"`
 	StartedAt     time.Time    `json:"started_at"`
 	FinishedAt    time.Time    `json:"finished_at"`
+	// 裸机运行时扩展（契约 1.19.0，全部可选、对容器/legacy 项目不出现）：
+	// 运行时目录与布局、部署前快照与受保护路径、到期合并引用。
+	RuntimeDir     string   `json:"runtime_dir,omitempty"`
+	Layout         string   `json:"layout,omitempty"`
+	SnapshotID     string   `json:"snapshot_id,omitempty"`
+	SnapshotStatus string   `json:"snapshot_status,omitempty"`
+	ProtectedPaths []string `json:"snapshot_protected_paths,omitempty"`
+	// MergeOutcome 是合并面结论（契约 merge_outcome：merged / accepted /
+	// deferred / failed / skipped / not_applicable）；MergeJobIDs 列出本次
+	// 验收产生的合并任务。容器/legacy 单元不出现。
+	MergeOutcome string   `json:"merge_outcome,omitempty"`
+	MergeJobIDs  []string `json:"merge_job_ids,omitempty"`
+	// Artifacts 是本次运行交付给该服务的产物引用（契约 1.19.0）：主单元在前，
+	// 附属单元按声明顺序跟随；无产物声明或本轮未交付产物时省略。
+	Artifacts []ArtifactDeliveryRef `json:"artifacts,omitempty"`
 }
 
 type RunOptions struct {
@@ -128,6 +159,15 @@ type Run struct {
 	NoteMessages []models.Message `json:"note_messages,omitempty"`
 	StartedAt    time.Time        `json:"started_at"`
 	FinishedAt   *time.Time       `json:"finished_at,omitempty"`
+	// Backend/TxID 记录裸机部署使用的存储后端与事务标识（契约 1.19 §11：
+	// in-flight run 如实记录 backend + identifiers，重启后可对账）。
+	Backend string `json:"backend,omitempty"`
+	TxID    string `json:"tx_id,omitempty"`
+	// SnapshotIDs 列出本次运行捕获的基线快照（契约 1.19.0 run.snapshot_ids）：
+	// 每次受保护路径捕获一个，可跨多个单元。
+	SnapshotIDs []string `json:"snapshot_ids,omitempty"`
+	// MergeJobs 列出本次运行开局的到期合并对账结论（契约 run.merge_jobs）。
+	MergeJobs []MergeJob `json:"merge_jobs,omitempty"`
 }
 
 // addNote 同步追加运行备注的原文与结构化伴生条目。
@@ -142,6 +182,17 @@ type Orchestrator struct {
 	tv     *tinyvisor.Client
 	docker docker.Driver
 	store  *Store
+	// bmJournal 是裸机部署事务 journal（懒建，进程内唯一写入口）。
+	bmJournal *Journal
+	// snapMu 守护 snapDownloads（下载在飞计数＝快照下载钉住，规格 §9/§10）。
+	snapMu        sync.Mutex
+	snapDownloads map[string]int
+	// mergeMu 按单元串行化「部署 / 回滚 / 到期合并」（规格 §10：同单元不并发）。
+	mergeMuMu sync.Mutex
+	mergeMu   map[string]*sync.Mutex
+	// windowBusy 记录正在使用维护窗口的受门控操作（契约 window=in_use）。
+	windowMu   sync.Mutex
+	windowBusy map[string]int
 	// guard 为面板守卫插件客户端；panel_guard.enabled=false 时为 nil
 	// （所有 aapanel 项目回到只读 foreign 语义）。
 	guard *panelguard.Client
@@ -342,6 +393,11 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
+	// 批量上限门（契约 1.19.0 orchestration.limits.max_batch）：范围超限在生成
+	// 运行 ID、写日志、改动状态之前拒绝。
+	if err := o.BatchGuard(order); err != nil {
+		return nil, err
+	}
 
 	opts.TargetVersions = maps.Clone(opts.TargetVersions)
 	if err := o.validateTargets(ms, order, opts.TargetVersions); err != nil {
@@ -357,6 +413,15 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		return nil, &ErrPreflightBlocked{Report: report}
 	}
 
+	// 运行开局对账（规格 §4.5、§10）：上次进程崩溃遗留的未收口事务按在位字节
+	// 分类复位，基线快照的钉住与保留状态同步补齐。结论进 run notes——降级
+	// 必须可被看见，不静默。
+	findings, recErr := o.Reconcile()
+	o.reconcileSnapshotsFromJournal()
+	// 到期合并对账（规格 §10）：开局把已到期限的任务按状态顺序推进，
+	// 每单元一次一个；结论进 run notes，不静默。
+	dueMerges := o.RunDueMerges(ms, time.Now())
+
 	run := &Run{
 		Type:      "deploy",
 		State:     "running",
@@ -365,6 +430,31 @@ func (o *Orchestrator) StartRun(opts RunOptions) (*Run, error) {
 		Results:   map[string]*ProjectResult{},
 		Preflight: report,
 		StartedAt: time.Now(),
+		MergeJobs: dueMerges,
+	}
+	for _, job := range dueMerges {
+		run.addNote(models.Message{
+			Text: fmt.Sprintf("due merge %s for %s completed (accepted state %s)",
+				job.JobID, job.Project, job.AcceptedStateID),
+			Code:   CodeMergeJournalRecovered,
+			Params: map[string]any{"job_id": job.JobID, "project": job.Project}})
+	}
+	for _, f := range findings {
+		switch f.Classification {
+		case RecoveryNotActivated, RecoveryApplied:
+			continue // 与声明一致，无需上报
+		}
+		text := fmt.Sprintf("recovery reconcile: %s transaction %s classified %s", f.Project, f.TxID, f.Classification)
+		if f.Detail != "" {
+			text += " — " + f.Detail
+		}
+		run.addNote(models.Message{Text: text,
+			Code:   "run_recovery_" + string(f.Classification),
+			Params: map[string]any{"project": f.Project, "tx_id": f.TxID, "classification": string(f.Classification)}})
+	}
+	if recErr != nil {
+		run.addNote(models.Message{Text: "recovery reconcile failed: " + recErr.Error(),
+			Code: "run_journal_unavailable", Params: map[string]any{"detail": recErr.Error()}})
 	}
 
 	o.mu.Lock()
@@ -422,8 +512,8 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 		}
 		candidates = tags
 	} else {
-		active = readActiveVersion(eff.root)
-		releases, err := listReleases(eff.root)
+		active = o.activeVersionOf(m, eff)
+		releases, err := o.candidatesOf(m, eff)
 		if err != nil {
 			return nil, err
 		}
@@ -469,6 +559,10 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	order := []string{project}
 	if cascade {
 		order = append(order, requiredDependents(ms, project)...)
+	}
+	// 批量上限门同样适用于回滚：级联展开后超限就在任何副作用之前拒绝。
+	if err := o.BatchGuard(order); err != nil {
+		return nil, err
 	}
 
 	// 单飞先行：已有运行就不必再跑前置检查。
@@ -662,7 +756,7 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 	if eff.runtime == "container" {
 		res.ActiveVersion = o.containerActiveVersion(ctx, m)
 	} else {
-		res.ActiveVersion = readActiveVersion(eff.root)
+		res.ActiveVersion = o.activeVersionOf(m, eff)
 	}
 
 	if eff.runtime == "container" {
@@ -733,7 +827,29 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 
 // deployManaged 是受管裸金属项目的完整流水线：
 // 拉产物 → 校验 → 落版本目录 → 切软链 → 登记脚本 → 重启 → 健康判定（→ 自动回滚）。
+// deployManaged 是裸机「常规更新」的入口。规格 §5 / 决策 D1：仍处
+// releases/current 布局的单元在任何写入之前被冻结——可检视、可显式迁移，
+// 只有迁移验证通过才恢复常规更新。运行面这道门是 preflight layout_migration
+// 阻断之外的硬后援。
 func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult) {
+	if eff.layout != LayoutFlatRuntimeDir {
+		code, params, detail := layoutRefusal(m, eff)
+		res.Steps = append(res.Steps, StepRecord{Name: "layout", OK: false,
+			Detail: detail, DetailCode: code, DetailParams: params})
+		res.Outcome = OutcomeFailed
+		res.Detail = detail
+		res.DetailCode = code
+		res.DetailParams = params
+		res.ActiveVersion = readActiveVersion(eff.root)
+		return
+	}
+	o.deployBaremetal(ctx, run, m, eff, res)
+}
+
+// deployBaremetal 是裸机更新的实际流水线：扁平布局走 deployFlat；legacy
+// （releases/current）流水线不再由常规更新到达，只服务于显式迁移前后的
+// 回滚与兼容路径。
+func (o *Orchestrator) deployBaremetal(ctx context.Context, run *Run, m *manifest.Manifest, eff effective, res *ProjectResult) {
 	addStep := func(name string, err error, detail string) bool {
 		step := StepRecord{Name: name, OK: err == nil, Detail: detail}
 		if err != nil {
@@ -764,6 +880,14 @@ func (o *Orchestrator) deployManaged(ctx context.Context, run *Run, m *manifest.
 		stage = selected.Stage
 	} else if run.Options.TargetVersions[m.Project] != "" {
 		stage = artifact.StageImmutable
+	}
+
+	// 扁平布局（新单元默认形态，契约 1.19.0 / 规格 §1）：交付字节落
+	// Cupbearer 存储、同卷原子 rename 激活、事务 journal 全程落盘。
+	// legacy（releases/current）单元继续走下面的旧流水线直至显式迁移。
+	if eff.layout == LayoutFlatRuntimeDir {
+		o.deployFlat(ctx, run, m, eff, res, deployVersion, stage)
+		return
 	}
 
 	// 1. 产物：下载/复制 + sha256 校验 + 幂等落版本目录。
@@ -990,6 +1114,13 @@ func (o *Orchestrator) executeRollback(run *Run, m *manifest.Manifest, target st
 		StartedAt:       time.Now(),
 	}
 	eff := o.effective(m)
+	// 扁平布局：回滚 = 用存储里保留的版本字节做同卷原子 rename。
+	if eff.layout == LayoutFlatRuntimeDir {
+		o.rollbackFlatManaged(run, m, eff, res, target, cascade)
+		return
+	}
+	// legacy 单元的软链回滚不属于「常规更新」（规格 §5），继续可用——
+	// 冻结更新的目的正是让单元停在已知可用的旧版本上，剥夺回滚反而更危险。
 	activeBefore := readActiveVersion(eff.root)
 	self := o.isSelfProject(m, eff)
 
@@ -1186,6 +1317,28 @@ type ProjectStatusView struct {
 	// ActiveImageID 容器项目当前运行的镜像摘要（回滚定位依据，供核对）。
 	ActiveImageID  string `json:"active_image_id,omitempty"`
 	TinyvisorState string `json:"tinyvisor_state,omitempty"`
+	// 裸机运行时（契约 1.19.0 扩展，容器/插件项目不出现）：运行时目录与布局。
+	RuntimeDir string `json:"runtime_dir,omitempty"`
+	Layout     string `json:"layout,omitempty"`
+	// BinaryPath 是进程管理器实际启动的可执行文件路径；BinarySHA256 是最近
+	// 一次核实在位字节的摘要（按活动版本的登记记录给出）。
+	BinaryPath     string   `json:"binary_path,omitempty"`
+	BinarySHA256   string   `json:"binary_sha256,omitempty"`
+	ProtectedPaths []string `json:"protected_paths,omitempty"`
+	// MigrationRequired：单元仍是 legacy current/releases 布局，常规更新被阻断。
+	MigrationRequired bool `json:"migration_required,omitempty"`
+	// RollbackAvailable：本地留存的版本字节能否满足一次回滚（分发缓存不算）；
+	// 为 false 时 RollbackReasonCode 给出稳定原因（run_* 伴生）。
+	RollbackAvailable bool   `json:"rollback_available"`
+	RollbackCode      string `json:"rollback_reason_code,omitempty"`
+	// LatestSnapshotID：该单元最近一次登记的基线（不论可用性）。
+	LatestSnapshotID string `json:"latest_snapshot_id,omitempty"`
+	// Backend：该单元实际的存储后端（契约 status.projects.backend）。
+	Backend string `json:"backend,omitempty"`
+	// MaintenanceWindow / PendingMergeJobIDs：维护窗口视图与待合并任务
+	//（契约 1.19.0 OrchestrationStatusProject 扩展）。
+	MaintenanceWindow  MaintenanceWindowView `json:"maintenance_window,omitempty"`
+	PendingMergeJobIDs []string              `json:"pending_merge_job_ids,omitempty"`
 	// Healthy 判定结果与健康探测原文。
 	Healthy *bool  `json:"healthy,omitempty"`
 	Detail  string `json:"detail,omitempty"`
@@ -1204,6 +1357,82 @@ type StatusReport struct {
 	TinyvisorReachable bool                   `json:"tinyvisor_reachable"`
 	ProcessManagers    []ProcessManagerStatus `json:"process_managers"`
 	Projects           []ProjectStatusView    `json:"projects"`
+	// Retention 是每单元的快照保留用量与已实施的驱逐（契约 1.19.0）。
+	Retention []SnapshotRetentionUsage `json:"retention,omitempty"`
+	// MergeJobs 是尚未完成的合并任务（契约 1.19.0 status.merge_jobs）。
+	MergeJobs []MergeJob `json:"merge_jobs,omitempty"`
+	// Backends / Limits 是裸机存储面视图（契约 1.19.0）：每目标实际探测过的
+	// 后端能力，与真正生效的批量上限。
+	Backends []StorageBackendCapabilities `json:"backends,omitempty"`
+	Limits   *DeployOrchestrationLimits   `json:"limits,omitempty"`
+	// Migrations 是逐单元的 legacy 迁移记录（规格 §5）：冻结状态、落平结论与
+	// 清退条目。没有迁移过的单元不出现在这里。
+	Migrations []MigrationRecord `json:"migrations,omitempty"`
+}
+
+// fillBaremetalStatus 补齐裸机单元的状态面扩展（契约 1.19.0
+// OrchestrationStatusProject）：可执行文件路径与摘要、受保护路径声明、
+// 迁移要求、回滚可行性与最近登记的基线。容器/插件/foreign 单元不调用。
+func (o *Orchestrator) fillBaremetalStatus(view *ProjectStatusView, m *manifest.Manifest, eff effective) {
+	if eff.root == "" {
+		return
+	}
+	view.BinaryPath = exePath(m, eff)
+	view.MigrationRequired = eff.isLegacyLayout()
+	if paths, _, derr := o.protectedDeclaration(m, eff); derr == nil {
+		view.ProtectedPaths = paths
+	}
+	if view.ActiveVersion != "" {
+		if rec, rerr := o.loadReleaseRecord(m.Project, view.ActiveVersion); rerr == nil {
+			view.BinarySHA256 = rec.SHA256
+		}
+	}
+	view.RollbackAvailable, view.RollbackCode = o.rollbackVerdict(m, eff, view.ActiveVersion)
+	if recs, serr := o.snapshotRecords(m.Project); serr == nil && len(recs) > 0 {
+		view.LatestSnapshotID = recs[0].SnapshotID
+	}
+	view.Backend = o.backendFor(m, eff)
+	view.MaintenanceWindow = o.maintenanceWindow(m, time.Now())
+	view.PendingMergeJobIDs = o.pendingMergeJobIDs(m.Project)
+}
+
+// rollbackVerdict 判定本地历史能否满足一次回滚（契约 rollback_available）：
+// 需要一个不同于当前版本、且存储字节与登记摘要一致的保留 release——
+// 分发缓存里的副本不算。
+func (o *Orchestrator) rollbackVerdict(m *manifest.Manifest, eff effective, active string) (bool, string) {
+	cands, err := o.candidatesOf(m, eff)
+	if err != nil || len(cands) == 0 {
+		return false, "run_rollback_no_retained_release"
+	}
+	target := ""
+	if ptr, perr := o.loadPointer(m.Project); perr == nil && ptr.Previous != "" && ptr.Previous != active {
+		target = ptr.Previous
+	} else {
+		for _, v := range cands {
+			if v != active {
+				target = v
+				break
+			}
+		}
+	}
+	if target == "" {
+		return false, "run_rollback_no_retained_release"
+	}
+	rec, rerr := o.loadReleaseRecord(m.Project, target)
+	if rerr != nil || rec.SHA256 == "" {
+		return false, "run_rollback_no_retained_release"
+	}
+	bin := filepath.Base(m.Baremetal.Install.BinaryName)
+	if bin == "" || bin == "." {
+		// 无可执行文件登记（脚本型单元）：保留记录在案即视为可回滚。
+		return true, ""
+	}
+	stored := filepath.Join(o.storageReleaseDir(m.Project, target), bin)
+	sha, herr := hashFileOnDisk(stored)
+	if herr != nil || sha != rec.SHA256 {
+		return false, "run_rollback_retained_bytes_unverified"
+	}
+	return true, ""
 }
 
 // Status 汇总项目声明、守护进程可达性和被动健康探测。
@@ -1268,7 +1497,10 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 			view.ActiveVersion, view.ActiveImageID = o.containerActiveVersionAndImage(ctx, m)
 		} else {
 			view.Manager = eff.manager
-			view.ActiveVersion = readActiveVersion(eff.root)
+			view.ActiveVersion = o.activeVersionOf(m, eff)
+			// 契约 1.19.0：裸机单元如实呈现运行时目录与布局。
+			view.Layout = string(eff.layout)
+			view.RuntimeDir = eff.root
 			switch {
 			case eff.panelProject != "":
 				usesPanelGuard = true
@@ -1277,6 +1509,9 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 				view.TinyvisorState = tvScripts[m.Project]
 			default:
 				view.Foreign = true
+			}
+			if !view.Foreign {
+				o.fillBaremetalStatus(&view, m, eff)
 			}
 		}
 
@@ -1299,6 +1534,14 @@ func (o *Orchestrator) Status(ctx context.Context) (*StatusReport, error) {
 		cancel()
 		report.ProcessManagers = append(report.ProcessManagers, ProcessManagerStatus{Manager: "aapanel", Reachable: err == nil})
 	}
+	// 契约 1.19.0：目录是保留用量的权威索引，状态面如实上报每单元开销与驱逐。
+	report.Retention = o.RetentionUsage()
+	report.MergeJobs = o.MergeJobs()
+	// 契约 1.19.0：每目标的后端探测结论与服务端真正执行的批量上限。
+	report.Backends = o.BackendCapabilities(ms)
+	limits := o.OrchestrationLimits()
+	report.Limits = &limits
+	report.Migrations = o.Migrations()
 	return report, nil
 }
 

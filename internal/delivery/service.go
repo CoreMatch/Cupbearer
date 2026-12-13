@@ -12,6 +12,7 @@ import (
 
 	"HA-Cupbearer/internal/artifact"
 	"HA-Cupbearer/internal/config"
+	"HA-Cupbearer/internal/distribution/model"
 	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
@@ -244,7 +245,39 @@ func (s *Service) Get(id string) (*Detail, error) {
 		return nil, err
 	}
 	detail := rec.DetailOf()
+	s.applyArtifactUnits(&detail)
 	return &detail, nil
+}
+
+// applyArtifactUnits 用本地清单把 artifacts[] 的单元标识与运行时目录补齐
+// （契约 1.19.0 baremetal.artifacts[]）：清单里没有对应单元的声明就留空，
+// 只有主单元填运行时目录——附属单元随批次落进存储 release 目录，不激活进
+// 单元目录。解析不到项目（未纳管、改名）时原样返回，视图缺字段不是错误。
+func (s *Service) applyArtifactUnits(detail *Detail) {
+	if len(detail.Artifacts) == 0 || s.engine == nil {
+		return
+	}
+	views, err := s.engine.Projects()
+	if err != nil || len(views) == 0 {
+		return
+	}
+	index := newProjectIndex(views)
+	seen := map[string]int{}
+	for i := range detail.Artifacts {
+		svcID := detail.Artifacts[i].Service
+		n := seen[svcID]
+		seen[svcID] = n + 1
+		view, reason := index.resolve(model.DeliveryService{ServiceID: svcID})
+		if reason != "" {
+			continue
+		}
+		if n < len(view.Artifacts) {
+			detail.Artifacts[i].Unit = view.Artifacts[n].Unit
+		}
+		if n == 0 {
+			detail.Artifacts[i].RuntimeDir = view.Root
+		}
+	}
 }
 
 // load 读取记录（调用方持有 s.mu）。

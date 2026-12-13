@@ -34,9 +34,11 @@ type fakeEngine struct {
 	views    []orchestrator.ProjectView
 	viewsErr error
 
-	pinnedErr    error
-	preflight    *orchestrator.PreflightReport
-	preflightErr error
+	pinnedErr error
+	// pinnedArtifacts 是清单在册的多产物声明（契约 1.19.0 artifacts[]）。
+	pinnedArtifacts []manifest.ArtifactSpec
+	preflight       *orchestrator.PreflightReport
+	preflightErr    error
 
 	caps []orchestrator.AdapterCapability
 
@@ -136,6 +138,7 @@ func (f *fakeEngine) PinnedManifest(project, version string) (*manifest.Manifest
 					Platform: view.Grail.Platform,
 				},
 			},
+			Artifacts: append([]manifest.ArtifactSpec(nil), f.pinnedArtifacts...),
 		},
 	}, nil
 }
@@ -590,7 +593,10 @@ func TestDetailViewMatchesTheContractShape(t *testing.T) {
 		"delivery_id", "seq", "environment", "issued_at", "discovered_at", "state",
 		"policy_decision", "matched_rule", "pending_reason", "pending_reason_code",
 		"pending_reason_params", "services", "plan", "approval", "executions",
-	}, nil)
+	}, []string{"artifacts"})
+	if _, ok := view["artifacts"]; ok {
+		t.Fatal("只声明单产物的交付不得出现 artifacts 键（旧响应逐字节不变）")
+	}
 	wantKeys(t, "plan", view["plan"].(map[string]any), []string{"plan_digest", "baseline", "policy_version", "created_at", "steps"}, nil)
 	step := view["plan"].(map[string]any)["steps"].([]any)[0].(map[string]any)
 	wantKeys(t, "plan step", step, []string{"name", "action", "rollbackable", "downtime", "data", "manual_recovery"},
@@ -1349,5 +1355,154 @@ func TestDiscoveryDisabledWithoutUpstream(t *testing.T) {
 	}
 	if len(summaries) != 0 {
 		t.Fatalf("list = %v, want empty", summaries)
+	}
+}
+
+// --- 契约 0.4.0 / 1.19.0：多产物交付 ---
+
+func jsonView(t *testing.T, v any) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	view := map[string]any{}
+	if err := json.Unmarshal(raw, &view); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	return view
+}
+
+func TestDeliveryArtifactRefsAndJSON(t *testing.T) {
+	single := testService("svc-a", "1.1.0")
+	if _, ok := jsonView(t, single)["artifacts"]; ok {
+		t.Fatal("单产物序列不得新增 artifacts 键")
+	}
+	if got := single.ArtifactRefs(); len(got) != 1 || got[0] != single.Artifact {
+		t.Fatalf("ArtifactRefs = %+v, want 只有单数 artifact", got)
+	}
+	multi := single
+	worker := model.DeliveryArtifact{Project: "svc-a-worker", Channel: "release", Version: "0.9.0", Digest: testArtifactDigest}
+	multi.Artifacts = []model.DeliveryArtifact{single.Artifact, worker}
+	if got := multi.ArtifactRefs(); len(got) != 2 || got[1].Project != "svc-a-worker" {
+		t.Fatalf("ArtifactRefs = %+v, want 按声明顺序两条", got)
+	}
+	round := model.DeliveryService{}
+	raw, err := json.Marshal(multi)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if err := json.Unmarshal(raw, &round); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(round.Artifacts) != 2 || round.Artifact.Project != "svc-a" {
+		t.Fatalf("round trip = %+v", round)
+	}
+}
+
+// companionService 给出多产物交付的一条服务声明：主产物之外再钉一条附属产物。
+func companionService() model.DeliveryService {
+	svc := testService("svc-a", "1.1.0")
+	worker := model.DeliveryArtifact{Project: "svc-a-worker", Channel: "release", Version: "0.9.0", Digest: testArtifactDigest}
+	svc.Artifacts = []model.DeliveryArtifact{svc.Artifact, worker}
+	return svc
+}
+
+func companionSpecs() []manifest.ArtifactSpec {
+	return []manifest.ArtifactSpec{
+		{Source: "grail", Grail: manifest.GrailSpec{BaseURL: "http://upstream.invalid", Project: "svc-a", Channel: "release", Platform: "linux-amd64"}},
+		{Source: "grail", Unit: "worker", Grail: manifest.GrailSpec{BaseURL: "http://upstream.invalid", Project: "svc-a-worker", Channel: "release"}},
+	}
+}
+
+func stepByName(steps []Step, name string) (Step, bool) {
+	for _, st := range steps {
+		if st.Name == name {
+			return st, true
+		}
+	}
+	return Step{}, false
+}
+
+func TestPlanVerifiesEveryDeclaredArtifact(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.engine.pinnedArtifacts = companionSpecs()
+	f.engine.setView("svc-a", func(v *orchestrator.ProjectView) { v.Artifacts = companionSpecs() })
+	f.node.publish(t, testManifest("20261214-0001", 1, companionService()))
+
+	if err := f.svc.Discover(context.Background()); err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	rec, err := f.svc.load("20261214-0001")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	pl, err := f.svc.derivePlan(context.Background(), rec)
+	if err != nil {
+		t.Fatalf("derive: %v", err)
+	}
+	if len(pl.Blockers) != 0 {
+		t.Fatalf("blockers = %v, want none", pl.Blockers)
+	}
+	primary, ok := stepByName(pl.Steps, "verify-artifact-svc-a")
+	if !ok || primary.DetailCode != "" || !strings.Contains(primary.Detail, "svc-a/release@1.1.0") {
+		t.Fatalf("主单元步骤必须沿用既有名字与文案: %+v", primary)
+	}
+	companion, ok := stepByName(pl.Steps, "verify-artifact-svc-a[1]")
+	if !ok {
+		t.Fatalf("附属产物必须各自成步, steps = %+v", pl.Steps)
+	}
+	if companion.DetailCode != "" || companion.Version != "0.9.0" ||
+		!strings.Contains(companion.Detail, "svc-a-worker/release@0.9.0") {
+		t.Fatalf("附属步骤 = %+v, want 按自己的声明核对", companion)
+	}
+
+	detail := f.detail("20261214-0001")
+	if len(detail.Artifacts) != 2 {
+		t.Fatalf("detail.artifacts = %+v, want 两条", detail.Artifacts)
+	}
+	if detail.Artifacts[0].Unit != "" || detail.Artifacts[0].RuntimeDir != "/srv/svc-a" {
+		t.Fatalf("主单元视图 = %+v, want 无 unit 且带运行时目录", detail.Artifacts[0])
+	}
+	if detail.Artifacts[1].Unit != "worker" || detail.Artifacts[1].Service != "svc-a" ||
+		detail.Artifacts[1].DeliveryID != "20261214-0001" {
+		t.Fatalf("附属单元视图 = %+v", detail.Artifacts[1])
+	}
+	if _, ok := jsonView(t, detail)["artifacts"]; !ok {
+		t.Fatal("多产物交付的详情必须带 artifacts 键")
+	}
+	wantKeys(t, "delivery artifact", jsonView(t, detail.Artifacts[1]),
+		[]string{"service", "unit", "version"},
+		[]string{"source", "platform", "digest", "size_bytes", "runtime_dir", "binary_path", "channel", "delivery_id"})
+}
+
+// 本地清单只声明一条产物、交付却钉了两条：附属条目必须阻断，不得悄悄放行。
+func TestPlanBlocksUndeclaredCompanion(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.node.publish(t, testManifest("20261214-0001", 1, companionService()))
+	if err := f.svc.Discover(context.Background()); err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	rec, err := f.svc.load("20261214-0001")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	pl, err := f.svc.derivePlan(context.Background(), rec)
+	if err != nil {
+		t.Fatalf("derive: %v", err)
+	}
+	companion, ok := stepByName(pl.Steps, "verify-artifact-svc-a[1]")
+	if !ok {
+		t.Fatalf("附属产物必须成步, steps = %+v", pl.Steps)
+	}
+	if companion.DetailCode != "delivery_artifact_unavailable" ||
+		!strings.Contains(companion.Detail, "declares 1 artifact(s)") {
+		t.Fatalf("附属步骤 = %+v, want 阻断并说明本地未在册", companion)
+	}
+	if len(pl.Blockers) == 0 {
+		t.Fatal("未在册的附属产物必须进阻断项")
+	}
+	if detail := f.detail("20261214-0001"); detail.State != StatePendingApproval {
+		t.Fatalf("state = %s, want %s", detail.State, StatePendingApproval)
 	}
 }

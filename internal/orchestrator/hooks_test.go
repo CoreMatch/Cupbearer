@@ -304,7 +304,7 @@ func TestDeployHookFailureDoesNotActivate(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := &ProjectResult{ActiveVersion: "0.9.0"}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), res)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), res)
 	if res.Outcome != OutcomeFailed {
 		t.Fatalf("outcome = %s, want failed: %+v", res.Outcome, res)
 	}
@@ -352,7 +352,7 @@ func TestDeployHookRunsBeforeActivation(t *testing.T) {
 	}
 	startHookHealth(t, m)
 	res := &ProjectResult{ActiveVersion: "0.9.0"}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), res)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), res)
 	if res.Outcome != OutcomeDeployed {
 		t.Fatalf("outcome = %s, want deployed: %+v", res.Outcome, res)
 	}
@@ -366,9 +366,14 @@ func TestDeployHookRunsBeforeActivation(t *testing.T) {
 
 func TestSameVersionArtifactUpdateRunsHooksAndRestarts(t *testing.T) {
 	o, m, root, stub := newManagedHookEnv(t, `printf x >> "$HA_RELEASE_DIR/calls"`+"\n")
+	// 该用例守护 legacy（releases/current）流水线：先落布局标记，
+	// 让布局检测把它识别为历史单元而不是新建的扁平单元。
+	if err := os.MkdirAll(filepath.Join(root, "releases"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	startHookHealth(t, m)
 	first := &ProjectResult{}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), first)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), first)
 	if first.Outcome != OutcomeDeployed || stub.restartCount("svc-a") != 1 {
 		t.Fatalf("first deploy failed: result=%+v restarts=%d", first, stub.restartCount("svc-a"))
 	}
@@ -381,7 +386,7 @@ func TestSameVersionArtifactUpdateRunsHooksAndRestarts(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := &ProjectResult{ActiveVersion: readActiveVersion(root)}
-	o.deployManaged(context.Background(), &Run{}, m, o.effective(m), second)
+	o.deployBaremetal(context.Background(), &Run{}, m, o.effective(m), second)
 	if second.Outcome != OutcomeDeployed || stub.restartCount("svc-a") != 2 {
 		t.Fatalf("same-version update did not restart: result=%+v restarts=%d", second, stub.restartCount("svc-a"))
 	}

@@ -83,6 +83,10 @@ type effective struct {
 	panelProject string
 	// panelStartMode 为守卫拉起方式覆盖，留空取 panel_guard.start_mode。
 	panelStartMode string
+	// layout 是单元运行时目录布局：扁平 <root>/<binary> 为默认；检测到
+	// releases/current 标记即为历史布局（legacy），继续走旧流水线，
+	// 直到显式迁移（契约 1.19.0 / 规格 §1）。
+	layout RuntimeDirLayout
 }
 
 func (o *Orchestrator) effective(m *manifest.Manifest) effective {
@@ -103,6 +107,7 @@ func (o *Orchestrator) effective(m *manifest.Manifest) effective {
 	if ov, ok := o.cfg.Orchestration.Overrides[m.Project]; ok {
 		eff.healthPort = ov.HealthPort
 	}
+	eff.layout = detectLayout(eff.root)
 	return eff
 }
 
@@ -174,13 +179,18 @@ func listReleases(root string) ([]string, error) {
 // 声明 shared_data 时，exec 行经 env 注入 avalonhelper.basePath 绝对路径
 // （带点变量名无法经 env_file/shell 赋值注入，只能由 env 命令直接设置），
 // 使进程的配置与数据落在版本目录之外的共享目录。
-func renderScript(m *manifest.Manifest) string {
+func renderScript(m *manifest.Manifest, flat bool) string {
 	var b strings.Builder
 	b.WriteString("#!/bin/sh\nset -e\n")
 	if envFile := m.Baremetal.Process.Tinyvisor.EnvFile; envFile != "" {
 		fmt.Fprintf(&b, "if [ -f %q ]; then set -a; . %q; set +a; fi\n", envFile, envFile)
 	}
+	// 扁平布局的启动引用是稳定路径 ./<binary_name>（规格 §4）；
+	// legacy 单元保持 ./current/<binary_name>，迁移器改写时点例外。
 	bin := "./current/" + m.Baremetal.Install.BinaryName
+	if flat {
+		bin = "./" + filepath.Base(m.Baremetal.Install.BinaryName)
+	}
 	if shared := m.Baremetal.Install.SharedData; shared != "" {
 		basePath := filepath.Join(m.Baremetal.Install.Root, shared)
 		fmt.Fprintf(&b, "exec env %q %s\n", "avalonhelper.basePath="+basePath, bin)
@@ -246,7 +256,7 @@ func (o *Orchestrator) probeUntilHealthy(ctx context.Context, m *manifest.Manife
 func (o *Orchestrator) upsertScript(ctx context.Context, m *manifest.Manifest, eff effective) (bool, error) {
 	// Tinyvisor 的 validatePayload 会对 content/workDir 做 TrimSpace，
 	// 比对与提交都用归一化后的值，避免尾部空白造成永久"漂移"误判。
-	content := strings.TrimSpace(renderScript(m))
+	content := strings.TrimSpace(renderScript(m, eff.layout == LayoutFlatRuntimeDir))
 	policy := m.Baremetal.Process.Tinyvisor.RestartPolicy
 	if policy == "" {
 		policy = "unless-stopped"

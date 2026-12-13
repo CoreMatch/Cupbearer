@@ -849,3 +849,152 @@ func TestValidateGrailSource_Rejections(t *testing.T) {
 		})
 	}
 }
+
+// --- 契约 1.19.0 baremetal.artifacts[]：多产物声明 ---
+
+// baremetalArtifactsYAML 构造只声明 artifacts[] 数组的裸机清单（block 是列表项文本）。
+func baremetalArtifactsYAML(block string) string {
+	return `
+manifest_version: 1
+project: svc-a
+display_name: Service A
+group: core
+service_version: "1.2.0"
+facts:
+  ports:
+    - { name: http, port: 2778, exposure: public }
+  health:
+    http: { port_name: http, path: /health, expect_status: 200 }
+baremetal:
+  process: { manager: tinyvisor }
+  install: { root: /opt/svc-a, layout: releases, binary_name: svc-a, keep_releases: 3 }
+  artifacts:
+` + block
+}
+
+func loadArtifactsManifest(t *testing.T, block string) (*Report, *Manifest) {
+	t.Helper()
+	dir := t.TempDir()
+	writeManifest(t, dir, "svc-a", baremetalArtifactsYAML(block))
+	manifests, _, errs := LoadAggregate([]string{dir}, "", "")
+	if len(errs) != 0 {
+		t.Fatalf("load errors: %v", errs)
+	}
+	return ValidateAggregate(manifests, errs), manifests[0]
+}
+
+func repHasError(rep *Report, code, contains string) bool {
+	for _, msg := range rep.ErrorMessages {
+		if msg.Code == code && strings.Contains(msg.Text, contains) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestValidateBaremetalArtifacts_ArrayOnlyDeclaration(t *testing.T) {
+	rep, m := loadArtifactsManifest(t, `    - { source: local_path, local_path: build/svc-a }
+    - { source: local_path, local_path: build/svc-a-worker, unit: worker }
+`)
+	if !rep.OK() {
+		t.Fatalf("多产物声明必须合法, got: %v", rep.Errors)
+	}
+	// 装载期归一化：数组首个具化成单数 artifact，取包与各视图的链路不变。
+	if m.Baremetal.Artifact.Source != "local_path" || m.Baremetal.Artifact.LocalPath != "build/svc-a" {
+		t.Fatalf("单数 artifact 没归一化为数组首个: %+v", m.Baremetal.Artifact)
+	}
+	if got := len(m.Baremetal.ArtifactRefs()); got != 2 {
+		t.Fatalf("ArtifactRefs = %d 条, want 2", got)
+	}
+	if m.Baremetal.PrimaryArtifact().Unit != "" {
+		t.Fatalf("主单元不得带 unit 标识, got %q", m.Baremetal.PrimaryArtifact().Unit)
+	}
+	if got := m.Baremetal.Artifacts[1].StageName(); got != "worker" {
+		t.Fatalf("附属单元落盘名 = %q, want worker", got)
+	}
+	if got := m.Baremetal.Artifact.StageName(); got != "svc-a" {
+		t.Fatalf("未声明 unit 时按来源推导落盘名 = %q, want svc-a", got)
+	}
+	// 附属条目各自解析本地路径，不串用主单元的。
+	if got := m.ResolveArtifactLocalPath(m.Baremetal.Artifacts[1]); !strings.HasSuffix(got, "build/svc-a-worker") {
+		t.Fatalf("ResolveArtifactLocalPath = %q, want 附属条目自己的路径", got)
+	}
+}
+
+func TestValidateBaremetalArtifacts_Rejections(t *testing.T) {
+	cases := []struct {
+		name     string
+		block    string
+		code     string
+		contains string
+	}{
+		{
+			name: "附属条目来源非法",
+			block: `    - { source: local_path, local_path: build/svc-a }
+    - { source: ftp, local_path: build/svc-a-worker, unit: worker }
+`,
+			code: "validate_artifact_source_invalid", contains: "baremetal.artifacts[1].source",
+		},
+		{
+			name: "附属条目落盘名撞主可执行文件",
+			block: `    - { source: local_path, local_path: build/svc-a }
+    - { source: local_path, local_path: build/svc-a-worker, unit: svc-a }
+`,
+			code: "validate_binary_name_invalid", contains: "baremetal.artifacts[1]",
+		},
+		{
+			name: "附属条目彼此撞名",
+			block: `    - { source: local_path, local_path: build/svc-a }
+    - { source: local_path, local_path: build/a, unit: worker }
+    - { source: local_path, local_path: build/b, unit: worker }
+`,
+			code: "validate_binary_name_invalid", contains: "baremetal.artifacts[2]",
+		},
+		{
+			name: "附属条目缺 local_path",
+			block: `    - { source: local_path, local_path: build/svc-a }
+    - { source: local_path, unit: worker }
+`,
+			code: "validate_local_path_required", contains: "baremetal.artifacts[1].local_path",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rep, _ := loadArtifactsManifest(t, tc.block)
+			if rep.OK() {
+				t.Fatalf("case %q must be rejected", tc.name)
+			}
+			if !repHasError(rep, tc.code, tc.contains) {
+				t.Fatalf("case %q must report %s at %s, got: %v", tc.name, tc.code, tc.contains, rep.Errors)
+			}
+		})
+	}
+}
+
+func TestValidateBaremetalArtifacts_GrailCompanion(t *testing.T) {
+	rep, _ := loadArtifactsManifest(t, `    - { source: grail, grail: { base_url: https://grail.example.internal, project: svc-a, channel: release } }
+    - { source: grail, unit: worker, grail: { base_url: https://grail.example.internal, project: svc-a-worker, channel: nightly } }
+`)
+	if rep.OK() {
+		t.Fatal("非法渠道的附属条目必须被拒")
+	}
+	if !repHasError(rep, "validate_grail_channel_invalid", "baremetal.artifacts[1].grail.channel") {
+		t.Fatalf("附属条目的 grail 声明必须按自己的前缀报错, got: %v", rep.Errors)
+	}
+}
+
+func TestForArtifactUnitClone(t *testing.T) {
+	_, m := loadArtifactsManifest(t, `    - { source: local_path, local_path: build/svc-a }
+    - { source: local_path, local_path: build/svc-a-worker, unit: worker }
+`)
+	clone := m.ForArtifactUnit(m.Baremetal.Artifacts[1], "worker")
+	if clone.Baremetal.Artifact.LocalPath != "build/svc-a-worker" {
+		t.Fatalf("副本主链路没换成附属条目: %+v", clone.Baremetal.Artifact)
+	}
+	if clone.Baremetal.Artifacts != nil || clone.Baremetal.Install.BinaryName != "worker" {
+		t.Fatalf("副本必须按单产物链路处理: %+v", clone.Baremetal)
+	}
+	if m.Baremetal.Artifact.LocalPath != "build/svc-a" || len(m.Baremetal.Artifacts) != 2 {
+		t.Fatal("ForArtifactUnit 不得改写原清单")
+	}
+}

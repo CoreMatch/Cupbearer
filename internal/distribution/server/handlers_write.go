@@ -590,9 +590,13 @@ func (s *Server) handleSubmitDelivery(c *gin.Context) {
 			return
 		}
 		seen[svc.ServiceID] = true
-		if !store.DigestRe.MatchString(svc.Artifact.Digest) {
-			abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_artifact_digest_malformed", "service "+svc.ServiceID+": malformed artifact digest", map[string]any{"service_id": svc.ServiceID, "digest": svc.Artifact.Digest}))
-			return
+		// 契约 0.4.0：在册的每一个产物都要过摘要校验——单数 artifact 与
+		// artifacts[] 的每个条目都算，缺一个都拒收（沿用同一错误码）。
+		for _, ref := range svc.ArtifactRefs() {
+			if !store.DigestRe.MatchString(ref.Digest) {
+				abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_artifact_digest_malformed", "service "+svc.ServiceID+": malformed artifact digest", map[string]any{"service_id": svc.ServiceID, "digest": ref.Digest}))
+				return
+			}
 		}
 	}
 
