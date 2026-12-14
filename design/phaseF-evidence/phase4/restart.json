@@ -1,0 +1,57 @@
+{
+ "ts_utc": "20261214-031729",
+ "pre_check": {
+  "delivery_keys": [
+   "baseline_dir",
+   "environments",
+   "poll_interval_seconds",
+   "rules",
+   "state_dir",
+   "trusted_issuers",
+   "upstream_base_url"
+  ],
+  "decisions": [
+   "preview-pending-approval",
+   "register-only"
+  ],
+  "has_auto_apply": false,
+  "panel_guard_enabled": true
+ },
+ "comment_updated": true,
+ "cfg_perm": "0o600",
+ "backups": {
+  "config.yaml": {
+   "dst": "/www/wwwroot/hasd/config.yaml.bak.phase4-20261214-031729",
+   "size": 2209,
+   "sha256_8": "11c46016"
+  },
+  "credentials.yaml": {
+   "dst": "/www/wwwroot/hasd/data/credentials.yaml.bak.phase4-20261214-031729",
+   "size": 571,
+   "sha256_8": "4694199e"
+  },
+  "hasd": {
+   "dst": "/www/wwwroot/hasd/current/hasd.bak.phase4-20261214-031729",
+   "size": 17219746,
+   "sha256_8": "c71f69b8"
+  }
+ },
+ "state_before": {
+  "deploy_dir": "armorial-candidates baremetal game-candidate-manifest-backups game-candidates imported-manifests imported-manifests.bak.phase3-20261214-102136 retained-local-sources runs settings.json state.json",
+  "state_json_sha8": "eaf32f9b"
+ },
+ "term_exit_seconds": 1,
+ "old_gone": true,
+ "port_after_term": "0",
+ "new_pid": 356494,
+ "new_alive": true,
+ "listen_after_start": "LISTEN 0      4096               *:2780             *:*    users:((\"hasd\",pid=356494,fd=4))                                                                                                              \nLISTEN 0      4096               *:2700             *:*    users:((\"hasd\",pid=356494,fd=11))",
+ "exe_new": "/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd",
+ "cwd_new": "/www/wwwroot/hasd",
+ "cmdline_new": "./current/hasd",
+ "pidfile": {
+  "path": "/var/tmp/gopids/cupbearer.pid",
+  "content": "356494",
+  "owner": "www-data:www-data 644"
+ }
+}

@@ -1,0 +1,313 @@
+{
+ "utc": "2026-12-14T03:33:32Z",
+ "proc": {
+  "pid_file": "/var/tmp/gopids/cupbearer.pid",
+  "pid": 356494,
+  "user": "root",
+  "etime": "16:01",
+  "exe": "/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd",
+  "cwd": "/www/wwwroot/hasd",
+  "cmdline": "./current/hasd",
+  "pidfile_owner_mode": "www:www 644"
+ },
+ "listen": {
+  "2700": "1",
+  "2780": "1",
+  "2777": "LISTEN 0      4096               *:2777             *:*    users:((\"winnerproxy\",pid=351159,fd=8))",
+  "2701": "LISTEN 0      4096               *:2701             *:*    users:((\"hasl\",pid=353454,fd=7))"
+ },
+ "healthz": {
+  "2700": "200/165",
+  "2780": "200/68"
+ },
+ "keyring": {
+  "seq": 17,
+  "projects": 16,
+  "root_matches_anchor": true
+ },
+ "manifests": {
+  "count": 13,
+  "keys": [
+   "count",
+   "error_messages",
+   "errors",
+   "limits",
+   "projects"
+  ],
+  "errors": []
+ },
+ "deliveries": {
+  "count": 12,
+  "cursor": null,
+  "row_keys": [
+   "delivery_id",
+   "discovered_at",
+   "environment",
+   "issued_at",
+   "matched_rule",
+   "pending_reason",
+   "pending_reason_code",
+   "pending_reason_params",
+   "policy_decision",
+   "seq",
+   "state"
+  ],
+  "states": [
+   "pending-approval"
+  ],
+  "decisions": [
+   "wait"
+  ],
+  "rules": [
+   "prod-ci-manual-approve"
+  ],
+  "rows": [
+   {
+    "seq": 12,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 11,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 10,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 9,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 8,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 7,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 6,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 5,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 4,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 3,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 2,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   },
+   {
+    "seq": 1,
+    "state": "pending-approval",
+    "services": null,
+    "decision": "wait",
+    "rule": "prod-ci-manual-approve"
+   }
+  ]
+ },
+ "delivery_targets": [
+  {
+   "seq": 12,
+   "services": [
+    "cascade"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 11,
+   "services": [
+    "ha-cupbearer"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 10,
+   "services": [
+    "cupbearer-webui"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 9,
+   "services": [
+    "avalon"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 8,
+   "services": [
+    "mca-server"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 7,
+   "services": [
+    "winnerproxy"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 6,
+   "services": [
+    "ha-webui-sdkhandler"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 5,
+   "services": [
+    "haskinproxy"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 4,
+   "services": [
+    "haskinlib"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 3,
+   "services": [
+    "hrpauth-yggdrasil-api"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 2,
+   "services": [
+    "hrpauth"
+   ],
+   "environment": "production"
+  },
+  {
+   "seq": 1,
+   "services": [
+    "hrpauth"
+   ],
+   "environment": "production"
+  }
+ ],
+ "units": {
+  "total": 13,
+  "healthy": 13,
+  "null_active": [
+   "haskinlib",
+   "mysql",
+   "redis",
+   "winnerproxy"
+  ],
+  "declared_ne_active": [
+   {
+    "project": "ha-cupbearer",
+    "declared": "2026.12.13-retention.fb60b9e",
+    "active": "ci-a8ad4a030efd-c12d838b9bbb"
+   },
+   {
+    "project": "haskinlib",
+    "declared": "1.3.0",
+    "active": null
+   },
+   {
+    "project": "mysql",
+    "declared": "",
+    "active": null
+   },
+   {
+    "project": "redis",
+    "declared": "",
+    "active": null
+   },
+   {
+    "project": "winnerproxy",
+    "declared": "1.3.0-i18n.20261206",
+    "active": null
+   }
+  ]
+ },
+ "preflight": {
+  "blockers": 1,
+  "blocker_detail": [
+   "{'project': 'ha-cupbearer', 'name': 'layout_migration', 'level': 'blocker', 'ok': False, 'detail': 'runtime dir /www/wwwroot/hasd still uses the legacy releases/current layout: regular updates are fro"
+  ],
+  "warnings": 1,
+  "results": 146,
+  "anchor_mentions": 0
+ },
+ "drilled": {
+  "winnerproxy": {
+   "pid": 351159,
+   "exe": "/www/wwwroot/wp/winnerproxy",
+   "exe_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+   "size": 15814818,
+   "port_holder": "1",
+   "health": "200/15"
+  },
+  "haskinlib": {
+   "pid": 353454,
+   "exe": "/www/wwwroot/sl/hasl",
+   "exe_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+   "size": 24150178,
+   "port_holder": "1",
+   "health": "200/54"
+  },
+  "hrpauth": {
+   "pid": 331877,
+   "exe": "/www/wwwroot/ha/Armorial",
+   "exe_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+   "size": 36429986,
+   "port_holder": "1",
+   "health": "200/95"
+  }
+ },
+ "config_grail": {
+  "credentials_has_anchor": true,
+  "backups": "/www/wwwroot/hasd/config.yaml.bak.phase4-20261214-031729\n/www/wwwroot/hasd/current/hasd.bak.phase4-20261214-031729\n/www/wwwroot/hasd/data/credentials.yaml.bak.phase4-20261214-031729\n/www/wwwroot/hasd/data/deploy/imported-manifests/hrpauth.yaml.bak.phase4-20261214-032949"
+ }
+}

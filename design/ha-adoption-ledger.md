@@ -313,3 +313,93 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 ### 证据清单（`design/phaseF-evidence/phase3/`，12 份）
 
 `t1-manifest-source-of-truth.txt`、`t2-node-import-verification.txt`、`origin-delivery-list.json`、`origin-records.json`、`node-deliveries-after.json`、`node-delivery-winnerproxy-plan.json`、`node-delivery-haskinlib-plan.json`、`node-approval-and-apply.json`、`node-verification.json`、`snapshot-manifests.json`、`t3b-production-staging.log`、`node-config-delivery-block.yaml`。
+
+## 附注：生产切换第四段（2026-12-14）
+
+范围：翻第三段 T3b 的重启项、坐实 :2790 演练对真实生产的影响、裁定 hrpauth 声明≠激活、清理 `/www/phaseF3/` 残留。证据目录 `design/phaseF-evidence/phase4/`（8 份，见本节末）。红线不变：不删数据、不新建 systemd、各仓脏文件不裹入。
+
+### F4-1 grail 信任锚核实与受控人工重启（已授权，人工路径非编排器自我重启）
+
+核实：`grail_root_public_key` 的**正确位置是凭据文件** `/www/wwwroot/hasd/data/credentials.yaml`（不是 `config.yaml`），键存在且逐字符等于锚点 `Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=`，与 `:2780 /v1/keyring` 的 `root.public_key` 一致；第三段 T3b 已落盘，本段无需补键，唯一缺的是重启生效。`config.yaml` 侧只做一处改动：把 T3b 留下的「待重启生效」过期注释改写为已生效说明（`restart.json: comment_updated=true`）。
+
+重启口径与验收矩阵（前 `pre.json` ／ 中 `restart.json` ／ 后 `post.json`、终态 `final.json`）：
+
+| 项 | 重启前 | 重启后 |
+| --- | --- | --- |
+| pid | **322989**（etime `02:30:28`） | **356494**（TERM 后 **1s** 退出、`:2700`/`:2780` 端口计数归 0 再重新监听） |
+| exe / cwd / cmdline | `releases/ci-a8ad4a030efd-c12d838b9bbb/hasd` / `/www/wwwroot/hasd` / `./current/hasd` | **逐项相同**（同二进制、同工作目录、同参数，`nohup` 起、`start_new_session`） |
+| `:2700` / `:2780` healthz | 200 / 200 | 200（165B）/ 200（68B） |
+| keyring | seq 17、projects 16、root＝锚点 | seq 17、projects 16、root 等锚（`root_matches_anchor=true`） |
+| `/deploy/manifests` | count 13、grail 11、errors [] | **完全不变** |
+| `/deploy/status` | 13 单元 healthy 13 | 13 单元 healthy 13，逐单元字段 `pre→post` **零变化** |
+| `state.json` | sha8 `eaf32f9b` | sha8 `eaf32f9b`（mtime 仍是重启前的 01:33，重启未改写记账） |
+| 节点交付记录 | **count 0**（发现未生效） | 首批 6 条 → 终态 **12 条**（游标按批次推进，seq1–6 由后续轮询补齐） |
+| 备份 | — | `config.yaml.bak.phase4-20261214-031729`(2209B/`11c46016`)、`credentials.yaml.bak.phase4-20261214-031729`(571B/`4694199e`)、`current/hasd.bak.phase4-20261214-031729`(17219746B/`c71f69b8`) |
+
+自伤并当场复原的一项：重启脚本顺手把面板守卫 pid 文件 `/var/tmp/gopids/cupbearer.pid` `chown` 成 `www-data:www-data`（`restart.json: pidfile.owner`），与原有 `www:www 644` 口径不符；已 `chown 1001:1001 && chmod 644` 复原并复核（`post.json: pidfile_stat="www:www 644"`，与兄弟文件 `haskinlib.pid` 同口径），内容仍是 6 位纯数字 pid。未新建 systemd 单元。
+
+### F4-2 preflight 收敛（T3b 的预测被证实）
+
+`blockers 23 → 1`，`warnings 1`（仍是 `preflight_self_update`），`results 146` 不变；码分布由 `preflight_disk_space_failed 11 ＋ preflight_artifact_grail_invalid 11 ＋ layout_migration_required 1` 收敛到只剩 **`layout_migration_required`（`ha-cupbearer`：仍在 `legacy_releases_current`，须先迁 `flat_runtime_dir` 才可部署）**。阻断文本里的锚点提及 `22 → 0`，同时磁盘项没有以 warning 形式重复出现——即 Cupbearer **b632291**（磁盘项遇 grail 未解析降级为 warning）在真实数据上生效。生产 hasd 自此具备部署 grail 源单元的能力。
+
+### F4-3 第三段 :2790 演练对真实生产的影响（结论：确实改了生产）
+
+节点侧客观取证（`units.json`、`final.json: drilled`；不依赖编排器记账）：
+
+- **winnerproxy**：pid 文件与 `ss` 一致＝**351159**（启动 `Mon Dec 14 02:47:49`，正是 T3 run `20261214-024747` 的重启时刻）；`/proc/351159/exe` → `/www/wwwroot/wp/winnerproxy`，sha256 **`328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a`**（15814818B）＝ 交付 seq7 钉住摘要；`:2777` 由该 pid 持有，`/health` 200/15B。在位旧字节 `79999f9ed4d2…` 已被替换。
+- **haskinlib**：pid **353454**（启动 02:57:16，对应 run `20261214-025714`）；exe `/www/wwwroot/sl/hasl` sha256 **`0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7`**（24150178B）＝ 交付 seq4 钉住摘要；`:2701` 持有，`/health` 200/54B。旧字节 `dc605f40a6e3…` 已被替换。
+
+即：那两次 apply 虽然由 `127.0.0.1:2790` 的临时实例发起，但**改的是真实生产在位字节并重启了真实面板项目**——第三段「生产 hasd 的 state 与导入副本未被触碰」这句只对该两项成立，对**被交付的单元本身不成立**。当时未列为红线违例是判断失误，本段如实记账。
+
+副作用（必须记账）：生产 `/deploy/status` 里 `haskinlib` 与 `winnerproxy` 的 `active_version`／`binary_sha256`／`latest_snapshot_id` 全部变 **null**——交付的 release 记录、激活指针与快照写在临时实例的 state 目录里，生产编排器看不到，且 `layout.go` 的 `flatActiveVersion` 在激活指针与在位文件 sha 对不上时返回空串（未部署态）。两单元仍 `healthy=true`、`foreign=false`、`layout=flat_runtime_dir`，`rollback_available=true` 但只指向迁移期基线快照，**不能**用来退回 `79999f9e`/`dc605f40`。文档化复位路径：对 seq7、seq4 各走一次生产 `plan → approve → apply`（批准前必须重取 `plan_digest`，见第三段 T3 第 6 点），会重写指针并再次受控重启该两服务——需逐次授权，本段未做。
+
+### F4-4 hrpauth 声明≠激活的裁定与对齐
+
+磁盘实况与交付记录三方互证（`final.json`、`align.json`、`units.json`）：
+
+1. 在位字节：pid **331877**、exe `/www/wwwroot/ha/Armorial`、sha256 `1aadb9f3d9288352…`（36429986B），`:2778` 监听、`/health` 200。
+2. 编排器记账：激活指针 `active.json` ＝ `0a569656a8fd-1aadb9f3d928`（previous `62b6145f697a-1aadb9f3d928`，run `migration-884d5b3d53cd2573`），`baremetal/releases/hrpauth/` 两条 release 记录 `0a569656a8fd-1aadb9f3d928` 与 `62b6145f697a-1aadb9f3d928` 的 `sha256`/`size` **完全相同**（`62b6145f697a` 是 `0a569656a8fd` 的祖先提交）——即同一批字节两个 commit 标注，**不存在字节漂移**。
+3. 交付记录：seq1／seq2 对 `hrpauth` 钉住同一摘要 `sha256:1aadb9f3d9288352…`，Grail 版本 `ci-121ea5003102-3b93959590bf`，仍 `pending-approval`。
+4. 节点副本声明 `62b6145f697a-1aadb9f3d928`（T2 保留的在位值，取的是 previous 那条标注）；仓内声明 `1.4.0` 在任何一侧都**没有对应产物**（`deployVersion := m.ServiceVersion` 只用于记账，grail 源的部署目标由渠道 latest 解析，与该字段无关）。
+
+裁定：`service_version` 语义是「现状声明」，按**激活指针在册值**对齐，取 `0a569656a8fd-1aadb9f3d928`；同时更正该行注释——实测 `/status` 不报源码版本（只有 `site.version=62526` 与 Yggdrasil 协议层 `implementationVersion=1.0.0`），原注释「reported by /status」不成立。走正常口径、不碰 `state.json`/数据库：
+
+- 仓内单一事实源：`Armorial-Core deploy-manifest.yaml` → 提交 **`594cbe6`** 已推送（`main` 与 `origin/main` 齐平，仓内遗留脏文件 `knowledge/0008-*.md` 未裹入）。
+- 节点副本：`data/deploy/imported-manifests/hrpauth.yaml` 按 T2 既有写盘口径同步（改前备份 `hrpauth.yaml.bak.phase4-20261214-032949`），并把 T2 那句「保留节点在位值」的差异注释改为「与仓内正文一致」。
+- 复核（无需重启，清单按请求从盘读）：`hrpauth` `declared_version == active_version == 0a569656a8fd-1aadb9f3d928`、`binary_sha256` 与在位字节一致、`latest_snapshot_id` 有值、`healthy=true`；`preflight` 仍 1 blocker / 1 warning / 146 results。
+- 剩余 `declared≠active` 名单已逐条定性，均非漂移：`ha-cupbearer`（声明的是待部署的 retention 版，自交付红线）、`winnerproxy`/`haskinlib`（F4-3 的 null 化副作用）、`mysql`/`redis`（EXTERNAL，无激活记账）。
+
+### F4-5 交付链在生产的当前姿态（9→11 单元留 pending 的口径）
+
+生产节点终态 **12 条交付记录**（`final.json: deliveries`／`delivery_targets`）：覆盖 **11 个单元**（`hrpauth` 占 seq1、seq2 两条），逐条 `state=pending-approval`、`matched_rule=prod-ci-manual-approve`、`policy_decision=wait`；**`applied` 0 条、无 `auto-apply` 决策**。第三段 T3b 落盘的两条规则在生产生效，序列里仍只有 `preview-pending-approval` → `register-only`。
+
+口径说明（修正第三段遗留项 2 的「9 个单元」记法）：第三段说的 9 个未实跑单元，在生产侧的真实状态是——**11 个单元（12 条记录）全部已发现、已验签、已出计划，停在待人工批准**，其中 `hrpauth-yggdrasil-api`、`haskinproxy`、`ha-webui-sdkhandler`、`mca-server`、`cupbearer-webui`、`avalon`、`cascade` 与 `hrpauth` 两条同批。批准与否属人工决定（重启需逐次授权），`avalon`/`cascade` 另受「首部署新建不可回滚」限制，`ha-cupbearer` 受自交付红线阻断，因此本段**没有**在生产批准任何一条——这是设计内的停项，不是链路缺项。
+
+### F4-6 `/www/phaseF3/` 残留清理
+
+临时实例已于第三段收尾停止（pid 349754、`:2790` 已关）。本段整体移位（`mv`，非删除）：**`/www/phaseF3` → `/www/backup/phaseF3.20261214-033220`**，移位后 57680KB（约 56MB）、**97 文件 / 37 目录**、条目 md5 清单与移位前一致、模式 `755 root:root` 原样（`archive.json`）。生产 `/www/wwwroot/*` 下不再留有第三段临时实例目录。第四段节点侧工作目录 `/www/phaseF4/` 暂留（本段脚本与原始 JSON），随下段一并归档。
+
+### F4-7 疑点定性（如实记录）
+
+第三段某次终端采集输出里出现过一串 32 位十六进制 `7988d34…4113`，曾被怀疑是凭据值泄漏。本段核对：该串在 `config.yaml`、`credentials.yaml`、`/v1/keyring`、`imported-manifests/`、`/var/tmp/gopids/`、面板目录、`/www/phaseF3/` 中**均不存在**；三个 pid 文件均为 7 字节纯数字。其形态与 `md5sum` 摘要一致（本段移位取证脚本产出的目录清单摘要同为 32 位十六进制），判定为**非凭据、非泄漏**；该串只出现在终端回显与本段取证脚本自身常量里，未进入任何入库文件（全树扫描见证据清单末）。
+
+### 本段遗留项
+
+1. `ha-cupbearer` 仍是唯一阻断：`legacy_releases_current → flat_runtime_dir` 迁移＋自交付（编排器自身，重启必经面板与人工授权）。
+2. `winnerproxy`/`haskinlib` 的版本归属丢失（`active_version=null`）待复位：需对 seq7、seq4 各走一次生产 plan→approve→apply，含两次受控重启，逐次授权。
+3. 12 条交付仍全部待人工批准（含 `hrpauth` 两条与 `avalon`/`cascade` 首部署）。
+4. 快照面：演练产生的两份快照在 `/www/backup/phaseF3.20261214-033220` 的 state 目录内，24h retention 后随淘汰消失，数值证据以第三段入库的 manifest 与离线重算摘要为准。
+5. `/www/phaseF4/` 未归档（本段取证脚本与原始 JSON 留在节点）。
+
+### 与第三段遗留项的对账
+
+- 遗留项 1（生产启用待重启）：**已完成**（F4-1 受控人工重启，F4-2 阻断 23→1）。
+- 遗留项 3（hrpauth 声明≠在位需裁定）：**已裁定并对齐**（F4-4：按激活指针在册值回写，仓内 `594cbe6` ＋ 节点副本，不硬改记账）。
+- 第三段 T3「生产 state 与导入副本未被触碰」：**限定成立**——未被触碰只对该两项；被交付的 `winnerproxy`/`haskinlib` 真实生产字节与进程确已被演练切换（F4-3）。
+- 遗留项 8（`/www/phaseF3/` 残留）：**已移位归档**（F4-6）。
+- 遗留项 2（9 单元交付链未实跑）：**口径更正**为「11 单元 12 条已发现待批准」，实跑仍待人工批准（F4-5）。
+- 遗留项 4、5、6、7（avalon/cascade 首部署、ha-cupbearer 自交付、前端归档、插件宿主侧安装证据）：**未做**，原因不变。
+
+### 证据清单（`design/phaseF-evidence/phase4/`，8 份）
+
+`pre.json`（重启前基线：pid/etime/exe/cwd/cmdline/监听/healthz/keyring/manifests/status/交付空表/preflight 23 项与锚点提及 22）、`restart.json`（配置自检、注释替换、三份 `.bak.phase4-*` 摘要、TERM 退出秒数、端口释放、新 pid 与 pid 文件）、`post.json`（重启后同口径复采：pid 文件属主复原、healthz、keyring、manifests、节点交付首批 6 条、preflight 1 项与锚点提及 0、原站采集留痕）、`units.json`（winnerproxy/haskinlib 真实 pid、`/proc/*/exe` sha256、端口、健康、目录）、`align.json`（节点副本改前/改后行、备份、hrpauth 状态前后、preflight 复核）、`final.json`（终态汇总：进程/端口/healthz/keyring/manifests/12 条交付逐条状态与目标服务/13 单元/演练三单元取证/备份清单）、`archive.json`（`/www/phaseF3` 移位前后文件数、目录数、条目摘要对照）、`post.stdout`（重启后采集回显）。入库前对 `design/phaseF-evidence/` 全树（679 处摘要级命中逐类判定）与本段 diff 扫描：部署令牌**值**、私钥材料、`client_secret` 值、数据库口令、其它口令值——命中 **0**（取证脚本只落键名、长度与摘要前 8 位）；余下命中全部是 sha256/md5 摘要、git 短哈希，以及公开锚点本身（`keyring_root` 出现在 `pre.json`/`post.json`/`post.stdout`，属原站 `/v1/keyring` 公开派生的在册公开材料）。扫描过程中本段一度把口令明文写进本节，已在提交前删除并复扫确认——记此一句以防后人以为扫描是走过场。

@@ -1,0 +1,31 @@
+{
+ "ts_utc": "20261214-033220",
+ "moved": {
+  "src_still_present": false,
+  "dst": "/www/backup/phaseF3.20261214-033220"
+ },
+ "after": {
+  "exists": true,
+  "size_kb": "56712",
+  "files": "97",
+  "dirs": "37",
+  "digest": "2ba751ae7b28eb301e54f5b2cefe7372  -",
+  "mode": "755 root:root"
+ },
+ "top": [
+  "apply-haskinlib.log",
+  "apply-haskinlib2.log",
+  "apply.py",
+  "baseline-units.json",
+  "bin",
+  "config.yaml",
+  "data",
+  "deploy",
+  "detail.py",
+  "evidence"
+ ],
+ "backup_dir": "total 34400\ndrw------- 10 root root     4096 Dec 14 03:32 .\ndrwxr-xr-x  9 root root     4096 Dec 14 03:32 ..\ndrw-------  3 root root     4096 Dec  4 17:30 database\ndrwxr-xr-x  2 root root     4096 Dec 14 01:11 dead-units.20261214011150\ndrw-------  4 root root     4096 Dec 11 16:16 file_history\ndrwxr-xr-x 11 root root     4096 Dec 14 01:29 old-traces\ndrw-------  2 root root     4096 Dec 14 00:03 panel",
+ "prior_snapshots": [
+  "phaseF3.20261214-033220"
+ ]
+}

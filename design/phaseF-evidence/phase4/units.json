@@ -1,0 +1,40 @@
+{
+ "winnerproxy": {
+  "panel_pid_file": "351159",
+  "root": "/www/wwwroot/wp",
+  "port": 2777,
+  "alive": true,
+  "cmdline": "./winnerproxy",
+  "exe": "/www/wwwroot/wp/winnerproxy",
+  "started": "Mon Dec 14 02:47:49 2026",
+  "etime": "32:29",
+  "exe_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+  "exe_size": 15814818,
+  "port_holder": "LISTEN 0      4096               *:2777             *:*    users:((\"winnerproxy\",pid=351159,fd=8))",
+  "health": 200,
+  "health_bytes": 15,
+  "dir_listing": "total 15468 | drwxr-xr-x  2 www  www      4096 Dec 14 02:47 . | drwxr-xr-x 25 root root     4096 Dec 14 01:29 .. | -rw-r--r--  1 www  www        77 Aug 27 13:09 .htaccess | -rwxrwxrwx  1 www  www       801 Nov  5 19:06 config.yml | -rwxrwxrwx  1 www  www       812 Nov  5 19:06 config.yml.bak | -rwxr-xr-x  1 www  www  15814818 Dec 14 02:47 winnerproxy",
+  "releases": "",
+  "current_link": "",
+  "runtime_marker": ""
+ },
+ "haskinlib": {
+  "panel_pid_file": "353454",
+  "root": "/www/wwwroot/sl",
+  "port": 2701,
+  "alive": true,
+  "cmdline": "./hasl",
+  "exe": "/www/wwwroot/sl/hasl",
+  "started": "Mon Dec 14 02:57:16 2026",
+  "etime": "23:02",
+  "exe_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+  "exe_size": 24150178,
+  "port_holder": "LISTEN 0      4096               *:2701             *:*    users:((\"hasl\",pid=353454,fd=7))",
+  "health": 200,
+  "health_bytes": 54,
+  "dir_listing": "total 23616 | drwxr-xr-x  3 www  www      4096 Dec 14 02:57 . | drwxr-xr-x 25 root root     4096 Dec 14 01:29 .. | -rw-r--r--  1 www  www        77 Aug 27 13:14 .htaccess | -rwxrwxrwx  1 www  www       534 Nov  5 19:20 config.yaml | -rwxrwxrwx  1 www  www       448 Nov  5 19:02 config.yaml.bak-20261105-192024 | -rwxrwxrwx  1 www  www       336 Nov  5 19:02 config.yaml.bak.4 | drwxrwxrwx  4 www  www      4096 Aug 27 13:13 data | -rwxr-xr-x  1 www  www  24150178 Dec 14 02:57 hasl",
+  "releases": "",
+  "current_link": "",
+  "runtime_marker": ""
+ }
+}

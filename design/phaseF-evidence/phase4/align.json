@@ -1,0 +1,56 @@
+{
+ "ts_utc": "20261214-032949",
+ "before_line": "service_version: \"62b6145f697a-1aadb9f3d928\"  # 第三段重导入：保留节点在位值（仓内声明 1.4.0）",
+ "before_header": "# 与仓内正文的唯一差异：service_version 保留节点在位值（见台账附注）。",
+ "backup": {
+  "path": "/www/wwwroot/hasd/data/deploy/imported-manifests/hrpauth.yaml.bak.phase4-20261214-032949",
+  "size": 5584,
+  "mode": "0o644"
+ },
+ "after_line": "service_version: \"0a569656a8fd-1aadb9f3d928\"  # 第四段对齐：取激活指针版本（磁盘字节 sha256 1aadb9f3d928… 的在册版本）",
+ "after_header": "# 与仓内正文一致（第四段已按磁盘实况+交付记录对齐 service_version）。",
+ "reload": {
+  "ok": true,
+  "project": "hrpauth",
+  "service_version": "0a569656a8fd-1aadb9f3d928"
+ },
+ "reload_api": "n/a：无清单重载端点，status 按盘上清单读取",
+ "status_hrpauth": {
+  "project": "hrpauth",
+  "active_version": "0a569656a8fd-1aadb9f3d928",
+  "declared_version": "0a569656a8fd-1aadb9f3d928",
+  "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "rollback_available": true,
+  "latest_snapshot_id": null,
+  "healthy": true,
+  "foreign": false,
+  "layout": "flat_runtime_dir"
+ },
+ "preflight": {
+  "blockers": 1,
+  "codes": [
+   "{'project': 'ha-cupbearer', 'name': 'layout_migration', 'lev"
+  ],
+  "warnings": 1,
+  "results": 146
+ },
+ "dirs": {
+  "phaseF3": true,
+  "backup_dir": true,
+  "phaseF3_size": "56",
+  "phaseF3_entries": [
+   "apply-haskinlib.log",
+   "apply-haskinlib2.log",
+   "apply.py",
+   "baseline-units.json",
+   "bin",
+   "config.yaml",
+   "data",
+   "deploy",
+   "detail.py",
+   "evidence",
+   "evidence-scan.txt",
+   "evidence.tgz"
+  ]
+ }
+}
