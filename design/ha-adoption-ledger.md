@@ -33,9 +33,9 @@
 | HA-WebUI-SDKHandler | `CoreMatch/HA-WebUI-SDKHandler`（main） | `ha-webui-sdkhandler` | 可提交交付 | ff480b0 | 已接入 | **已做**（`tx-migration-765b67a15d2c9866`；pid 334065、sha `53d7f0c2c8857533…`；清理已做） ＋ **第三段已核**：清单导入生效（`protected=config.yaml,state,artifacts`、`http_timeout_seconds=30` 偏差已消、panel `ha_webui_sdkhandler`）；交付链未实跑（同上） | 首跑判 `start_failed`，根因是生产导入清单 `health.http.timeout_seconds: 5` 使守卫 wait 预算为负，改 30 后通过；交付应用与回滚候选未做。`phase2/sdkh-retry.log` |
 | WinnerProxy | `CoreMatch/WinnerProxy`（main） | `winnerproxy` | 可提交交付 | ba0666d | 已接入 | **已做**（`tx-migration-fd846e3ff7646b88`；pid 331280、sha `79999f9ed4d207ef…`）：本段首个走通三段式迁移法的单元 ＋ **第三段交付链全链实跑通过**：seq7 原站记录→discovery→plan `sha256:baa0c039…`(0 阻断，钉住 `ci-444187577af5-15b770908f33`)→带摘要人工批准→apply→exe `79999f9ed4d2…`→`328a2e304b46…`（＝钉住摘要）、pid 331280→351159、`:2777` 监听、`/health` 200、基线快照 `snap-20261214T024748` 下载重算摘要一致。同上由临时实例执行 | 交付应用未做。`phase2/f6-winnerproxy-*.log` 第三段更新：交付应用已实跑通过（临时实例）。 |
 | MatchCoreArena-Server | `CoreMatch/MatchCoreArena-Server`（main） | `mca-server` | 可提交交付 | 2f8f8d1 | 已接入 | **已做**（`tx-migration-cb62492b95a93be2`；pid 334344、sha `5f11c10ca9cd06ab…`；清理已做） ＋ **第三段已核**：清单导入生效（`protected=config/config.yaml,config/tokens.yaml`、panel `mca_server`）；交付链未实跑（同上） | 交付应用未做；无回滚候选。`phase2/mig-mca-server.log` |
-| Avalon | `CoreMatch/Avalon`（main） | `avalon` | 可提交交付 | 1d41639 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-e8680a0497e84281`；pid 336291、sha `fb395f4720b8fb1c…`；:5124/:5125 监听正常）；**首次交付部署未做** ＋ **第三段已核**：清单导入生效（manager 改 `aapanel`＋panel `avalon`、`protected=shared/data`，两处口径偏差已消）；首部署仍按裁示不做（新建不可回滚） | 首部署是新建动作、不可回滚、`approval_required` 为真，本段按裁示只落平不强推。Tinyvisor/overrides 的两处不一致已消除（本仓提交 06aff9b ＋ 生产 overrides `manager: aapanel`、`panel_managed: true`）。`phase2/once-avalon.log` |
-| Cascade | `CoreMatch/Cascade`（main） | `cascade` | 可提交交付 | cde80f8 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-6b3defc2be92cbe0`；pid 336485、sha `183d664b70fc0143…`；:5123/:8080 监听正常）；**首次交付部署未做** ＋ **第三段已核**：清单导入生效（manager＋panel `cascade`、`protected=config.yaml,Plugins.json,data`）；新产物 `ci-0f3f3d1eafe8…` 未经生产应用（交付链未实跑） | 检查阻断已解除（`rw/Cascade` 0f3f3d1 入库，产物 `ci-0f3f3d1eafe8-2936142cc844`、交付 seq 12），但在位版本仍是 `74ac38d-cutover`，新产物未经生产应用；另依赖 Avalon 的控制面与游戏口。`phase2/mig-cascade.log` |
-| Cupbearer | `CoreMatch/Cupbearer`（main） | `ha-cupbearer` | 可提交交付（自交付） | 0c8a9f0 | 已接入 | **未做（有意跳过）**：单元仍是 `legacy_releases_current`，未冻结、仍 healthy ＋ **第三段已核**：清单导入生效（`protected=data/deploy/{imported-manifests,state.json,settings.json}`）；单元仍 `legacy_releases_current`，preflight 对此单元报 `layout_migration_required` 阻断；自交付阻断不变（重启＝自毁） | 迁移必经面板 stop/start，而被重启对象就是编排器自身（:2700 与 :2780 同进程），触碰红线。第二段实测坐实索引口径「编排器从不重启自己」：pid 322989 全程未变（`phase2/final-capture.log`）。清单仍声明经守卫通道重启（面板项目 `cupbearer`），自交付路径须另设外部编排或人工执行 |
+| Avalon | `CoreMatch/Avalon`（main） | `avalon` | 可提交交付 | 1d41639 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-e8680a0497e84281`；pid 336291、sha `fb395f4720b8fb1c…`；:5124/:5125 监听正常）；**首次交付部署未做** ＋ **第三段已核**：清单导入生效（manager 改 `aapanel`＋panel `avalon`、`protected=shared/data`，两处口径偏差已消）；首部署仍按裁示不做（新建不可回滚） ＋ **第五段已收口**：`delivery.yaml` manager 改 `aapanel`（本仓 95bce74）；冒烟按现场形态改 helper-ready（`/v1/health` 200 含 `"status":"ready"`，本仓 2b7d81b）；seq17 applied（run `20261214-061928` 全验：pid 396353、helper java 396369、快照 `snap-20261214T061929`），avalon 已可被 Cupbearer 控制 | 首部署新建不可回滚的限制经用户批准解除（2026-12-14）；seq14 因冒烟口径误判失败一次（旧断言 503 vs 生产 helper-attached 形态），自动回滚兜底成立。Tinyvisor/overrides 不一致已消除（06aff9b ＋ 生产 overrides）。`phase5/t6-*.json` |
+| Cascade | `CoreMatch/Cascade`（main） | `cascade` | 可提交交付 | cde80f8 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-6b3defc2be92cbe0`；pid 336485、sha `183d664b70fc0143…`；:5123/:8080 监听正常）；**首次交付部署未做** ＋ **第三段已核**：清单导入生效（manager＋panel `cascade`、`protected=config.yaml,Plugins.json,data`）；新产物 `ci-0f3f3d1eafe8…` 未经生产应用（交付链未实跑） ＋ **第五段已收口**：manager 改 `aapanel`（f064f8f）；构建配方修复 `CGO_ENABLED=1`（sqlite 驱动需 cgo，`rw/Cascade` fe3deb1）；seq18 applied（run `20261214-063434`：exe sha `62680008e7a1…`＝钉住、pid 397071→400224、:8080/:5123、`/healthz` 200、快照 `snap-20261214T063436`），cascade 已可被 Cupbearer 控制 | seq15 首跑失败定性：产物为 `CGO_ENABLED=0` 构建的 go-sqlite3 stub（启动秒退），自动回滚兜底成立；seq12（tinyvisor manager 旧记录）apply 被 400 拒，已由 seq18 取代。`phase2/mig-cascade.log`、`phase5/t7-*.json` |
+| Cupbearer | `CoreMatch/Cupbearer`（main） | `ha-cupbearer` | 可提交交付（自交付） | 0c8a9f0 | 已接入 | **未做（有意跳过）**：单元仍是 `legacy_releases_current`，未冻结、仍 healthy ＋ **第三段已核**：清单导入生效（`protected=data/deploy/{imported-manifests,state.json,settings.json}`）；单元仍 `legacy_releases_current`，preflight 对此单元报 `layout_migration_required` 阻断；自交付阻断不变（重启＝自毁） ＋ **第五段已收口**：面板项目 `cupbearer` 的 `project_exe` 改指平面 `/www/wwwroot/hasd/hasd`（goModel.modify_project）；migrate 复验通过（`migration-6640f6285a742107` state=verified、restart=skipping、legacy 痕迹清退前先备份）；自更新修复版经 seq16 applied（run `20261214-060725` 就地收尾，新 pid 393706＝磁盘＝运行＝钉住 `ci-520bc517c828`） | 自交付经「人工受控换入＋交付链就地收尾」路径做实（本仓 520bc51 修复 plan 把 preflight warning 升格 blocker 的缺陷后 seq16 才能过 plan）。旧记录 seq13（c822413 产物）留 pending 待裁。`phase5/t6-*.json` |
 | Cupbearer-WebUI | `CoreMatch/Cupbearer-WebUI`（main） | `cupbearer-webui` | 可提交交付 | 46bfbec | 已接入 | **已做**（`tx-migration-50af7b3e09c702b3`；pid 338211、sha `8d7cbe20f3a08ec5…`）**＋回滚演练双向成立**（338192/`8b6d5cf8c0eb48f1…` ↔ 338211/`8d7cbe20…`） ＋ **第三段已核**：清单导入生效（`protected=config.yaml,data`）；交付链未实跑；前端归档交付仍未闭合 | 交付应用未做；前端静态资产由本服务从磁盘托管、不内嵌；交付版本每个服务只能引用一个产物，交付记录引用的是二进制，前端归档的交付未闭合（已随二进制一同发布签名，尚未被任何交付引用）；README 的本地构建流程缺 ha-ui 依赖安装一步，全新检出上会失败（已在 `delivery.yaml` 注明） |
 | MatchCoreArena-VelocityGate | `CoreMatch/MatchCoreArena-VelocityGate`（main） | `velocitygate` | 仅发布（`--no-submit-delivery`） | e953f2e | 已接入 | 未做（不适用） ＋ **第三段维持待补跑**：`kind: plugin` 不是 hasd 可编排单元，本段只在仓内注明「有意不声明 baremetal」口径（本仓 747afa5），宿主侧在版证据仍缺 | `kind: plugin`：生态内没有可编排的 Velocity 实例，无进程、端口与健康面，不能声明期望配置；宿主侧安装与重载仍由已授权的宿主集成承担 |
 | BedwarsRel-MCA | `CoreMatch/BedwarsRel-MCA`（master） | `bedwarsrel-mca` | 仅发布（`--no-submit-delivery`） | b9094101 | 已接入 | 未做（不适用） ＋ **第三段维持待补跑**：`kind: plugin`，同上口径（本仓 6eb3061c），需 MCA 重载/重启证据 | `kind: plugin`：子服不在编排体系内；构建依赖带外 CraftBukkit jar（仓库根目录已有则直接用，否则从 git 历史按 SHA-256 提取），必须在完整克隆上执行 |
@@ -87,6 +87,8 @@
 ## 结论
 
 HA 全量适配**未完成**。进展分三段：仓库侧 13 个项目全部接入；第一段（F1–F4）完成发布、切源与编排器自身升级；第二段（F5–F8）把 **10 个可动单元做实了旧布局迁移与守卫重启验收**（含 2 个单元的双向回滚演练），`ha-cupbearer` 依红线有意跳过，插件类 2 项无单元可迁。第三段（T1–T4）把交付面的**机制**闭合了：生产导入副本已切 `grail` 源并逐单元核对，策略规则先行（`preview-pending-approval` ＋ `register-only`，无 `auto-apply`），`haskinlib` 与 `winnerproxy` 两条真实交付经 `apply` 走完并验到字节、pid、端口、健康与基线快照；**生产节点侧的启用还差一次 hasd 重启**（红线），其余 9 个单元的交付链未实跑，`avalon`/`cascade` 的首次部署也未做。HA 全量适配**仍是未完成**，其余 23 个项目尚未接入。
+
+第四段（见「附注：生产切换第四段」）完成 hasd 受控重启启用 grail 信任（blockers 23→1）与 hrpauth 声明对齐。第五段（2026-12-14，见「附注：生产切换第五段」）把生产侧收口：`winnerproxy`/`haskinlib` 版本指针复位、`ha-cupbearer` 落平并经自更新链收口（verified、blockers 0）、用户批准的 8 条常规交付逐条实跑（6 条 applied、ygg 半迁移失败回滚待 DBA）、`avalon`/`cascade` 完成交付纳管（seq17/seq18 applied，均可被 Cupbearer 控制）。生产终态 **13/13 healthy、preflight blockers=0 / warnings=1**。遗留：ygg 迁移需 DBA 处置、5 条历史 pending 交付留档、若干记录项见第五段附注末节。
 
 ## 附注：生产切换第一段（F1–F4，2026-12-14）
 
@@ -398,6 +400,58 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 - 第三段 T3「生产 state 与导入副本未被触碰」：**限定成立**——未被触碰只对该两项；被交付的 `winnerproxy`/`haskinlib` 真实生产字节与进程确已被演练切换（F4-3）。
 - 遗留项 8（`/www/phaseF3/` 残留）：**已移位归档**（F4-6）。
 - 遗留项 2（9 单元交付链未实跑）：**口径更正**为「11 单元 12 条已发现待批准」，实跑仍待人工批准（F4-5）。
+
+## 附注：生产切换第五段（2026-12-14）
+
+依据用户指令收口遗留项：①ha-cupbearer 落平、②winnerproxy/haskinlib 指针复位（均经 SSH 直做）；③其余 pending 交付逐条征求批准（批准 6 条常规 ＋ avalon/cascade 两条纳管 ＋ ha-cupbearer 走交付链自更新收口）；④修复发现的问题。证据目录 `design/phaseF-evidence/phase5/`（节点侧 `/www/phaseF5/`，t0–t7 前缀）。
+
+### 5-1 版本指针复位（第四段遗留项 2）
+
+seq7 winnerproxy、seq4 haskinlib 各走生产 plan→approve→apply 至 applied：winnerproxy `ci-444187577af5-15b770908f33`（exe sha `328a2e304b46…`＝钉住、pid 364994）；haskinlib `ci-4211300bbdfa-461505bab223`（exe sha `0e38d2f47f5e…`＝钉住、pid 366458）。`active_version=null` 的版本归属丢失自此复位。
+
+### 5-2 ha-cupbearer 落平（第四段遗留项 1）
+
+平面 exe 就位 `/www/wwwroot/hasd/hasd`；面板项目 `cupbearer` 的 `project_exe` 经官方入口 `goModel.modify_project`（面板 pyenv python）改指平面、cmd `./hasd`；复跑 migrate 得 `migration-6640f6285a742107` **state=verified、frozen=false、10 步全 ok**（restart=skipping——自迁不复启自身，由 5-4 交付链收口）；`current/releases` 旧布局清退，先备份至 `/www/backup/phaseF5-legacy-backups/` 与 `releases-inventory.txt`，不删数据。
+
+### 5-3 编排器两处缺陷修复（`CoreMatch/Cupbearer`）
+
+1. **自迁复验误判**：稳定路径已在位运行时应跳过重启而非报漂移——`migrate.go` 增 `alreadyRunningFromStablePath` 复验逻辑（提交 d8342bb、26896aa、c822413，含面板注释口径更新与死代码清理）。
+2. **plan 组装把 preflight warning 升格 blocker**：`plan.go addProjectPreflightSteps` 改为非 `LevelOK` 的非阻断步骤落为带 `warning: ` 前缀的普通步骤，blocker 语义不变（提交 520bc51 ＋ 两测试，门禁绿；distribution 既有失败用例自 86b011d 即失败，与本改动无关）。此修复是 seq16 自更新计划零阻断的前提。
+
+### 5-4 ha-cupbearer 自更新收口（seq16）
+
+发布 `ci-520bc517c828-181e8564fea3`（exe sha `15b55d991266…`）走两遍法；受控窗口内人工换入（pid 393126）→ seq16 approve→apply（run `20261214-060725`）**done 就地收尾于 restart issued**，守卫拉起新进程 **pid 393706**＝磁盘＝运行＝钉住版本，preflight 唯一 warning（self-update 预期）如设计保留。
+
+### 5-5 批准的 8 条常规交付实跑结果（批准注释均记「用户批准（2026-12-14）」）
+
+| seq | 单元 | 结果 | 证据 |
+| --- | --- | --- | --- |
+| 2 | hrpauth | applied，`ci-121ea5003102-3b93959590bf`，pid 377473、:2778 | `t4-*.json` |
+| 5 | haskinproxy | applied，`ci-f7216bc47eb8…`，pid 378459、:2702 | 同上 |
+| 6 | ha-webui-sdkhandler | applied，`ci-84263619f263…`，pid 378919、:2704/:2705 | 同上 |
+| 8 | mca-server | applied，`ci-eb194eb33232…`，pid 379189、:9178（健康口径按计划端点 `/api/status` 200） | 同上 |
+| 10 | cupbearer-webui | applied，`ci-a68403d5ad12…`，pid 379407、:2771 `/healthz` | 同上 |
+| 3 | yggdrasil-api | apply 后 restart 失败 **自动回滚 1.3.0**（MySQL 1091 `Can't DROP FOREIGN KEY profile_keys_ibfk_1`），见 5-7 遗留 | `t4-seq3-*.json` |
+| 9/12 | velocitygate 相关旧记录 | apply 400 拒：交付内嵌 `manager=tinyvisor` 无适配器；根因纠正——`desired.manager` 来自各仓 **delivery.yaml**（`ci_delivery.go assembleDelivery`），不读 deploy-manifest | 同上 |
+
+9/12 的 manager 缺陷由此催生了 Avalon/Cascade 的 delivery.yaml 修正（95bce74 / f064f8f）。
+
+### 5-6 avalon/cascade 纳管（用户批准）
+
+- **avalon**：seq14 applied 失败——冒烟 `no-helper-boundary` 断言 503 与生产实况（`Config.json gameHelperPath=./avalon-helper.jar`、`/v1/health` ready）不符，属**冒烟口径错**而非生产错，自动回滚兜底（pid 386623）；裁示改冒烟为 helper-ready（deploy-manifest ＋ delivery.yaml:46 verification 同步，本仓 2b7d81b）；节点副本重导入被 API `project_duplicate` 拒，按既有口径直写 `imported-manifests/avalon.yaml`（0644 www:www，改前备份）；**seq17 applied**（run `20261214-061928` 全验，见主表行）。
+- **cascade**：seq15 applied 失败——restart panelguard `start_failed`，根因新产物 `CGO_ENABLED=0` 与 `gorm.io/driver/sqlite`（mattn/go-sqlite3）冲突，落盘的是 "This is a stub" 秒退品（delivery.yaml:22 配方缺陷）；自动回滚兜底（pid 397071、`74ac38d-cutover` 在位、快照 `snap-20261214T062102`）；修复 `CGO_ENABLED=1`（fe3deb1，本地构建冒烟证明非 stub 后发布）；**seq18 applied**（run `20261214-063434` 全验，见主表行）。
+
+### 5-7 生产终态与遗留项
+
+终态（t6/t7 时点核实）：**13/13 healthy**；preflight **blockers=[] / warnings=1**（self-update 预期）；hasd pid 393706；交付台账 18 条：**applied 10**（seq2/4/5/6/7/8/10/16/17/18）、**failed 3**（seq3/14/15，均有自动回滚兜底）、**pending-approval 5**（seq1/9/11/12/13）。各仓 HEAD（unpushed=0）：Cupbearer 520bc51、Avalon 2b7d81b、Cascade fe3deb1。
+
+遗留项：
+
+1. **yggdrasil-api 半迁移需 DBA 决断**：000004 迁移硬编码无前缀约束名、`wrapReader` 只改表名不改约束名；前 2 条 ALTER 已生效（`profile_id` 列已加），直接重试会先撞 1060 Duplicate column。数据未损（回滚至 1.3.0 二进制在位、healthy），迁移 SQL 需人工裁定后重放。
+2. seq1/9/11/12/13 五条历史 pending 记录留档（均已被后续 seq 取代或属 tinyvisor 旧口径），是否作废待裁。
+3. 已跟踪证据文件 `t4-publish.sh:5` 含明文 sshpass 口令，待统一脱敏（t5/t7 系列已按「令牌现场读取」口径干净）。
+4. Avalon 脏文档（`docs/DISTRIBUTION.md`、`docs/HELPER-PROTOCOL.md`）口径未随 helper-ready 裁示同步；Avalon facts data 路径旧口径另议。
+5. `/var/tmp/gopids/cupbearer.pid` 属主 `root:root` 644：hasd 以 run_user=root 运行后的合理漂移，记录在案。
 - 遗留项 4、5、6、7（avalon/cascade 首部署、ha-cupbearer 自交付、前端归档、插件宿主侧安装证据）：**未做**，原因不变。
 
 ### 证据清单（`design/phaseF-evidence/phase4/`，8 份）
