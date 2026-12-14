@@ -122,7 +122,17 @@ type Service struct {
 
 	wakeMu   sync.Mutex // 保护按需发现的限速状态
 	lastWake time.Time  // 上一次按需触发发现的时间
+
+	refreshedMu sync.Mutex           // 保护计划重导冷却窗口
+	refreshedAt map[string]time.Time // 每条记录上一次被认领重导计划的时间
 }
+
+// refreshCooldown 是一条待批准记录两次计划重导的最小间隔；refreshConcurrency
+// 是单批重导的并发上限（推导是网络往返，有限并行既压平 wake 延迟又不打爆引擎）。
+const (
+	refreshCooldown    = 30 * time.Second
+	refreshConcurrency = 4
+)
 
 // wakeMinInterval 是两次按需发现的最小间隔：上游提交交付后调用方会连续
 // 轮询详情/批准/应用，未命中即触发发现会把下游打成风暴，这里强制限速。
@@ -150,12 +160,13 @@ func New(opts Options) (*Service, error) {
 		baselineDir = dir
 	}
 	s := &Service{
-		cfg:     opts.Config,
-		creds:   opts.Credentials,
-		engine:  opts.Engine,
-		store:   NewStore(dir, baselineDir),
-		policy:  policy,
-		resolve: opts.ResolveArtifact,
+		cfg:         opts.Config,
+		creds:       opts.Credentials,
+		engine:      opts.Engine,
+		store:       NewStore(dir, baselineDir),
+		policy:      policy,
+		resolve:     opts.ResolveArtifact,
+		refreshedAt: map[string]time.Time{},
 	}
 	if s.resolve == nil {
 		s.resolve = defaultArtifactResolver

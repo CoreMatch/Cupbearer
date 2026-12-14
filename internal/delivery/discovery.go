@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	"HA-Cupbearer/internal/config"
@@ -94,6 +96,10 @@ func (s *Service) Discover(ctx context.Context) error {
 		return fmt.Errorf("list deliveries since %d: %w", cursor, err)
 	}
 
+	// 上游按最新在前返回，而失败即停的水位是 running max：降序处理时，比失败
+	// 项更新的成功项会把游标推过失败项，留下永不回填的洞（该交付从此查不到）。
+	// 必须按 seq 升序处理，游标才只会沿无洞前缀推进。
+	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Seq < summaries[j].Seq })
 	safe := cursor // 可安全推进到的游标
 	for _, sum := range summaries {
 		if sum.Seq <= cursor {
@@ -345,6 +351,11 @@ func registerOnlyReason(rule string) string {
 // 锁纪律：短锁只取仍处于待批准的 ID 清单；逐条处理时先短锁读出记录与基线，
 // 锁外推导（单条网络往返可达数十秒），再短锁重载复核后才处置落库。旧写法
 // 把整批推导锁在 s.mu 里，13 条 pending 能把所有交付端点排队几分钟。
+//
+// 节流与并行：每条记录在 refreshCooldown 内只重新推导一次（按需发现会被
+// 详情/批准/应用的高频轮询反复触发，全量串行重导会让单次 wake 停近两分钟）；
+// 本批需要推导的记录以有限并行进行——refreshOne 全部是「短锁快照 → 锁外
+// 推导 → 短锁重载复核提交」，彼此无共享写，唯一顾虑只是网络往返。
 func (s *Service) refreshPending(ctx context.Context) error {
 	s.mu.Lock()
 	records, err := s.store.List()
@@ -352,17 +363,35 @@ func (s *Service) refreshPending(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	now := time.Now()
+	s.refreshedMu.Lock()
 	ids := make([]string, 0, len(records))
 	for _, rec := range records {
-		if pendingRefreshTarget(rec) {
-			ids = append(ids, rec.DeliveryID)
+		if !pendingRefreshTarget(rec) {
+			continue
 		}
+		if seen, ok := s.refreshedAt[rec.DeliveryID]; ok && now.Sub(seen) < refreshCooldown {
+			continue
+		}
+		s.refreshedAt[rec.DeliveryID] = now // 先认领：冷却窗口内同一条只导一次
+		ids = append(ids, rec.DeliveryID)
 	}
+	s.refreshedMu.Unlock()
+
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, refreshConcurrency)
 	for _, id := range ids {
-		if err := s.refreshOne(ctx, id); err != nil {
-			return err
-		}
+		wg.Add(1)
+		go func(id string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			if err := s.refreshOne(ctx, id); err != nil {
+				log.Printf("delivery: refresh pending %s: %v", id, err)
+			}
+		}(id)
 	}
+	wg.Wait()
 	return nil
 }
 

@@ -759,8 +759,8 @@ func TestDiscoverNeverLosesAnUnprocessedDelivery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cursor: %v", err)
 	}
-	if cursor != 0 {
-		t.Fatalf("cursor = %d after a failed fetch, want 0 (nothing may be skipped)", cursor)
+	if cursor >= 2 {
+		t.Fatalf("cursor = %d after a failed fetch, want < 2 (未处理项不得被跳过)", cursor)
 	}
 
 	// 下一轮重试：未处理的交付必须被发现。
@@ -773,6 +773,42 @@ func TestDiscoverNeverLosesAnUnprocessedDelivery(t *testing.T) {
 	}
 	if len(summaries) != 2 {
 		t.Fatalf("retry discovered %d deliveries, want 2", len(summaries))
+	}
+}
+
+func TestCursorNeverJumpsPastAHoleInTheBatch(t *testing.T) {
+	f := newFixture(t)
+	f.node.publish(t, testManifest("20261214-0001", 1))
+	f.node.publish(t, testManifest("20261214-0002", 2))
+	f.node.publish(t, testManifest("20261214-0003", 3))
+	// 上游按最新在前返回：按降序处理时 3 先落盘把水位抬到 3，随后 2 取件失败，
+	// 游标便越过了未处理的 2——该交付从此永不被发现（线上表现为详情持续 404）。
+	f.node.failFetch("20261214-0002", 1)
+
+	if err := f.svc.Discover(context.Background()); err == nil {
+		t.Fatal("discover must fail when a mid-sequence delivery cannot be fetched")
+	}
+	cursor, err := f.svc.store.Cursor()
+	if err != nil {
+		t.Fatalf("cursor: %v", err)
+	}
+	if cursor >= 2 {
+		t.Fatalf("cursor = %d after failing seq 2, want < 2 (游标不得越过未处理项)", cursor)
+	}
+
+	// 下一轮重试：被跳过的那条必须补上，游标才推进到位。
+	if err := f.svc.Discover(context.Background()); err != nil {
+		t.Fatalf("discover retry: %v", err)
+	}
+	summaries, err := f.svc.List()
+	if err != nil {
+		t.Fatalf("list after retry: %v", err)
+	}
+	if len(summaries) != 3 {
+		t.Fatalf("retry discovered %d deliveries, want 3", len(summaries))
+	}
+	if cursor, err = f.svc.store.Cursor(); err != nil || cursor != 3 {
+		t.Fatalf("cursor = %d (err %v) after full retry, want 3", cursor, err)
 	}
 }
 
@@ -1824,6 +1860,10 @@ func TestDerivationRunsOutsideTheRecordLock(t *testing.T) {
 	// 注入推导下游的假延迟：整批刷新至少 2×derive，读端点不得跟着等。
 	const derive = 1200 * time.Millisecond
 	f.engine.setDeriveDelay(derive)
+	// 绕开冷却窗口：本测试验证的是推导的锁纪律，不是节流本身。
+	f.svc.refreshedMu.Lock()
+	f.svc.refreshedAt = map[string]time.Time{}
+	f.svc.refreshedMu.Unlock()
 
 	refreshed := make(chan error, 1)
 	go func() { refreshed <- f.svc.refreshPending(context.Background()) }()
