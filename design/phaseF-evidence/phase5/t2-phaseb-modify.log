@@ -1,0 +1,5 @@
+BEFORE: {"id": 1, "name": "cupbearer", "path": "/www/wwwroot/hasd", "ps": "hasd"}
+BEFORE cfg: {"ssl_path": "/www/wwwroot/java_node_ssl", "project_name": "cupbearer", "project_exe": "/www/wwwroot/hasd/current/hasd", "bind_extranet": 0, "domains": [], "project_cmd": "./current/hasd", "is_power_on": true, "run_user": "root", "port": 2700, "project_path": "/www/wwwroot/hasd", "log_path": "/www/wwwlogs/go", "porject_log": 1, "web_log": 1, "env_file": "", "env_list": []}
+MODIFY_RESULT: {"status": 0, "timestamp": 1797220974, "message": {"result": "Successfully modified the project and restarted"}}
+AFTER cfg: {"ssl_path": "/www/wwwroot/java_node_ssl", "project_name": "cupbearer", "project_exe": "/www/wwwroot/hasd/hasd", "bind_extranet": 0, "domains": [], "project_cmd": "./hasd", "is_power_on": true, "run_user": "root", "port": 2700, "project_path": "/www/wwwroot/hasd", "log_path": "/www/wwwlogs/go", "porject_log": 1, "web_log": 1, "env_file": "", "env_list": []}
+AFTER row: {"id": 1, "name": "cupbearer", "path": "/www/wwwroot/hasd", "ps": "hasd"}

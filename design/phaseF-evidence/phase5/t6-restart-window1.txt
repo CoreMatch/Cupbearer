@@ -1,0 +1,5 @@
+BEFORE pid=373133 
+CFG exe= /www/wwwroot/hasd/hasd | cmd= ./hasd | path= /www/wwwroot/hasd | run_user= root
+RESTART_RESULT: {"status": 0, "timestamp": 1797228369, "message": {"result": "Restart successful"}}
+PIDS: 393126
+AFTER pid=393126 

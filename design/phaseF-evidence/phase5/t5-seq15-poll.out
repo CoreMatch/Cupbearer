@@ -1,0 +1,8 @@
+seq 15 state pending-approval services ['cascade']
+plan_digest sha256:5e014e79add1ea313f08b886e9637b8dd6790e3b79d0a8f343fd8b946416a0e2
+blockers null
+  step verify-capabilities ok= None | required capabilities [read create modify start recover] checked against the declared adapters (tinyvisor, aapanel)
+  step verify-dependencies-cascade ok= None | no declared dependencies
+  step verify-topology-cascade ok= None | desired state matches the local manifest and deployment context
+  step verify-artifact-cascade ok= None | artifact cascade/ci@ci-f064f8feea58-7c10064851c6 resolves from the upstream with digest sha256:8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97 (signature chain verified)
+  step verify-health-cascade ok= None | health http /healthz expect status 200; verified by the deployment pipeline after the switch (health + smoke)

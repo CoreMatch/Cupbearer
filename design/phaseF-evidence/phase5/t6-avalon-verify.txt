@@ -1,0 +1,14 @@
+=== avalon verify (after seq17) ===
+pid_now=396353 (before 386623) started=Mon Dec 14 06:19:33 2026
+lrwxrwxrwx 1 www www 0 Dec 14 06:19 /proc/396353/exe -> /www/wwwroot/avl/avalon
+exe_deleted=0
+6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d  /proc/396353/exe
+6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d  /www/wwwroot/avl/avalon
+6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d  /www/wwwroot/hasd/data/deploy/baremetal/releases/avalon/ci-2b7d81b08f7e-4d8ce88f5d89/avalon
+fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67  /www/wwwroot/hasd/data/deploy/baremetal/releases/avalon/90751f9/avalon
+ports:
+LISTEN 0      4096       127.0.0.1:5125       0.0.0.0:*    users:(("avalon",pid=396353,fd=4))                                                                                                            
+LISTEN 0      4096               *:5124             *:*    users:(("avalon",pid=396353,fd=12))                                                                                                           
+health: /v1/rooms=200 /v1/health=200
+{"backendId":"avalon-backend-a","playerCommandCatalog":"456baf3198dc32b417c770903793867c55c1e63889e71c04b4368408a174833e","status":"ready"}
+

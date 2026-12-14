@@ -1,0 +1,9 @@
+cascade pid=336485 started=Mon Dec 14 01:28:09 2026
+lrwxrwxrwx 1 www www 0 Dec 14 01:28 /proc/336485/exe -> /www/wwwroot/casc/cascade
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /proc/336485/exe
+ls: cannot access '/www/wwwroot/cascade/': No such file or directory
+sha256sum: /www/wwwroot/cascade/cascade: No such file or directory
+ports:
+LISTEN 0      4096               *:8080             *:*    users:(("cascade",pid=336485,fd=11))                                                                                                          
+LISTEN 0      4096               *:5123             *:*    users:(("cascade",pid=336485,fd=12))                                                                                                          
+healthz=200

@@ -1,0 +1,1 @@
+mysql: Deprecated program name. It will be removed in a future release, use '/www/server/mysql/bin/mariadb' instead

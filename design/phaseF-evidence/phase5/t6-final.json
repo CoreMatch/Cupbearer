@@ -1,0 +1,4449 @@
+{
+ "captured_at_utc": "2026-12-14T06:22:36Z",
+ "deploy_status": {
+  "http": "200",
+  "data": {
+   "generated_at": "2026-12-14T06:22:36.392400898Z",
+   "tinyvisor_reachable": false,
+   "process_managers": [
+    {
+     "manager": "aapanel",
+     "reachable": true
+    }
+   ],
+   "projects": [
+    {
+     "project": "avalon",
+     "kind": "service",
+     "group": "game",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "90751f9",
+     "active_version": "ci-2b7d81b08f7e-4d8ce88f5d89",
+     "runtime_dir": "/www/wwwroot/avl",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/avl/avalon",
+     "binary_sha256": "6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d",
+     "protected_paths": [
+      "shared/data"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T061929-07f4e744ea",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "cascade",
+     "kind": "service",
+     "group": "edge",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "74ac38d-cutover",
+     "active_version": "74ac38d-cutover",
+     "runtime_dir": "/www/wwwroot/casc",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/casc/cascade",
+     "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+     "protected_paths": [
+      "config.yaml",
+      "Plugins.json",
+      "data"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T062102-ea68d14e58",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "cupbearer-webui",
+     "kind": "service",
+     "group": "ops",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "2026.12.08-origin.1",
+     "active_version": "ci-a68403d5ad12-81e40002e01c",
+     "runtime_dir": "/www/wwwroot/cupbearer-webui",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+     "binary_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+     "protected_paths": [
+      "config.yaml",
+      "data"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T050031-297cd27438",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "ha-cupbearer",
+     "kind": "service",
+     "group": "ops",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "2026.12.13-retention.fb60b9e",
+     "active_version": "ci-520bc517c828-181e8564fea3",
+     "runtime_dir": "/www/wwwroot/hasd",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/hasd/hasd",
+     "binary_sha256": "15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc",
+     "protected_paths": [
+      "data/deploy/imported-manifests",
+      "data/deploy/state.json",
+      "data/deploy/settings.json"
+     ],
+     "rollback_available": false,
+     "rollback_reason_code": "run_rollback_no_retained_release",
+     "latest_snapshot_id": "snap-20261214T060727-ea6c7ceb90",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "kind": "service",
+     "group": "build",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.3.0",
+     "active_version": "ci-84263619f263-b94b14e5e432",
+     "runtime_dir": "/www/wwwroot/sdkh",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+     "binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+     "protected_paths": [
+      "config.yaml",
+      "state",
+      "artifacts"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T045749-ce95d3f7db",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "haskinlib",
+     "kind": "service",
+     "group": "satellite",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.3.0",
+     "active_version": "ci-4211300bbdfa-461505bab223",
+     "runtime_dir": "/www/wwwroot/sl",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/sl/hasl",
+     "binary_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+     "protected_paths": [
+      "config.yaml",
+      "data"
+     ],
+     "rollback_available": false,
+     "rollback_reason_code": "run_rollback_no_retained_release",
+     "latest_snapshot_id": "snap-20261214T035803-36c16856b7",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "haskinproxy",
+     "kind": "service",
+     "group": "satellite",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.3.0-i18n.20261206",
+     "active_version": "ci-f7216bc47eb8-8fa0f54dc3b3",
+     "runtime_dir": "/www/wwwroot/hasp",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/hasp/hasp",
+     "binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+     "protected_paths": [
+      "config.yaml"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T045621-7108646717",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "hrpauth",
+     "kind": "service",
+     "group": "core",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "0a569656a8fd-1aadb9f3d928",
+     "active_version": "ci-121ea5003102-3b93959590bf",
+     "runtime_dir": "/www/wwwroot/ha",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/ha/Armorial",
+     "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+     "protected_paths": [
+      "config.yaml",
+      "data",
+      "cache"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T044751-66cb15a98f",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "kind": "service",
+     "group": "satellite",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.3.0",
+     "active_version": "1.3.0",
+     "runtime_dir": "/www/wwwroot/hay",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/hay/HAygg",
+     "binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+     "protected_paths": [
+      "config.yaml",
+      "storage"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T045425-78288accc5",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "mca-server",
+     "kind": "service",
+     "group": "game",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.11.0",
+     "active_version": "ci-eb194eb33232-2d2e7ad20f46",
+     "runtime_dir": "/www/wwwroot/mca",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/mca/mca",
+     "binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+     "protected_paths": [
+      "config/config.yaml",
+      "config/tokens.yaml"
+     ],
+     "rollback_available": true,
+     "latest_snapshot_id": "snap-20261214T045912-d54fb4dbfd",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    },
+    {
+     "project": "mysql",
+     "kind": "external",
+     "group": "infra",
+     "manager": "external",
+     "foreign": false,
+     "declared_version": "",
+     "rollback_available": false,
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": ""
+     },
+     "healthy": true
+    },
+    {
+     "project": "redis",
+     "kind": "external",
+     "group": "infra",
+     "manager": "external",
+     "foreign": false,
+     "declared_version": "",
+     "rollback_available": false,
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": ""
+     },
+     "healthy": true
+    },
+    {
+     "project": "winnerproxy",
+     "kind": "service",
+     "group": "satellite",
+     "manager": "aapanel",
+     "foreign": false,
+     "declared_version": "1.3.0-i18n.20261206",
+     "active_version": "ci-444187577af5-15b770908f33",
+     "runtime_dir": "/www/wwwroot/wp",
+     "layout": "flat_runtime_dir",
+     "binary_path": "/www/wwwroot/wp/winnerproxy",
+     "binary_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+     "protected_paths": [
+      "config.yml"
+     ],
+     "rollback_available": false,
+     "rollback_reason_code": "run_rollback_no_retained_release",
+     "latest_snapshot_id": "snap-20261214T035543-e0acb77c7a",
+     "backend": "ordinary_dir",
+     "maintenance_window": {
+      "configured": false,
+      "enabled": false,
+      "state": "unconfigured"
+     },
+     "healthy": true
+    }
+   ],
+   "retention": [
+    {
+     "project": "avalon",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 2,
+      "eligible_count": 2,
+      "pinned_count": 0,
+      "logical_bytes": 15965602,
+      "physical_bytes": 15965602,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "cascade",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 83125,
+      "physical_bytes": 83125,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 479,
+      "physical_bytes": 479,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 4,
+      "eligible_count": 3,
+      "pinned_count": 1,
+      "logical_bytes": 312693,
+      "physical_bytes": 312693,
+      "pinned_bytes": 78825,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 27858,
+      "physical_bytes": 27858,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "haskinlib",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 534,
+      "physical_bytes": 534,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 430,
+      "physical_bytes": 430,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "hrpauth",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 29771,
+      "physical_bytes": 29771,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 148993,
+      "physical_bytes": 148993,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "mca-server",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 1164,
+      "physical_bytes": 1164,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 801,
+      "physical_bytes": 801,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604774912
+     }
+    }
+   ],
+   "backends": [
+    {
+     "target": "www",
+     "project": "avalon",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 15965602,
+     "expected_copy_bytes": 7982801,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "cascade",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 166250,
+     "expected_copy_bytes": 83125,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "cupbearer-webui",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 958,
+     "expected_copy_bytes": 479,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "ha-cupbearer",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 160536,
+     "expected_copy_bytes": 80268,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "ha-webui-sdkhandler",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 55716,
+     "expected_copy_bytes": 27858,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "haskinlib",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 1068,
+     "expected_copy_bytes": 534,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "haskinproxy",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 860,
+     "expected_copy_bytes": 430,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "hrpauth",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 59540,
+     "expected_copy_bytes": 29770,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "hrpauth-yggdrasil-api",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 297986,
+     "expected_copy_bytes": 148993,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "mca-server",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 2328,
+     "expected_copy_bytes": 1164,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "winnerproxy",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 1602,
+     "expected_copy_bytes": 801,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    }
+   ],
+   "limits": {
+    "max_batch": 500,
+    "source": "default"
+   },
+   "migrations": [
+    {
+     "migration_id": "migration-e8680a0497e84281",
+     "project": "avalon",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/avl",
+     "source_version": "90751f9",
+     "source_executable": "/www/wwwroot/avl/releases/90751f9/avalon",
+     "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+     "binary_path": "/www/wwwroot/avl/avalon",
+     "recorded_releases": [
+      "90751f9",
+      "c7a05a0",
+      "64e0d2d",
+      "9292305",
+      "2cb31e8",
+      "ec14d00",
+      "fbe37c9-cutover",
+      "fbe37c9",
+      "dae325b-cutover",
+      "dae325b"
+     ],
+     "rollback_target": "c7a05a0",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-e8680a0497e84281",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 10 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/avl/avalon (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 90751f9, rollback c7a05a0"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest fb395f4720b8, rollback target c7a05a0"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:27:30.823659599Z",
+     "updated_at": "2026-12-14T01:27:36.492656151Z",
+     "finished_at": "2026-12-14T01:27:36.492625002Z"
+    },
+    {
+     "migration_id": "migration-6b3defc2be92cbe0",
+     "project": "cascade",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/casc",
+     "source_version": "74ac38d-cutover",
+     "source_executable": "/www/wwwroot/casc/releases/74ac38d-cutover/cascade",
+     "source_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+     "binary_path": "/www/wwwroot/casc/cascade",
+     "recorded_releases": [
+      "74ac38d-cutover",
+      "71aafe7-cutover",
+      "e1c7c60-cutover",
+      "8b66be6-cutover",
+      "99f25d9-cutover",
+      "69e2955-cutover",
+      "69e2955",
+      "unknown"
+     ],
+     "rollback_target": "71aafe7-cutover",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-6b3defc2be92cbe0",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 8 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/casc/cascade (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 74ac38d-cutover, rollback 71aafe7-cutover"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 183d664b70fc, rollback target 71aafe7-cutover"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:28:03.326598689Z",
+     "updated_at": "2026-12-14T01:28:12.034153074Z",
+     "finished_at": "2026-12-14T01:28:12.034118153Z"
+    },
+    {
+     "migration_id": "migration-50af7b3e09c702b3",
+     "project": "cupbearer-webui",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/cupbearer-webui",
+     "source_version": "2026.12.08-origin.1",
+     "source_executable": "/www/wwwroot/cupbearer-webui/releases/2026.12.08-origin.1/cupbearer-webui",
+     "source_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e",
+     "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+     "recorded_releases": [
+      "2026.12.08-origin.1",
+      "2026.12.07-cupbearer.1"
+     ],
+     "rollback_target": "2026.12.07-cupbearer.1",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-50af7b3e09c702b3",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 2 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/cupbearer-webui/cupbearer-webui (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 2026.12.08-origin.1, rollback 2026.12.07-cupbearer.1"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 8d7cbe20f3a0, rollback target 2026.12.07-cupbearer.1"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:23:21.954625868Z",
+     "updated_at": "2026-12-14T01:23:25.601607342Z",
+     "finished_at": "2026-12-14T01:23:25.601581012Z"
+    },
+    {
+     "migration_id": "migration-6640f6285a742107",
+     "project": "ha-cupbearer",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/hasd",
+     "source_version": "ci-a8ad4a030efd-c12d838b9bbb",
+     "source_executable": "/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd",
+     "source_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+     "binary_path": "/www/wwwroot/hasd/hasd",
+     "recorded_releases": [
+      "ci-a8ad4a030efd-c12d838b9bbb",
+      "2026.12.13-retention.fb60b9e",
+      "2026.12.08-origin.1"
+     ],
+     "rollback_target": "2026.12.13-retention.fb60b9e",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-6640f6285a742107",
+     "snapshot_id": "snap-20261214T041918-59296315fb",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 3 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "baseline snap-20261214T041918-59296315fb captured from 3 protected path(s)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/hasd/hasd (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active ci-a8ad4a030efd-c12d838b9bbb, rollback 2026.12.13-retention.fb60b9e"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "self unit already running from the stable path (external restart detected); skipping guard restart"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest c71f69b8e03e, rollback target 2026.12.13-retention.fb60b9e"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T04:19:17.982646956Z",
+     "updated_at": "2026-12-14T04:19:18.952802376Z",
+     "finished_at": "2026-12-14T04:19:18.952774999Z"
+    },
+    {
+     "migration_id": "migration-765b67a15d2c9866",
+     "project": "ha-webui-sdkhandler",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/sdkh",
+     "source_version": "1.3.0",
+     "source_executable": "/www/wwwroot/sdkh/releases/1.3.0/sdkhandler",
+     "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+     "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+     "recorded_releases": [
+      "1.3.0"
+     ],
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-765b67a15d2c9866",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 1 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/sdkh/sdkhandler (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.3.0, rollback (none)"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 53d7f0c2c885, rollback target (none)"
+      },
+      {
+       "name": "rollback-target",
+       "ok": false,
+       "detail": "no previous version retained; rollback needs a fresh deploy"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:22:10.831223305Z",
+     "updated_at": "2026-12-14T01:22:19.087895622Z",
+     "finished_at": "2026-12-14T01:22:19.087862029Z"
+    },
+    {
+     "migration_id": "migration-6b4c420226fc01e7",
+     "project": "haskinlib",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/sl",
+     "source_version": "1.3.0",
+     "source_executable": "/www/wwwroot/sl/releases/1.3.0/hasl",
+     "source_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b",
+     "binary_path": "/www/wwwroot/sl/hasl",
+     "recorded_releases": [
+      "1.3.0"
+     ],
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-6b4c420226fc01e7",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 1 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/sl/hasl (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.3.0, rollback (none)"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest dc605f40a6e3, rollback target (none)"
+      },
+      {
+       "name": "rollback-target",
+       "ok": false,
+       "detail": "no previous version retained; rollback needs a fresh deploy"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:15:41.688906858Z",
+     "updated_at": "2026-12-14T01:15:45.408288329Z",
+     "finished_at": "2026-12-14T01:15:45.408259275Z"
+    },
+    {
+     "migration_id": "migration-3c4f35f0d613e004",
+     "project": "haskinproxy",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/hasp",
+     "source_version": "1.3.0-i18n.20261206",
+     "source_executable": "/www/wwwroot/hasp/releases/1.3.0-i18n.20261206/hasp",
+     "source_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+     "binary_path": "/www/wwwroot/hasp/hasp",
+     "recorded_releases": [
+      "1.3.0-i18n.20261206",
+      "1.3.0"
+     ],
+     "rollback_target": "1.3.0",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-3c4f35f0d613e004",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 2 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/hasp/hasp (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 13cdb7572855, rollback target 1.3.0"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:15:54.939535513Z",
+     "updated_at": "2026-12-14T01:15:58.699083937Z",
+     "finished_at": "2026-12-14T01:15:58.699053766Z"
+    },
+    {
+     "migration_id": "migration-884d5b3d53cd2573",
+     "project": "hrpauth",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/ha",
+     "source_version": "0a569656a8fd-1aadb9f3d928",
+     "source_executable": "/www/wwwroot/ha/releases/0a569656a8fd-1aadb9f3d928/Armorial",
+     "source_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+     "binary_path": "/www/wwwroot/ha/Armorial",
+     "recorded_releases": [
+      "0a569656a8fd-1aadb9f3d928",
+      "62b6145f697a-1aadb9f3d928",
+      "33c4d29",
+      "1.3.0"
+     ],
+     "rollback_target": "62b6145f697a-1aadb9f3d928",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-884d5b3d53cd2573",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 4 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/ha/Armorial (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 0a569656a8fd-1aadb9f3d928, rollback 62b6145f697a-1aadb9f3d928"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 1aadb9f3d928, rollback target 62b6145f697a-1aadb9f3d928"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:15:21.870779412Z",
+     "updated_at": "2026-12-14T01:15:27.532865906Z",
+     "finished_at": "2026-12-14T01:15:27.532835176Z"
+    },
+    {
+     "migration_id": "migration-7974e0f3a3f5a433",
+     "project": "hrpauth-yggdrasil-api",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/hay",
+     "source_version": "1.3.0",
+     "source_executable": "/www/wwwroot/hay/releases/1.3.0/HAygg",
+     "source_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+     "binary_path": "/www/wwwroot/hay/HAygg",
+     "recorded_releases": [
+      "1.3.0"
+     ],
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-7974e0f3a3f5a433",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 1 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/hay/HAygg (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.3.0, rollback (none)"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 8f0ada3b2792, rollback target (none)"
+      },
+      {
+       "name": "rollback-target",
+       "ok": false,
+       "detail": "no previous version retained; rollback needs a fresh deploy"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:16:14.618224781Z",
+     "updated_at": "2026-12-14T01:16:18.59912802Z",
+     "finished_at": "2026-12-14T01:16:18.599097291Z"
+    },
+    {
+     "migration_id": "migration-cb62492b95a93be2",
+     "project": "mca-server",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/mca",
+     "source_version": "1.11.0",
+     "source_executable": "/www/wwwroot/mca/releases/1.11.0/mca",
+     "source_sha256": "5f11c10ca9cd06ab5e7ae14f49ef755d2856d77d4ff28f5a61338e8bf1769068",
+     "binary_path": "/www/wwwroot/mca/mca",
+     "recorded_releases": [
+      "1.11.0"
+     ],
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-cb62492b95a93be2",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 1 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/mca/mca (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.11.0, rollback (none)"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 5f11c10ca9cd, rollback target (none)"
+      },
+      {
+       "name": "rollback-target",
+       "ok": false,
+       "detail": "no previous version retained; rollback needs a fresh deploy"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:22:55.045138955Z",
+     "updated_at": "2026-12-14T01:22:59.522541358Z",
+     "finished_at": "2026-12-14T01:22:59.522477244Z"
+    },
+    {
+     "migration_id": "migration-fd846e3ff7646b88",
+     "project": "winnerproxy",
+     "target": "www",
+     "state": "verified",
+     "frozen": false,
+     "layout_before": "legacy_releases_current",
+     "layout_after": "flat_runtime_dir",
+     "runtime_dir": "/www/wwwroot/wp",
+     "source_version": "1.3.0-i18n.20261206",
+     "source_executable": "/www/wwwroot/wp/releases/1.3.0-i18n.20261206/winnerproxy",
+     "source_sha256": "79999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d",
+     "binary_path": "/www/wwwroot/wp/winnerproxy",
+     "recorded_releases": [
+      "1.3.0-i18n.20261206",
+      "1.3.0"
+     ],
+     "rollback_target": "1.3.0",
+     "removed_paths": [
+      "current",
+      "releases"
+     ],
+     "tx_id": "tx-migration-fd846e3ff7646b88",
+     "steps": [
+      {
+       "name": "journal",
+       "ok": true,
+       "detail": "open migration journal"
+      },
+      {
+       "name": "record-history",
+       "ok": true,
+       "detail": "record 2 release(s) into cupbearer storage history"
+      },
+      {
+       "name": "snapshot",
+       "ok": true,
+       "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+      },
+      {
+       "name": "flatten",
+       "ok": true,
+       "detail": "/www/wwwroot/wp/winnerproxy (same-volume rename, legacy link kept until verify)"
+      },
+      {
+       "name": "activate-pointer",
+       "ok": true,
+       "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+      },
+      {
+       "name": "ensure-panel",
+       "ok": true,
+       "detail": "skipped (panel guard owns the launcher)"
+      },
+      {
+       "name": "restart",
+       "ok": true,
+       "detail": "restart through the stable path"
+      },
+      {
+       "name": "health",
+       "ok": true,
+       "detail": "health probe after migration"
+      },
+      {
+       "name": "verify-bytes",
+       "ok": true,
+       "detail": "digest 79999f9ed4d2, rollback target 1.3.0"
+      },
+      {
+       "name": "clear-legacy",
+       "ok": true,
+       "detail": "removed 2 obsolete layout entr(ies)"
+      }
+     ],
+     "started_at": "2026-12-14T01:14:00.645299896Z",
+     "updated_at": "2026-12-14T01:14:04.231462856Z",
+     "finished_at": "2026-12-14T01:14:04.231432545Z"
+    }
+   ]
+  }
+ },
+ "deploy_preflight": {
+  "http": "200",
+  "data": {
+   "checked_at": "2026-12-14T06:22:42.172410362Z",
+   "mode": "deploy",
+   "scope": [
+    "mysql",
+    "redis",
+    "hrpauth",
+    "haskinlib",
+    "haskinproxy",
+    "hrpauth-yggdrasil-api",
+    "winnerproxy",
+    "ha-webui-sdkhandler",
+    "ha-cupbearer",
+    "cupbearer-webui",
+    "avalon",
+    "mca-server",
+    "cascade"
+   ],
+   "results": [
+    {
+     "name": "panel-guard",
+     "ok": true,
+     "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard"
+    },
+    {
+     "project": "mysql",
+     "name": "reachability",
+     "ok": true,
+     "detail": "external reachable (127.0.0.1)",
+     "detail_code": "preflight_external_reachable",
+     "detail_params": {
+      "host": "127.0.0.1"
+     }
+    },
+    {
+     "project": "redis",
+     "name": "reachability",
+     "ok": true,
+     "detail": "external reachable (127.0.0.1)",
+     "detail_code": "preflight_external_reachable",
+     "detail_params": {
+      "host": "127.0.0.1"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "hrpauth: exe=/www/wwwroot/ha/Armorial status=running"
+    },
+    {
+     "project": "hrpauth",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/ha exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/ha"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/ha exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/ha"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/ha/current"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/ha (/www/wwwroot/ha exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/ha",
+      "status": "/www/wwwroot/ha exists and is writable"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "hrpauth",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 59540 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "hrpauth",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2778 (http) held by hrpauth itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2778,
+      "port_name": "http",
+      "project": "hrpauth"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth/ci-121ea5003102-3b93959590bf",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth/ci-121ea5003102-3b93959590bf"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail hrpauth/ci resolved version=ci-121ea5003102-3b93959590bf (digest sha256:1aadb9f3d928…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail hrpauth/ci resolved version=ci-121ea5003102-3b93959590bf (digest sha256:1aadb9f3d928…, signature chain verified)"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "hrpauth",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency redis (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "redis",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "haskinlib: exe=/www/wwwroot/sl/hasl status=running"
+    },
+    {
+     "project": "haskinlib",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/sl/current"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/sl (/www/wwwroot/sl exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/sl",
+      "status": "/www/wwwroot/sl exists and is writable"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "haskinlib",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1068 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "haskinlib",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2701 (http) held by haskinlib itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2701,
+      "port_name": "http",
+      "project": "haskinlib"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "haskinlib",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (optional) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "optional"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "haskinproxy: exe=/www/wwwroot/hasp/hasp status=running"
+    },
+    {
+     "project": "haskinproxy",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/hasp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hasp"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/hasp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hasp"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/hasp/current"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/hasp (/www/wwwroot/hasp exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasp",
+      "status": "/www/wwwroot/hasp exists and is writable"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "haskinproxy",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 860 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "haskinproxy",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2702 (http) held by haskinproxy itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2702,
+      "port_name": "http",
+      "project": "haskinproxy"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/haskinproxy/ci-f7216bc47eb8-8fa0f54dc3b3",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/haskinproxy/ci-f7216bc47eb8-8fa0f54dc3b3"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail hasp/ci resolved version=ci-f7216bc47eb8-8fa0f54dc3b3 (digest sha256:87901198c0da…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail hasp/ci resolved version=ci-f7216bc47eb8-8fa0f54dc3b3 (digest sha256:87901198c0da…, signature chain verified)"
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "hrpauth_yggdrasil_api: exe=/www/wwwroot/hay/HAygg status=running"
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/hay exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hay"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/hay exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hay"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/hay/current"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/hay (/www/wwwroot/hay exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hay",
+      "status": "/www/wwwroot/hay exists and is writable"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 297986 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2770 (http) held by hrpauth-yggdrasil-api itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2770,
+      "port_name": "http",
+      "project": "hrpauth-yggdrasil-api"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth-yggdrasil-api/ci-23ebd484a8cb-280f227b1c04",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth-yggdrasil-api/ci-23ebd484a8cb-280f227b1c04"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail haygg/ci resolved version=ci-23ebd484a8cb-280f227b1c04 (digest sha256:8b952ecf9ec6…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail haygg/ci resolved version=ci-23ebd484a8cb-280f227b1c04 (digest sha256:8b952ecf9ec6…, signature chain verified)"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency redis (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "redis",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "winnerproxy: exe=/www/wwwroot/wp/winnerproxy status=running"
+    },
+    {
+     "project": "winnerproxy",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/wp/current"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/wp (/www/wwwroot/wp exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/wp",
+      "status": "/www/wwwroot/wp exists and is writable"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "winnerproxy",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1602 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "winnerproxy",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2777 (http) held by winnerproxy itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2777,
+      "port_name": "http",
+      "project": "winnerproxy"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth-yggdrasil-api (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth-yggdrasil-api",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "ha_webui_sdkhandler: exe=/www/wwwroot/sdkh/sdkhandler status=running"
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/sdkh exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sdkh"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/sdkh exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sdkh"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/sdkh/current"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/sdkh (/www/wwwroot/sdkh exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/sdkh",
+      "status": "/www/wwwroot/sdkh exists and is writable"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 55716 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2704 (http) held by ha-webui-sdkhandler itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2704,
+      "port_name": "http",
+      "project": "ha-webui-sdkhandler"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2705 (maintenance) held by ha-webui-sdkhandler itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2705,
+      "port_name": "maintenance",
+      "project": "ha-webui-sdkhandler"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/ha-webui-sdkhandler/ci-84263619f263-b94b14e5e432",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/ha-webui-sdkhandler/ci-84263619f263-b94b14e5e432"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail sdkhandler/ci resolved version=ci-84263619f263-b94b14e5e432 (digest sha256:c70d16d91c9f…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail sdkhandler/ci resolved version=ci-84263619f263-b94b14e5e432 (digest sha256:c70d16d91c9f…, signature chain verified)"
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "cupbearer: exe=/www/wwwroot/hasd/hasd status=running"
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "self-update",
+     "level": "warning",
+     "ok": false,
+     "detail": "deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+     "detail_code": "preflight_self_update"
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/hasd exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/hasd exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/current"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/hasd (/www/wwwroot/hasd exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd",
+      "status": "/www/wwwroot/hasd exists and is writable"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 160536 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2700 (http) held by ha-cupbearer itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2700,
+      "port_name": "http",
+      "project": "ha-cupbearer"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/ha-cupbearer/ci-520bc517c828-181e8564fea3",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/ha-cupbearer/ci-520bc517c828-181e8564fea3"
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail ha-cupbearer/ci resolved version=ci-520bc517c828-181e8564fea3 (digest sha256:15b55d991266…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail ha-cupbearer/ci resolved version=ci-520bc517c828-181e8564fea3 (digest sha256:15b55d991266…, signature chain verified)"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "cupbearer-webui: exe=/www/wwwroot/cupbearer-webui/cupbearer-webui status=running"
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/cupbearer-webui exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/cupbearer-webui"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/cupbearer-webui exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/cupbearer-webui"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/cupbearer-webui/current"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/cupbearer-webui (/www/wwwroot/cupbearer-webui exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/cupbearer-webui",
+      "status": "/www/wwwroot/cupbearer-webui exists and is writable"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 958 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "port",
+     "ok": true,
+     "detail": "port 2771 (http) held by cupbearer-webui itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2771,
+      "port_name": "http",
+      "project": "cupbearer-webui"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/cupbearer-webui/ci-a68403d5ad12-81e40002e01c",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/cupbearer-webui/ci-a68403d5ad12-81e40002e01c"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail cupbearer-webui/ci resolved version=ci-a68403d5ad12-81e40002e01c (digest sha256:fac61801cbbf…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail cupbearer-webui/ci resolved version=ci-a68403d5ad12-81e40002e01c (digest sha256:fac61801cbbf…, signature chain verified)"
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency ha-cupbearer (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "ha-cupbearer",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "avalon: exe=/www/wwwroot/avl/avalon status=running"
+    },
+    {
+     "project": "avalon",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/avl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/avl"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/avl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/avl"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "shared-data",
+     "ok": true,
+     "detail": "/www/wwwroot/avl/shared exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/avl/shared"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/avl/current"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/avl (/www/wwwroot/avl exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/avl",
+      "status": "/www/wwwroot/avl exists and is writable"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "avalon",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 15965602 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "avalon",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 2 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 2
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "port",
+     "ok": true,
+     "detail": "port 5124 (game) held by avalon itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 5124,
+      "port_name": "game",
+      "project": "avalon"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "port",
+     "ok": true,
+     "detail": "port 5125 (control) held by avalon itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 5125,
+      "port_name": "control",
+      "project": "avalon"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/avalon/ci-2b7d81b08f7e-4d8ce88f5d89",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/avalon/ci-2b7d81b08f7e-4d8ce88f5d89"
+     }
+    },
+    {
+     "project": "avalon",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail avalon/ci resolved version=ci-2b7d81b08f7e-4d8ce88f5d89 (digest sha256:6abd8b26433f…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail avalon/ci resolved version=ci-2b7d81b08f7e-4d8ce88f5d89 (digest sha256:6abd8b26433f…, signature chain verified)"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "mca_server: exe=/www/wwwroot/mca/mca status=running"
+    },
+    {
+     "project": "mca-server",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/mca exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/mca"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/mca exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/mca"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/mca/current"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/mca (/www/wwwroot/mca exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/mca",
+      "status": "/www/wwwroot/mca exists and is writable"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "mca-server",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 2328 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "mca-server",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "port",
+     "ok": true,
+     "detail": "port 9178 (http) held by mca-server itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 9178,
+      "port_name": "http",
+      "project": "mca-server"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/mca-server/ci-eb194eb33232-2d2e7ad20f46",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/mca-server/ci-eb194eb33232-2d2e7ad20f46"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail mca/ci resolved version=ci-eb194eb33232-2d2e7ad20f46 (digest sha256:5d0525a83d87…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail mca/ci resolved version=ci-eb194eb33232-2d2e7ad20f46 (digest sha256:5d0525a83d87…, signature chain verified)"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency redis (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "redis",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "mca-server",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "panel-project",
+     "ok": true,
+     "detail": "cascade: exe=/www/wwwroot/casc/cascade status=running"
+    },
+    {
+     "project": "cascade",
+     "name": "install-root",
+     "ok": true,
+     "detail": "/www/wwwroot/casc exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/casc"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "version-dir",
+     "ok": true,
+     "detail": "/www/wwwroot/casc exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/casc"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "current-link",
+     "ok": true,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/casc/current"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "workdir",
+     "ok": true,
+     "detail": "workdir /www/wwwroot/casc (/www/wwwroot/casc exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/casc",
+      "status": "/www/wwwroot/casc exists and is writable"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "merge-declarations",
+     "ok": true,
+     "detail": "merge interval 432000s (source: default)"
+    },
+    {
+     "project": "cascade",
+     "name": "baremetal_backend",
+     "ok": true,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 166250 bytes expected, consistency writers_gated"
+    },
+    {
+     "project": "cascade",
+     "name": "smoke-secrets",
+     "ok": true,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "port",
+     "ok": true,
+     "detail": "port 5123 (game) held by cascade itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 5123,
+      "port_name": "game",
+      "project": "cascade"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "port",
+     "ok": true,
+     "detail": "port 8080 (http) held by cascade itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 8080,
+      "port_name": "http",
+      "project": "cascade"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "disk-space",
+     "ok": true,
+     "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/ci-f064f8feea58-7c10064851c6",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/ci-f064f8feea58-7c10064851c6"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "artifact",
+     "ok": true,
+     "detail": "grail cascade/ci resolved version=ci-f064f8feea58-7c10064851c6 (digest sha256:8925b387552f…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail cascade/ci resolved version=ci-f064f8feea58-7c10064851c6 (digest sha256:8925b387552f…, signature chain verified)"
+     }
+    },
+    {
+     "project": "cascade",
+     "name": "dependency",
+     "ok": true,
+     "detail": "dependency avalon (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "avalon",
+      "kind": "required"
+     }
+    }
+   ],
+   "blockers": [],
+   "warnings": [
+    {
+     "project": "ha-cupbearer",
+     "name": "self-update",
+     "level": "warning",
+     "ok": false,
+     "detail": "deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+     "detail_code": "preflight_self_update"
+    }
+   ],
+   "merge_intervals": [
+    {
+     "project": "avalon",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "cascade",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "cupbearer-webui",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "ha-cupbearer",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "haskinlib",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "haskinproxy",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "hrpauth",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "mca-server",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    },
+    {
+     "project": "winnerproxy",
+     "target": "www",
+     "interval_seconds": 432000,
+     "interval_source": "default",
+     "default_seconds": 432000,
+     "merge_before_restart": false
+    }
+   ],
+   "backends": [
+    {
+     "target": "www",
+     "project": "avalon",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 15965602,
+     "expected_copy_bytes": 7982801,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "cascade",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 166250,
+     "expected_copy_bytes": 83125,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "cupbearer-webui",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 958,
+     "expected_copy_bytes": 479,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "ha-cupbearer",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 160536,
+     "expected_copy_bytes": 80268,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "ha-webui-sdkhandler",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 55716,
+     "expected_copy_bytes": 27858,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "haskinlib",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 1068,
+     "expected_copy_bytes": 534,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "haskinproxy",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 860,
+     "expected_copy_bytes": 430,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "hrpauth",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 59540,
+     "expected_copy_bytes": 29770,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "hrpauth-yggdrasil-api",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 297986,
+     "expected_copy_bytes": 148993,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "mca-server",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 2328,
+     "expected_copy_bytes": 1164,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    },
+    {
+     "target": "www",
+     "project": "winnerproxy",
+     "backend": "ordinary_dir",
+     "supported": true,
+     "selected": true,
+     "same_volume": true,
+     "mount_probe": {
+      "result": "not_applicable",
+      "detail": "ordinary-directory deployment needs no mount"
+     },
+     "backing_filesystem": "ext4",
+     "atomic_rename": true,
+     "expected_storage_bytes": 1602,
+     "expected_copy_bytes": 801,
+     "expected_duration_seconds": 1,
+     "consistency_requirement": "writers_gated",
+     "supported_metadata": [
+      "mode",
+      "symlinks",
+      "ownership",
+      "xattrs"
+     ]
+    }
+   ],
+   "retention": [
+    {
+     "project": "avalon",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 2,
+      "eligible_count": 2,
+      "pinned_count": 0,
+      "logical_bytes": 15965602,
+      "physical_bytes": 15965602,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "cascade",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 83125,
+      "physical_bytes": 83125,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "cupbearer-webui",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 479,
+      "physical_bytes": 479,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "ha-cupbearer",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 4,
+      "eligible_count": 3,
+      "pinned_count": 1,
+      "logical_bytes": 312693,
+      "physical_bytes": 312693,
+      "pinned_bytes": 78825,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "ha-webui-sdkhandler",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 27858,
+      "physical_bytes": 27858,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "haskinlib",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 534,
+      "physical_bytes": 534,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "haskinproxy",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 430,
+      "physical_bytes": 430,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "hrpauth",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 29771,
+      "physical_bytes": 29771,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "hrpauth-yggdrasil-api",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 148993,
+      "physical_bytes": 148993,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "mca-server",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 1164,
+      "physical_bytes": 1164,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    },
+    {
+     "project": "winnerproxy",
+     "target": "www",
+     "policy": {
+      "age_hours": 24,
+      "max_eligible_count": 3,
+      "operator_bytes": null,
+      "project_bytes": null,
+      "source": "default"
+     },
+     "usage": {
+      "snapshots_total": 1,
+      "eligible_count": 1,
+      "pinned_count": 0,
+      "logical_bytes": 801,
+      "physical_bytes": 801,
+      "pinned_bytes": null,
+      "available_capacity_bytes": 91604770816
+     }
+    }
+   ],
+   "limits": {
+    "max_batch": 500,
+    "source": "default"
+   }
+  }
+ },
+ "deploy_deliveries": {
+  "http": "200",
+  "data": {
+   "count": 17,
+   "deliveries": [
+    {
+     "delivery_id": "ci-7d678da77393d428790540735e1d4f31603b1f74",
+     "seq": 17,
+     "environment": "production",
+     "issued_at": "2026-12-14T06:17:49Z",
+     "discovered_at": "2026-12-14T06:18:08.78872044Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-40ad4f2511a28aeaf621feceecf49af5564901af",
+     "seq": 16,
+     "environment": "production",
+     "issued_at": "2026-12-14T06:04:48Z",
+     "discovered_at": "2026-12-14T06:04:56.150416997Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-ec93c5a1ade24a9a4cc86d687e1065666c40ed72",
+     "seq": 15,
+     "environment": "production",
+     "issued_at": "2026-12-14T05:35:32Z",
+     "discovered_at": "2026-12-14T05:39:56.157937533Z",
+     "state": "failed",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "step verify-health-cascade failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>[GIN] 2026/12/14 - 05:24:14 | 200 | 48.609µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:24:14 | 404 | 58.038µs |       127.0.0.1 | GET      \"/health\"<br>[GIN] 2026/12/14 - 05:26:55 | 200 | 50.076µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:27:21 | 200 | 57.689µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:30:49 | 200 | 47.212µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:31:18 | 200 | 59.924µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:36:15 | 200 | 47.422µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:36:47 | 200 |   70.4µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:46 | 200 |  43.93µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:52 | 200 | 46.235µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:52 | 404 | 100.221µs |       127.0.0.1 | GET      \"/health\"<br>[GIN] 2026/12/14 - 06:03:36 | 200 | 72.844µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:11:53 | 200 | 74.171µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:14:32 | 200 | 104.203µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:19:51 | 200 | 44.488µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:20:29 | 200 | 78.781µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:21:03 | 200 | 76.755µs |       127.0.0.1 | GET      \"/healthz\"<br>[cascade] 2026/12/14 06:21:04.870979 [db] warning: golang-migrate failed: create migration driver: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub, falling back to GORM AutoMigrate<br>[cascade] 2026/12/14 06:21:04.871102 failed to open database: open database: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub)",
+     "pending_reason_code": "delivery_apply_failed",
+     "pending_reason_params": {
+      "execution_id": "20261214-062057",
+      "manual_recovery": false,
+      "step": "verify-health-cascade"
+     }
+    },
+    {
+     "delivery_id": "ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4",
+     "seq": 14,
+     "environment": "production",
+     "issued_at": "2026-12-14T05:34:47Z",
+     "discovered_at": "2026-12-14T05:34:56.149719848Z",
+     "state": "failed",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "step switch-avalon failed: orchestration run 20261214-053629 finished failed for project avalon: outcome failed (smoke verification failed after health; auto-rolled back to 90751f9; restored release failed verification); pipeline resolve=ok, artifact=ok, ensure-shared=ok, snapshot=ok, verify-unit=ok, activate=ok, ensure-script=ok, restart=ok, health=ok, smoke=failed, auto-rollback=ok, auto-rollback-verify=failed",
+     "pending_reason_code": "delivery_apply_failed",
+     "pending_reason_params": {
+      "execution_id": "20261214-053626",
+      "manual_recovery": false,
+      "step": "switch-avalon"
+     }
+    },
+    {
+     "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+     "seq": 13,
+     "environment": "production",
+     "issued_at": "2026-12-14T05:06:09Z",
+     "discovered_at": "2026-12-14T05:09:56.161920646Z",
+     "state": "pending-approval",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "plan sha256:0f3f96ccd5b8 derived; waiting for an approval call that carries this plan_digest",
+     "pending_reason_code": "delivery_awaiting_approval",
+     "pending_reason_params": {
+      "plan_digest": "sha256:0f3f96ccd5b830c88810ef7f6511d00323e80c1da1227f70581362de6ffb08d5"
+     }
+    },
+    {
+     "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+     "seq": 12,
+     "environment": "production",
+     "issued_at": "2026-12-14T01:04:57Z",
+     "discovered_at": "2026-12-14T03:17:30.85275175Z",
+     "state": "pending-approval",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "plan sha256:754d75f1cbb1 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+     "pending_reason_code": "delivery_plan_blocked",
+     "pending_reason_params": {
+      "blockers": [
+       "verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+       "verify-topology-cascade: the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+      ],
+      "plan_digest": "sha256:754d75f1cbb19f69dec106f9390fb2b7a3eccb7c05206981da02be33aad5a31f"
+     }
+    },
+    {
+     "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+     "seq": 11,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:06Z",
+     "discovered_at": "2026-12-14T03:17:40.393947107Z",
+     "state": "pending-approval",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "plan sha256:683a4429728b derived; waiting for an approval call that carries this plan_digest",
+     "pending_reason_code": "delivery_awaiting_approval",
+     "pending_reason_params": {
+      "plan_digest": "sha256:683a4429728b965b88c50994a92f83c9632bcc198b43afdded276788c684bfe4"
+     }
+    },
+    {
+     "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+     "seq": 10,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:06Z",
+     "discovered_at": "2026-12-14T03:17:49.945214897Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+     "seq": 9,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:17:59.578561838Z",
+     "state": "pending-approval",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "plan sha256:33399533eafd has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+     "pending_reason_code": "delivery_plan_blocked",
+     "pending_reason_params": {
+      "blockers": [
+       "verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+       "verify-topology-avalon: the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+      ],
+      "plan_digest": "sha256:33399533eafdadccfe4c614f01597c782df00a9fa9211b22aec1f090ca1172e3"
+     }
+    },
+    {
+     "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+     "seq": 8,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:09.158727636Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+     "seq": 7,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:18.748554608Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+     "seq": 6,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:28.494217876Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+     "seq": 5,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:38.096894289Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+     "seq": 4,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:47.632811954Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+     "seq": 3,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:18:57.226760019Z",
+     "state": "failed",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "step verify-health-hrpauth-yggdrasil-api failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_keys`<br>  DROP FOREIGN KEY `profile_keys_ibfk_1`,<br>  DROP INDEX `uk_profile_keys_account_id`,<br>  DROP COLUMN `account_id`,<br>  MODIFY COLUMN `profile_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,<br>  ADD UNIQUE KEY `uk_profile_keys_profile_id` (`profile_id`),<br>  ADD CONSTRAINT `profile_keys_ibfk_2` FOREIGN KEY (`profile_id`) REFERENCES `haygg_profiles` (`id`) ON DELETE CASCADE;<br><br>-- Retire the account-level identity columns.<br>ALTER TABLE `haygg_accounts`<br>  DROP INDEX `uk_accounts_mojang_uuid`,<br>  DROP COLUMN `mojang_uuid`,<br>  DROP COLUMN `mbe`,<br>  DROP COLUMN `skin_sync`,<br>  DROP COLUMN `skin_sync_mark`;<br> (details: Error 1091 (42000): Can't DROP FOREIGN KEY `profile_keys_ibfk_1`; check that it exists))",
+     "pending_reason_code": "delivery_apply_failed",
+     "pending_reason_params": {
+      "execution_id": "20261214-045421",
+      "manual_recovery": false,
+      "step": "verify-health-hrpauth-yggdrasil-api"
+     }
+    },
+    {
+     "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+     "seq": 2,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:05Z",
+     "discovered_at": "2026-12-14T03:19:06.749900038Z",
+     "state": "applied",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve"
+    },
+    {
+     "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+     "seq": 1,
+     "environment": "production",
+     "issued_at": "2026-12-14T00:53:02Z",
+     "discovered_at": "2026-12-14T03:19:16.303577367Z",
+     "state": "pending-approval",
+     "policy_decision": "wait",
+     "matched_rule": "prod-ci-manual-approve",
+     "pending_reason": "plan sha256:0a7c04201168 derived; waiting for an approval call that carries this plan_digest",
+     "pending_reason_code": "delivery_awaiting_approval",
+     "pending_reason_params": {
+      "plan_digest": "sha256:0a7c04201168d1c106b689f33e1b107f88720500894472a20bb1242fa041d25f"
+     }
+    }
+   ]
+  }
+ },
+ "deploy_runs": {
+  "http": "200",
+  "data": {
+   "runs": [
+    {
+     "id": "20261214-062100",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T06:21:00.745307458Z",
+     "finished_at": "2026-12-14T06:21:10.940455404Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261214-061928",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T06:19:28.595088141Z",
+     "finished_at": "2026-12-14T06:19:36.630537592Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-060725",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T06:07:25.961656759Z",
+     "finished_at": "2026-12-14T06:07:27.419577292Z",
+     "outcomes": {
+      "restarting": 1
+     }
+    },
+    {
+     "id": "20261214-053629",
+     "type": "deploy",
+     "state": "failed",
+     "started_at": "2026-12-14T05:36:29.23621504Z",
+     "finished_at": "2026-12-14T05:36:42.11564406Z",
+     "outcomes": {
+      "failed": 1
+     }
+    },
+    {
+     "id": "20261214-050031",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T05:00:31.162740442Z",
+     "finished_at": "2026-12-14T05:00:35.035746238Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-045911",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T04:59:11.536626067Z",
+     "finished_at": "2026-12-14T04:59:16.404882933Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-045749",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T04:57:49.030455083Z",
+     "finished_at": "2026-12-14T04:58:00.110899784Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-045620",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T04:56:20.860175609Z",
+     "finished_at": "2026-12-14T04:56:24.92530882Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-045424",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T04:54:24.218907098Z",
+     "finished_at": "2026-12-14T04:54:33.202901912Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261214-044749",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T04:47:49.961060748Z",
+     "finished_at": "2026-12-14T04:47:55.152048874Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-035802",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T03:58:02.015299196Z",
+     "finished_at": "2026-12-14T03:58:07.011024779Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-035542",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-14T03:55:42.392585727Z",
+     "finished_at": "2026-12-14T03:55:47.646876701Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261214-013315-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-14T01:33:15.54998731Z",
+     "finished_at": "2026-12-14T01:33:19.435907904Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261214-013301-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-14T01:33:01.41717075Z",
+     "finished_at": "2026-12-14T01:33:05.150865742Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261214-013209-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-14T01:32:09.544767446Z",
+     "finished_at": "2026-12-14T01:32:13.136712809Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261214-013155-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-14T01:31:55.595980989Z",
+     "finished_at": "2026-12-14T01:31:59.053178049Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261212-175429",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-12T17:54:29.04296968Z",
+     "finished_at": "2026-12-12T17:54:29.267718963Z",
+     "outcomes": {
+      "up-to-date": 1
+     }
+    },
+    {
+     "id": "20261212-175253",
+     "type": "deploy",
+     "state": "failed",
+     "started_at": "2026-12-12T17:52:53.61443414Z",
+     "finished_at": "2026-12-12T17:54:26.017742Z",
+     "outcomes": {}
+    },
+    {
+     "id": "20261209-224945",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:49:45.224276057Z",
+     "finished_at": "2026-12-09T22:49:49.185663953Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261209-224210",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:42:10.617144249Z",
+     "finished_at": "2026-12-09T22:42:18.740194452Z",
+     "outcomes": {
+      "deployed": 2
+     }
+    },
+    {
+     "id": "20261209-224155",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:41:55.894160989Z",
+     "finished_at": "2026-12-09T22:41:55.897620203Z",
+     "outcomes": {
+      "dry-run": 2
+     }
+    },
+    {
+     "id": "20261209-224136",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:41:36.315357927Z",
+     "finished_at": "2026-12-09T22:41:40.277556326Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261209-223926-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-09T22:39:26.395700512Z",
+     "finished_at": "2026-12-09T22:39:30.438180065Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261209-223812",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:38:12.969456254Z",
+     "finished_at": "2026-12-09T22:38:21.108042054Z",
+     "outcomes": {
+      "deployed": 2
+     }
+    },
+    {
+     "id": "20261209-223724",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T22:37:24.396812401Z",
+     "finished_at": "2026-12-09T22:37:24.400534706Z",
+     "outcomes": {
+      "dry-run": 2
+     }
+    },
+    {
+     "id": "20261209-160542",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T16:05:42.923475273Z",
+     "finished_at": "2026-12-09T16:05:47.013302884Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261209-160421",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T16:04:21.614462708Z",
+     "finished_at": "2026-12-09T16:04:21.616247071Z",
+     "outcomes": {
+      "dry-run": 1
+     }
+    },
+    {
+     "id": "20261209-155207",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T15:52:07.57710016Z",
+     "finished_at": "2026-12-09T15:52:16.003504725Z",
+     "outcomes": {
+      "deployed": 2
+     }
+    },
+    {
+     "id": "20261209-155128",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-09T15:51:28.445999592Z",
+     "finished_at": "2026-12-09T15:51:28.452810257Z",
+     "outcomes": {
+      "dry-run": 2
+     }
+    },
+    {
+     "id": "20261207-133756",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-07T13:37:56.242543575Z",
+     "finished_at": "2026-12-07T13:37:59.442825899Z",
+     "outcomes": {
+      "deployed": 1
+     }
+    },
+    {
+     "id": "20261207-133744",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-07T13:37:44.859312134Z",
+     "finished_at": "2026-12-07T13:37:44.866168128Z",
+     "outcomes": {
+      "dry-run": 1
+     }
+    },
+    {
+     "id": "20261206-145611",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-06T14:56:11.310924647Z",
+     "finished_at": "2026-12-06T14:56:18.932742102Z",
+     "outcomes": {
+      "deployed": 2
+     }
+    },
+    {
+     "id": "20261206-145550-rb",
+     "type": "rollback",
+     "state": "done",
+     "started_at": "2026-12-06T14:55:50.625089967Z",
+     "finished_at": "2026-12-06T14:55:53.886540214Z",
+     "outcomes": {
+      "rolled-back": 1
+     }
+    },
+    {
+     "id": "20261206-145449",
+     "type": "deploy",
+     "state": "failed",
+     "started_at": "2026-12-06T14:54:49.486937319Z",
+     "finished_at": "2026-12-06T14:54:58.969773387Z",
+     "outcomes": {
+      "deployed": 1,
+      "failed": 1
+     }
+    },
+    {
+     "id": "20261206-145421",
+     "type": "deploy",
+     "state": "done",
+     "started_at": "2026-12-06T14:54:21.029319215Z",
+     "finished_at": "2026-12-06T14:54:21.034690325Z",
+     "outcomes": {
+      "dry-run": 2
+     }
+    }
+   ]
+  }
+ },
+ "keyring": {
+  "payload": {
+   "seq": 17,
+   "updated_at": "2026-12-14T00:32:30Z",
+   "root": {
+    "key_id": "root-1",
+    "alg": "ed25519",
+    "public_key": "Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=",
+    "created": "2026-12-07T13:12:44Z"
+   },
+   "projects": {
+    "avalon": {
+     "key_id": "avalon-1",
+     "alg": "ed25519",
+     "public_key": "crTM6gGek1QADJ5LfxBNtAdvRHit2u0ZyHM9H5nRQP4=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "bedwarsrel-mca": {
+     "key_id": "bedwarsrel-mca-1",
+     "alg": "ed25519",
+     "public_key": "VLUjlfvKvaDEmwT6ZvxRnI2iyvhuzE8Fwy92VmRZ56M=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "cascade": {
+     "key_id": "cascade-1",
+     "alg": "ed25519",
+     "public_key": "JQqp5nm+Tx3Buu/Q27JjQg0BSZB4y0kAy9pXdNyp/CE=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "cupbearer-webui": {
+     "key_id": "cupbearer-webui-1",
+     "alg": "ed25519",
+     "public_key": "zlkDg4luYcWmIkyd1qqPCtDb5wxI71bzh5yr7zpQLM0=",
+     "created": "2026-12-07T14:17:18Z"
+    },
+    "grail": {
+     "key_id": "grail-1",
+     "alg": "ed25519",
+     "public_key": "QjBXxO25cZ1ylZME4Otfk7WZ0qCR5dRMjOZLAOs0FlI=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "ha-cupbearer": {
+     "key_id": "ha-cupbearer-1",
+     "alg": "ed25519",
+     "public_key": "J5WgqMDB+pBRg4rTeIgGkqvY5C3BjKZ3g4lAnEqnlnc=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "ha-service-guard-plugin": {
+     "key_id": "ha-service-guard-plugin-1",
+     "alg": "ed25519",
+     "public_key": "02P8Vhtapgu18cha3vbOSj/gwvy/VHnsj2UU6LNoP7w=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "hasl": {
+     "key_id": "hasl-1",
+     "alg": "ed25519",
+     "public_key": "8Z38cXAumtzq/Li4VcsPnmvpWvCm2rgLbMlX7OFNHjg=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "hasmv": {
+     "key_id": "hasmv-1",
+     "alg": "ed25519",
+     "public_key": "fsk/RdK09hCdg+NhICvan7orNhH92j91tKwyszJUbXI=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "hasp": {
+     "key_id": "hasp-1",
+     "alg": "ed25519",
+     "public_key": "RrId5EevASTl9h1D7uCIn+3Ws3CtlQp2FAdG4QBaFbY=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "haygg": {
+     "key_id": "haygg-1",
+     "alg": "ed25519",
+     "public_key": "rXaNP5ey7BX6/tKwb4LjS88MlHszaicmDB/Eqruh/JM=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "hrpauth": {
+     "key_id": "hrpauth-1",
+     "alg": "ed25519",
+     "public_key": "PEszyhK/9CmF1ZMOKZ2inWoDb3QW/wQnE3VMtPfKqhQ=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "mca": {
+     "key_id": "mca-1",
+     "alg": "ed25519",
+     "public_key": "yNHQ7MXPZ1slJCbnrEPkkdWUpKSR3/5jCmUvUh7VN/E=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "sdkhandler": {
+     "key_id": "sdkhandler-1",
+     "alg": "ed25519",
+     "public_key": "rsS/bU3RXhJ/B30qwpv6TkdLkLnYz7RL7/IAXfu6j8E=",
+     "created": "2026-12-07T13:13:03Z"
+    },
+    "velocitygate": {
+     "key_id": "velocitygate-1",
+     "alg": "ed25519",
+     "public_key": "8vwhmVbvDCOe3wCK7chDQTiZnPd1OC9YnnzAHKPa1PI=",
+     "created": "2026-12-14T00:32:30Z"
+    },
+    "winnerproxy": {
+     "key_id": "winnerproxy-1",
+     "alg": "ed25519",
+     "public_key": "Ka3bKFAJcvi55xff75fHij5ZsmeoQ5j84hQqCM23PSw=",
+     "created": "2026-12-07T13:13:03Z"
+    }
+   }
+  },
+  "signature": {
+   "key_id": "root-1",
+   "alg": "ed25519",
+   "value": "oNfTJWbMIiq9AiYYFlfMB7iQrH1uKp0PENnBqlePIfxZHlwHBqR+Z9m3Et9ZFLY2+SUjcDAXm6djbP9iP9ksBg=="
+  }
+ },
+ "binaries": {
+  "hasd": {
+   "pid": "393706",
+   "started": "Mon Dec 14 06:07:32 2026",
+   "exe_link": "/www/wwwroot/hasd/hasd",
+   "disk_sha": "15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc",
+   "exe_sha": "15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc"
+  },
+  "avalon": {
+   "pid": "396353",
+   "started": "Mon Dec 14 06:19:33 2026",
+   "exe_link": "/www/wwwroot/avl/avalon",
+   "disk_sha": "6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d",
+   "exe_sha": "6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d"
+  },
+  "cascade": {
+   "pid": "397071",
+   "started": "Mon Dec 14 06:21:08 2026",
+   "exe_link": "/www/wwwroot/casc/cascade",
+   "disk_sha": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+   "exe_sha": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+  }
+ },
+ "listen_ports": "127.0.0.1:5125 0.0.0.0:* users:((\"avalon\",pid=396353,fd=4))\n*:8080 *:* users:((\"cascade\",pid=397071,fd=11))\n*:5123 *:* users:((\"cascade\",pid=397071,fd=13))\n*:5124 *:* users:((\"avalon\",pid=396353,fd=12))\n*:2780 *:* users:((\"hasd\",pid=393706,fd=4))\n*:2700 *:* users:((\"hasd\",pid=393706,fd=10))",
+ "health": {
+  "hasd_2700": "200",
+  "grail_2780": "200",
+  "avalon_rooms": "200",
+  "avalon_health": "200",
+  "cascade_healthz": "200"
+ },
+ "helper_proc": "396369 /usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar /www/wwwroot/avl/shared/avalon-helper.jar\n397849 /bin/sh -c pgrep -af avalon-helper.jar | head -2"
+}

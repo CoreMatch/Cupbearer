@@ -1,0 +1,6 @@
+wrote /www/phaseF5/t6-final.json bytes=131228 projects=13 healthy=13
+preflight blockers=0 warnings=1
+avalon       ci-2b7d81b08f7e-4d8ce88f5d89         6abd8b26433f healthy=True snap=snap-20261214T061929-07f4e744ea
+cascade      74ac38d-cutover                      183d664b70fc healthy=True snap=snap-20261214T062102-ea68d14e58
+ha-cupbearer ci-520bc517c828-181e8564fea3         15b55d991266 healthy=True snap=snap-20261214T060727-ea6c7ceb90
+deliveries: [(17, 'applied'), (16, 'applied'), (15, 'failed'), (14, 'failed'), (13, 'pending-approval'), (12, 'pending-approval')]

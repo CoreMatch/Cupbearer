@@ -1,0 +1,25 @@
+=== /www/wwwroot/hasd ===
+total 33680
+drwxr-xr-x  5 root root     4096 Dec 14 04:04 .
+drwxr-xr-x 25 root root     4096 Dec 14 01:29 ..
+-rw-------  1 root root     2209 Dec 14 03:17 config.yaml
+-rw-------  1 root root     1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+-rw-------  1 root root     1458 Dec  8 13:49 config.yaml.bak.phase3-20261214-025524
+-rw-------  1 root root     2209 Dec 14 03:17 config.yaml.bak.phase4-20261214-031729
+lrwxrwxrwx  1 root root       37 Dec 14 00:46 current -> releases/ci-a8ad4a030efd-c12d838b9bbb
+drwxr-xr-x  7 root root     4096 Dec 14 03:17 data
+-rw-------  1 root root      210 Dec  8 13:49 grail-origin.yaml
+-rwxr-xr-x  1 root root 17219746 Dec 14 04:04 hasd
+-rwxr-xr-x  1 root root 17219746 Dec 14 03:59 hasd.bak.phase5-20261214-040245
+drwxr-xr-x  2 root root     4096 Dec 14 00:45 incoming
+drwxr-xr-x  5 root root     4096 Dec 14 00:45 releases
+=== releases ===
+total 20
+drwxr-xr-x 5 root root 4096 Dec 14 00:45 .
+drwxr-xr-x 5 root root 4096 Dec 14 04:04 ..
+drwxr-xr-x 2 root root 4096 Dec  8 13:49 2026.12.08-origin.1
+drwx------ 2 root root 4096 Dec 12 17:52 2026.12.13-retention.fb60b9e
+drwxr-xr-x 2 root root 4096 Dec 14 03:17 ci-a8ad4a030efd-c12d838b9bbb
+=== current 软链 ===
+lrwxrwxrwx 1 root root 37 Dec 14 00:46 /www/wwwroot/hasd/current -> releases/ci-a8ad4a030efd-c12d838b9bbb
+releases/ci-a8ad4a030efd-c12d838b9bbb

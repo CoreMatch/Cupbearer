@@ -1,0 +1,3 @@
+CFG exe= /www/wwwroot/hasd/hasd | cmd= ./hasd | path= /www/wwwroot/hasd | run_user= root
+START_RESULT: {"status": 0, "timestamp": 1797221077, "message": {"result": "Startup successful"}}
+PIDS: 369762

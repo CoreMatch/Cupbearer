@@ -1,0 +1,141 @@
+{
+  "phase": "F5",
+  "node": "www.lan",
+  "operator_note": "以下结论均由 /www/phaseF5 内原始响应与 /proc 现场取证支撑",
+  "task1_pointer_reset": {
+    "winnerproxy_seq7": {
+      "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+      "approve_http": 200,
+      "plan_digest_used": "sha256:c56c39a24d6a… (完整值见 t1-seq7-detail-before.json)",
+      "apply_http": 202,
+      "run_id": "20261214-035542",
+      "run_state": "done",
+      "pid_before": 351159,
+      "pid_after": 364994,
+      "exe": "/www/wwwroot/wp/winnerproxy",
+      "runtime_exe_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+      "listen_port": 2777,
+      "health_http": 200,
+      "status_active_version": "ci-444187577af5-15b770908f33",
+      "status_binary_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+      "status_latest_snapshot_id": "snap-20261214T035543-e0acb77c7a"
+    },
+    "haskinlib_seq4": {
+      "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+      "approve_http_first_attempt": 409,
+      "first_attempt_reason": "plan_changed (seq7 apply 推进基线)",
+      "approve_retry_digest": "sha256:ba965b97a819… (完整值见 t1-seq4-approve-409.json)",
+      "approve_first_attempt_digest": "sha256:f891e2f047f2… (完整值见 t1-seq4-detail-before.json)",
+      "approve_http": 200,
+      "apply_http": 202,
+      "run_id": "20261214-035802",
+      "run_state": "done",
+      "pid_before": 353454,
+      "pid_after": 366458,
+      "exe": "/www/wwwroot/sl/hasl",
+      "runtime_exe_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+      "listen_port": 2701,
+      "health_http": 200,
+      "status_active_version": "ci-4211300bbdfa-461505bab223",
+      "status_binary_sha256": "0e38d2f47f5e582e1c37845c62f3e605f04825a03b0134af0c7f5326420e8c8b",
+      "status_latest_snapshot_id": "snap-20261214T035803-36c16856b7"
+    }
+  },
+  "task2_cupbearer_flatten": {
+    "dry_run": {
+      "http": 200,
+      "migration_id": "migration-plan-c71f69b8e03e",
+      "source_executable": "/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd",
+      "source_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+      "target_binary_path": "/www/wwwroot/hasd/hasd",
+      "blockers": 0,
+      "recorded_releases": 3
+    },
+    "migrate_phaseA": {
+      "http": 409,
+      "steps_ok": ["journal", "record-history", "snapshot", "flatten", "activate-pointer", "ensure-panel"],
+      "step_failed": "restart",
+      "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+      "reason_code": "restart_failed",
+      "flatten_effect": "复制到 /www/wwwroot/hasd/hasd，legacy releases/current 原样保留（非破坏）",
+      "service_impact": "无：hasd 未重启，双端口持续 200"
+    },
+    "panel_phaseB": {
+      "mechanism": "goModel.modify_project (面板官方入口, class_v2/projectModelV2/goModel.py)",
+      "http": null,
+      "log": "/www/phaseF5/t2-phaseb-modify.log",
+      "project_exe_before": "/www/wwwroot/hasd/current/hasd",
+      "project_exe_after": "/www/wwwroot/hasd/hasd",
+      "project_cmd_before": "./current/hasd",
+      "project_cmd_after": "./hasd",
+      "preserved": {"project_path": "/www/wwwroot/hasd", "ps": "hasd", "run_user": "root", "port": 2700, "is_power_on": true},
+      "side_effect": "modify_project 结尾无条件 stop+start，hasd 由面板重启到平面 exe",
+      "pid_before": 368942,
+      "result": "Successfully modified the project and restarted"
+    },
+    "migrate_phaseC": {
+      "http": 409,
+      "migration_id": "migration-3dd42991721fdf1f",
+      "tx_id": "tx-migration-3dd42991721fdf1f",
+      "snapshot_id": "snap-20261214T040401-9b9456119b",
+      "steps_ok": ["journal", "record-history", "snapshot", "flatten", "activate-pointer", "ensure-panel"],
+      "step_failed": "restart",
+      "message": "panelguard: restart produced no JSON envelope: signal: terminated",
+      "reason_code": "restart_failed",
+      "root_cause": "restart 走 force=True，必然 stop 掉 hasd 自身；hasd 是被重启对象，请求处理器随进程终止，验证与 verified 回写无法完成",
+      "service_impact": "hasd 被停止且未由守卫重新拉起，双端口短暂 000"
+    },
+    "recovery": {
+      "mechanism": "goModel.start_project（面板官方启动器，未手写 systemd、未手改 state.json）",
+      "log": "/www/phaseF5/t2-recover-panel-start.log",
+      "result": "Startup successful",
+      "pid_after": 369762,
+      "exe": "/www/wwwroot/hasd/hasd",
+      "cwd": "/www/wwwroot/hasd",
+      "cmdline": "./hasd",
+      "exe_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+      "healthz_2700": 200,
+      "healthz_2780": 200
+    },
+    "binary_backups": [
+      "/www/wwwroot/hasd/hasd.bak.phase5-20261214-040245",
+      "/www/backup/hasd.flat.20261214-040245"
+    ],
+    "guard_channel_after": {
+      "panel_project_exe": "/www/wwwroot/hasd/hasd",
+      "exe_isfile": true,
+      "exe_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+      "discovered_pid": 369762,
+      "pid_file_state": "present",
+      "reconciled": false,
+      "exe_matches_stable_path": true,
+      "http_enabled": true,
+      "cupbearer_in_allowlist": true,
+      "conclusion": "exe_mismatch 根因已消除，守卫后续可正常强校验重启 cupbearer"
+    },
+    "not_achieved": {
+      "layout": "仍为 legacy_releases_current（未 verified）",
+      "migration_state": "failed / frozen=true / layout_after=null",
+      "preflight_blockers": 2,
+      "preflight_warnings": 0,
+      "reason": "见 migrate_phaseC.root_cause；无 verify/finalize 端点（/api/v1/deploy/migrations 仅 GET，/deploy/migrate 是唯一入口）"
+    }
+  },
+  "invariants": {
+    "projects_total": 13,
+    "projects_healthy_final": 13,
+    "deliveries_total": 12,
+    "deliveries_applied": ["seq4", "seq7"],
+    "deliveries_pending": 10,
+    "keyring_projects": 16,
+    "keyring_root_pubkey": "Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=",
+    "state_json_hand_edit": false,
+    "state_json_sha_before": "eaf32f9b4124253986f5b95172fc931f736e24343a892441c8d75a731442950f",
+    "state_json_sha_final": "af33a7b06688f3defc3d7eb5e857912c441cddb0148b1a58caf5c49e8d17776b",
+    "state_json_change_source": "仅经 API apply/迁移写入，mtime 03:58:07",
+    "cupbearer_pidfile_owner_before": "www:www 644",
+    "cupbearer_pidfile_owner_after": "root:root 644",
+    "cupbearer_pidfile_note": "面板项目 run_user=root，Phase B 的 stop+start 重建了 pid 文件；mode 644 未变，未做 chown（遵守红线）",
+    "nothing_deleted": "releases/ 3 个版本目录与 current 软链全部保留"
+  }
+}

@@ -1,0 +1,2 @@
+projects=13 healthy=13
+{"project": "cascade", "active_version": "74ac38d-cutover", "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c", "healthy": true, "latest_snapshot_id": "snap-20261214T062102-ea68d14e58", "layout": "flat_runtime_dir", "runtime": null}

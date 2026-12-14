@@ -1,0 +1,25 @@
+{
+ "id": 1,
+ "name": "cupbearer",
+ "path": "/www/wwwroot/hasd",
+ "ps": "hasd",
+ "service_type": "",
+ "project_type": "Go",
+ "project_config": {
+  "ssl_path": "/www/wwwroot/java_node_ssl",
+  "project_name": "cupbearer",
+  "project_exe": "/www/wwwroot/hasd/current/hasd",
+  "bind_extranet": 0,
+  "domains": [],
+  "project_cmd": "./current/hasd",
+  "is_power_on": true,
+  "run_user": "root",
+  "port": 2700,
+  "project_path": "/www/wwwroot/hasd",
+  "log_path": "/www/wwwlogs/go",
+  "porject_log": 1,
+  "web_log": 1,
+  "env_file": "",
+  "env_list": []
+ }
+}

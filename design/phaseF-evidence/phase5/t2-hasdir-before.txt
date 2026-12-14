@@ -1,0 +1,12 @@
+total 40
+drwxr-xr-x  5 root root 4096 Dec 14 03:17 .
+drwxr-xr-x 25 root root 4096 Dec 14 01:29 ..
+-rw-------  1 root root 2209 Dec 14 03:17 config.yaml
+-rw-------  1 root root 1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+-rw-------  1 root root 1458 Dec  8 13:49 config.yaml.bak.phase3-20261214-025524
+-rw-------  1 root root 2209 Dec 14 03:17 config.yaml.bak.phase4-20261214-031729
+lrwxrwxrwx  1 root root   37 Dec 14 00:46 current -> releases/ci-a8ad4a030efd-c12d838b9bbb
+drwxr-xr-x  7 root root 4096 Dec 14 03:17 data
+-rw-------  1 root root  210 Dec  8 13:49 grail-origin.yaml
+drwxr-xr-x  2 root root 4096 Dec 14 00:45 incoming
+drwxr-xr-x  5 root root 4096 Dec 14 00:45 releases

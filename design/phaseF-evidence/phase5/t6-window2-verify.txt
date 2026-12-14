@@ -1,0 +1,9 @@
+=== window2 (self-update restart) verify ===
+pid_now=393706  (window1 pid was 393126)
+ 393706 Mon Dec 14 06:07:32 2026 ./hasd
+lrwxrwxrwx 1 root root 0 Dec 14 06:07 /proc/393706/exe -> /www/wwwroot/hasd/hasd
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /proc/393706/exe
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/hasd
+release_artifact:
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/data/deploy/baremetal/releases/ha-cupbearer/ci-520bc517c828-181e8564fea3/hasd
+healthz: 2700=200 2780=200

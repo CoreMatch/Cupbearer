@@ -1,0 +1,2 @@
+pid=368942 exe=/www/wwwroot/hasd/hasd cwd=/www/wwwroot/hasd cmd=./hasd  user=root
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /proc/368942/exe

@@ -1,0 +1,24 @@
+ts=20261214-060304
+--- deploy_token (len only) ---
+deploy_token_len 0
+deploy_token_sha_prefix NONE
+--- hasd proc ---
+373133 ./hasd
+391405 bash -c TS=$(date +%Y%m%d-%H%M%S); echo "ts=$TS" echo "--- deploy_token (len only) ---" python3 -c " import re t=open(\"/www/wwwroot/hasd/data/credentials.yaml\").read() m=re.search(r\"deploy_token:\s*(\S+)\",t) print(\"deploy_token_len\", len(m.group(1)) if m else 0) print(\"deploy_token_sha_prefix\", m.group(1)[:12] if m else \"NONE\") " echo "--- hasd proc ---" pgrep -af "hasd" | head echo "--- disk binary ---" ls -l /www/wwwroot/hasd/ ; sha256sum /www/wwwroot/hasd/hasd echo "--- healthz ---" curl -s -o /dev/null -w "2700=%{http_code}\n" http://127.0.0.1:2700/healthz curl -s -o /dev/null -w "2780=%{http_code}\n" http://127.0.0.1:2780/healthz mkdir -p /www/phaseF5 && echo "phaseF5 ok"
+--- disk binary ---
+total 50488
+-rw------- 1 root root     2209 Dec 14 03:17 config.yaml
+-rw------- 1 root root     1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+-rw------- 1 root root     1458 Dec  8 13:49 config.yaml.bak.phase3-20261214-025524
+-rw------- 1 root root     2209 Dec 14 03:17 config.yaml.bak.phase4-20261214-031729
+drwxr-xr-x 7 root root     4096 Dec 14 03:17 data
+-rw------- 1 root root      210 Dec  8 13:49 grail-origin.yaml
+-rwxr-xr-x 1 root root 17219746 Dec 14 04:19 hasd
+-rwxr-xr-x 1 root root 17219746 Dec 14 03:59 hasd.bak.phase5-20261214-040245
+-rwxr-xr-x 1 root root 17219746 Dec 14 04:04 hasd.bak2.phase5-20261214-041821
+drwxr-xr-x 2 root root     4096 Dec 14 00:45 incoming
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/hasd
+--- healthz ---
+2700=200
+2780=200
+phaseF5 ok

@@ -1,0 +1,10 @@
+guard project.exe      : /www/wwwroot/hasd/hasd
+guard project.port     : 2700
+guard project.pid_file : /var/tmp/gopids/cupbearer.pid
+exe isfile / sha256    : True c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda
+discovered pids        : [369762] | root_pid: 369762
+pid_file_state         : present | reconciled: False
+running exe (/proc)    : /www/wwwroot/hasd/hasd
+cwd                    : /www/wwwroot/hasd
+cmdline                : ['./hasd']
+EXE_MATCHES_STABLE_PATH: True

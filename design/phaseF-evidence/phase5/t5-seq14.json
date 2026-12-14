@@ -1,0 +1,246 @@
+{
+ "seq": 14,
+ "delivery_id": "ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4",
+ "tag_prefix": "t5-seq14",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "avalon"
+ ],
+ "pinned_version": "ci-95bce74245a9-01625cb47bfc",
+ "pinned_sha256": "sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d",
+ "switch_detail": "current: 90751f9 -> ci-95bce74245a9-01625cb47bfc (artifact avalon/ci@ci-95bce74245a9-01625cb47bfc sha256:6abd8b26433f, pinned by delivery ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7",
+ "approve_http": 200,
+ "approve_409_retries": 0,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4\",\"seq\":14,\"environment\":\"production\",\"issued_at\":\"2026-12-14T05:34:47Z\",\"discovered_at\":\"2026-12-14T05:34:56.149719848Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"avalon\"],\"plan\":{\"plan_digest\":\"sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7\",\"baseline\":\"delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T05:35:52.729127321Z\",",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  336291
+ ],
+ "pre_exe_sha": {
+  "336291": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+ },
+ "pre_ports": [
+  "*:5124",
+  "127.0.0.1:5125"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:5125/v1/rooms",
+   200
+  ],
+  [
+   "http://127.0.0.1:5125/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5125/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:5124/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5124/healthz",
+   null
+  ]
+ ],
+ "accounting_before": {
+  "project": "avalon",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "90751f9",
+  "active_version": "90751f9",
+  "runtime_dir": "/www/wwwroot/avl",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "protected_paths": [
+   "shared/data"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-053626\",\"plan_digest\":\"sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7\",\"state\":\"running\",\"started_at\":\"2026-12-14T05:36:26.306782402Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id_apply_response": "20261214-053626",
+ "run_id": "20261214-053626",
+ "run_state": "failed",
+ "run_polls": 9,
+ "run_finished_at": "2026-12-14T05:36:42.11564406Z",
+ "run_options": {
+  "projects": [
+   "avalon"
+  ],
+  "target_versions": {
+   "avalon": "ci-95bce74245a9-01625cb47bfc"
+  }
+ },
+ "run_results": {
+  "avalon": {
+   "outcome": "failed",
+   "detail": "smoke verification failed after health; auto-rolled back to 90751f9; restored release failed verification",
+   "declared_version": "90751f9",
+   "active_version": "90751f9",
+   "snapshot_ids": null,
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail avalon/ci -> version ci-95bce74245a9-01625cb47bfc"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 6abd8b26433f, changed=true)"
+    },
+    {
+     "name": "ensure-shared",
+     "ok": true,
+     "detail": "/www/wwwroot/avl/shared"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T053629-23f2d21526 captured from 1 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/avl"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "avalon -> installed (same-volume rename, previous 90751f9)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "detail": "restart via panel guard avalon (pid 386556)"
+    },
+    {
+     "name": "health",
+     "ok": true,
+     "detail": "probe until healthy"
+    },
+    {
+     "name": "smoke",
+     "ok": false,
+     "detail": "smoke: smoke \"no-helper-boundary\": expect status 503, got 200"
+    },
+    {
+     "name": "auto-rollback",
+     "ok": true,
+     "detail": "restored 90751f9 via same-volume rename"
+    },
+    {
+     "name": "auto-rollback-verify",
+     "ok": false,
+     "detail": "smoke \"no-helper-boundary\": expect status 503, got 200"
+    }
+   ]
+  }
+ },
+ "healthz_2700_sequence": [
+  200
+ ],
+ "healthz_2780_sequence": [
+  200
+ ],
+ "healthz_both_200": true,
+ "post_pids": [
+  386623
+ ],
+ "post_exe_sha": {
+  "386623": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+ },
+ "post_ports": [
+  "*:5124",
+  "127.0.0.1:5125"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:5125/v1/rooms",
+   200
+  ],
+  [
+   "http://127.0.0.1:5125/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5125/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:5124/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5124/healthz",
+   null
+  ]
+ ],
+ "post_runtime_binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "avalon",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "90751f9",
+  "active_version": "90751f9",
+  "runtime_dir": "/www/wwwroot/avl",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "protected_paths": [
+   "shared/data"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T053629-23f2d21526",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": false,
+ "state_after": "failed",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "run_failed"
+}

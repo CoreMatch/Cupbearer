@@ -1,0 +1,15 @@
+=== T6 cascade seq15 失败根因取证 ===
+版本/产物: ci-f064f8feea58-7c10064851c6  sha256 8925b387552f（releases/cascade/ci-f064f8feea58-7c10064851c6/cascade）
+--- 直接执行新产物（隔离目录，不触生产配置/端口）---
+2026/12/14 06:23:06 [config] config.yaml not found, creating with defaults (version 2)
+[cascade] 2026/12/14 06:23:06.931830 [db] warning: golang-migrate failed: create migration driver: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub, falling back to GORM AutoMigrate
+[cascade] 2026/12/14 06:23:06.931909 failed to open database: open database: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub
+rc=0
+--- 在位旧产物对照 ---
+2026/12/14 06:23:06 [config] config.yaml not found, creating with defaults (version 2)
+[cascade] 2026/12/14 06:23:06.963561 [migrate] migrations completed successfully
+[cascade] 2026/12/14 06:23:06.964275 [db] connected to sqlite database
+[cascade] 2026/12/14 06:23:06.964543 [plugin] manifest Plugins.json loaded (0 entries)
+[cascade] 2026/12/14 06:23:06.964555 failed to initialize proxy: default_backend_id is required
+rc=0
+--- 面板侧 cascade 项目日志尾（含启动失败线索）---

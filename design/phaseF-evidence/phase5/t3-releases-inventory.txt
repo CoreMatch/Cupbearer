@@ -1,0 +1,17 @@
+# legacy releases inventory (pre clear-legacy)  2026-12-14T04:18:21+00:00
+## current -> /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb
+2026-12-08 13:49  d  /www/wwwroot/hasd/releases/2026.12.08-origin.1
+2026-12-12 17:52  d  /www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e
+2026-12-14 03:17  d  /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb
+## du -sh per release
+17M	/www/wwwroot/hasd/releases/2026.12.08-origin.1
+18M	/www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e
+33M	/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb
+## sha256 of every regular file under releases/ and current/
+774dac19dd3aa2809607b9a494a2474a1bc06d72f1403ddd913c44b061994882  /www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e/hasd
+8dd49de767b510aa1432faa55c1619ffd609b4ac851a66756402f8f4809b23b9  /www/wwwroot/hasd/releases/2026.12.08-origin.1/deploy-manifest.yaml
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd.bak.phase4-20261214-031729
+ec245f1517eed6d07c191c6ac17606da5aaf6962af9679fc0df4184de0af3b45  /www/wwwroot/hasd/releases/2026.12.08-origin.1/hasd
+## flat dir
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/hasd

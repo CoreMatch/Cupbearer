@@ -1,0 +1,365 @@
+{
+ "generated_at_utc": "2026-12-14T05:56:07.837044Z",
+ "note": "T5 终采：任务A apply 失败已自动回滚；任务B(seq15)已发布未应用；任务C 只读取证",
+ "preflight": {
+  "http": 200,
+  "blockers": [],
+  "warnings": 1,
+  "checks_total": 145,
+  "checks_ok": 144,
+  "mode": "deploy",
+  "scope": [
+   "mysql",
+   "redis",
+   "hrpauth",
+   "haskinlib",
+   "haskinproxy",
+   "hrpauth-yggdrasil-api",
+   "winnerproxy",
+   "ha-webui-sdkhandler",
+   "ha-cupbearer",
+   "cupbearer-webui",
+   "avalon",
+   "mca-server",
+   "cascade"
+  ],
+  "checked_at": "2026-12-14T05:55:29.448439337Z"
+ },
+ "status": {
+  "http": 200,
+  "projects_total": 13,
+  "projects_healthy": 13,
+  "tinyvisor_reachable": false,
+  "units": {
+   "avalon": {
+    "active_version": "90751f9",
+    "declared_version": "90751f9",
+    "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+    "latest_snapshot_id": "snap-20261214T053629-23f2d21526",
+    "healthy": true,
+    "manager": "aapanel",
+    "rollback_available": true,
+    "foreign": false
+   },
+   "cascade": {
+    "active_version": "74ac38d-cutover",
+    "declared_version": "74ac38d-cutover",
+    "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+    "latest_snapshot_id": null,
+    "healthy": true,
+    "manager": "aapanel",
+    "rollback_available": true,
+    "foreign": false
+   },
+   "ha-cupbearer": {
+    "active_version": "ci-a8ad4a030efd-c12d838b9bbb",
+    "declared_version": "2026.12.13-retention.fb60b9e",
+    "binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+    "latest_snapshot_id": "snap-20261214T041918-59296315fb",
+    "healthy": true,
+    "manager": "aapanel",
+    "rollback_available": true,
+    "foreign": false
+   },
+   "hrpauth-yggdrasil-api": {
+    "active_version": "1.3.0",
+    "declared_version": "1.3.0",
+    "binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+    "latest_snapshot_id": "snap-20261214T045425-78288accc5",
+    "healthy": true,
+    "manager": "aapanel",
+    "rollback_available": true,
+    "foreign": false
+   }
+  }
+ },
+ "deliveries": [
+  {
+   "seq": 15,
+   "delivery_id": "ci-ec93c5a1ade24a9a4cc86d687e1065666c40ed72",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_awaiting_approval",
+   "plan_digest": "sha256:5e014e79add1ea313f08b886e9637b8dd6790e3b79d0a8f343fd8b946416a0e2",
+   "pending_reason": "plan sha256:5e014e79add1 derived; waiting for an approval call that carries this plan_digest"
+  },
+  {
+   "seq": 14,
+   "delivery_id": "ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4",
+   "state": "failed",
+   "pending_reason_code": "delivery_apply_failed",
+   "plan_digest": null,
+   "pending_reason": "step switch-avalon failed: orchestration run 20261214-053629 finished failed for project avalon: outcome faile"
+  },
+  {
+   "seq": 13,
+   "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_plan_blocked",
+   "plan_digest": "sha256:baa5ffb13bbacf3b9c53c68438ea9e76820beade6e96a480cbf0b693bb32a7b6",
+   "pending_reason": "plan sha256:baa5ffb13bba has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: "
+  },
+  {
+   "seq": 12,
+   "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_plan_blocked",
+   "plan_digest": "sha256:9d13575c29f5438296f1fc9cbe98f3551f4e379f2733409e5bf8b0bb80e3a5a7",
+   "pending_reason": "plan sha256:9d13575c29f5 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: se"
+  },
+  {
+   "seq": 11,
+   "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_plan_blocked",
+   "plan_digest": "sha256:64ae4f734a57f4857eb0422328c7ae271407a2fb7c946df4122774c692d85229",
+   "pending_reason": "plan sha256:64ae4f734a57 has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: "
+  },
+  {
+   "seq": 10,
+   "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 9,
+   "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_plan_blocked",
+   "plan_digest": "sha256:bc42bd16f34400356c5562fc03fbf6a7514c369c5ae7b6aab45f38a8710a24f1",
+   "pending_reason": "plan sha256:bc42bd16f344 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: se"
+  },
+  {
+   "seq": 8,
+   "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 7,
+   "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 6,
+   "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 5,
+   "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 4,
+   "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 3,
+   "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+   "state": "failed",
+   "pending_reason_code": "delivery_apply_failed",
+   "plan_digest": null,
+   "pending_reason": "step verify-health-hrpauth-yggdrasil-api failed: pipeline step restart failed after the switch: restart: panel"
+  },
+  {
+   "seq": 2,
+   "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+   "state": "applied",
+   "pending_reason_code": null,
+   "plan_digest": null,
+   "pending_reason": ""
+  },
+  {
+   "seq": 1,
+   "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+   "state": "pending-approval",
+   "pending_reason_code": "delivery_awaiting_approval",
+   "plan_digest": "sha256:d4c8d383d2d9d2d390393db751d25728a94b5136885b45c577868feabd9c75e7",
+   "pending_reason": "plan sha256:d4c8d383d2d9 derived; waiting for an approval call that carries this plan_digest"
+  }
+ ],
+ "runs_total": 32,
+ "runs_last6": [
+  {
+   "id": "20261214-053629",
+   "type": "deploy",
+   "state": "failed",
+   "started_at": "2026-12-14T05:36:29.23621504Z",
+   "finished_at": "2026-12-14T05:36:42.11564406Z"
+  },
+  {
+   "id": "20261214-050031",
+   "type": "deploy",
+   "state": "done",
+   "started_at": "2026-12-14T05:00:31.162740442Z",
+   "finished_at": "2026-12-14T05:00:35.035746238Z"
+  },
+  {
+   "id": "20261214-045911",
+   "type": "deploy",
+   "state": "done",
+   "started_at": "2026-12-14T04:59:11.536626067Z",
+   "finished_at": "2026-12-14T04:59:16.404882933Z"
+  },
+  {
+   "id": "20261214-045749",
+   "type": "deploy",
+   "state": "done",
+   "started_at": "2026-12-14T04:57:49.030455083Z",
+   "finished_at": "2026-12-14T04:58:00.110899784Z"
+  },
+  {
+   "id": "20261214-045620",
+   "type": "deploy",
+   "state": "done",
+   "started_at": "2026-12-14T04:56:20.860175609Z",
+   "finished_at": "2026-12-14T04:56:24.92530882Z"
+  },
+  {
+   "id": "20261214-045424",
+   "type": "deploy",
+   "state": "done",
+   "started_at": "2026-12-14T04:54:24.218907098Z",
+   "finished_at": "2026-12-14T04:54:33.202901912Z"
+  }
+ ],
+ "probe": {
+  "avalon": {
+   "runtime_binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+   "processes": [
+    {
+     "pid": 386623,
+     "comm": "avalon",
+     "exe": "/www/wwwroot/avl/avalon",
+     "exe_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+    }
+   ],
+   "listeners": [
+    {
+     "local": "*:5124",
+     "pid": 386623,
+     "proc": "avalon"
+    },
+    {
+     "local": "127.0.0.1:5125",
+     "pid": 386623,
+     "proc": "avalon"
+    }
+   ],
+   "health": [
+    [
+     "http://127.0.0.1:5125/v1/rooms",
+     200,
+     "{\"backendId\":\"avalon-backend-a\",\"exactJumpRoomBinding\":true,\"exactRoomBinding\":true,\"exact"
+    ],
+    [
+     "http://127.0.0.1:5125/health",
+     404,
+     "404 page not found\n"
+    ],
+    [
+     "http://127.0.0.1:5125/healthz",
+     404,
+     "404 page not found\n"
+    ],
+    [
+     "http://127.0.0.1:5124/health",
+     null,
+     ""
+    ],
+    [
+     "http://127.0.0.1:5124/healthz",
+     null,
+     ""
+    ]
+   ]
+  },
+  "cascade": {
+   "runtime_binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+   "processes": [
+    {
+     "pid": 336485,
+     "comm": "cascade",
+     "exe": "/www/wwwroot/casc/cascade",
+     "exe_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+    }
+   ],
+   "listeners": [
+    {
+     "local": "*:5123",
+     "pid": 336485,
+     "proc": "cascade"
+    },
+    {
+     "local": "*:8080",
+     "pid": 336485,
+     "proc": "cascade"
+    }
+   ],
+   "health": [
+    [
+     "http://127.0.0.1:8080/healthz",
+     200,
+     "{\"status\":\"ok\"}"
+    ],
+    [
+     "http://127.0.0.1:8080/health",
+     404,
+     "{\"success\":false,\"code\":\"route_not_found\",\"message\":\"no registered route matched the reque"
+    ],
+    [
+     "http://127.0.0.1:5123/health",
+     null,
+     ""
+    ],
+    [
+     "http://127.0.0.1:5123/healthz",
+     null,
+     ""
+    ]
+   ]
+  }
+ },
+ "taskA": {
+  "delivery_id": "ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4",
+  "seq": 14,
+  "approve_http": 200,
+  "apply_http": 202,
+  "plan_digest": "sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7",
+  "blockers_in_plan": [],
+  "pinned_version": "ci-95bce74245a9-01625cb47bfc",
+  "pinned_sha256": "sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d",
+  "run_id": "20261214-053629",
+  "run_state": "failed",
+  "run_outcome": "failed(auto-rolled-back to 90751f9)",
+  "failing_step": "smoke no-helper-boundary: expect 503, got 200",
+  "snapshot_id": "snap-20261214T053629-23f2d21526"
+ },
+ "taskB": {
+  "delivery_id": "ci-ec93c5a1ade24a9a4cc86d687e1065666c40ed72",
+  "seq": 15,
+  "state": "pending-approval",
+  "plan_digest": "sha256:5e014e79add1ea313f08b886e9637b8dd6790e3b79d0a8f343fd8b946416a0e2",
+  "blockers": null,
+  "pinned_version": "ci-f064f8feea58-7c10064851c6",
+  "switch": "74ac38d-cutover -> ci-f064f8feea58-7c10064851c6",
+  "action": "NOT approved/applied (gated on task A success)"
+ }
+}

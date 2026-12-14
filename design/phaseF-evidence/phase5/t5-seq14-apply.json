@@ -1,0 +1,1 @@
+{"data":{"id":"20261214-053626","plan_digest":"sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7","state":"running","started_at":"2026-12-14T05:36:26.306782402Z","notes":["preconditions re-validated before execution against plan sha256:e77940f2abeb4b15e3dc10f721b3b3fdd6a0d27daa31391be2353fe3ec14bcf7"]},"message":"apply started","success":true}

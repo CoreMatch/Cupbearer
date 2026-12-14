@@ -1,0 +1,11 @@
+{
+ "project_name": "cupbearer",
+ "project_path": "/www/wwwroot/hasd",
+ "project_exe": "/www/wwwroot/hasd/hasd",
+ "project_cmd": "./hasd",
+ "run_user": "root",
+ "status": null,
+ "ps_type": null,
+ "type": null,
+ "sqlite_rows": null
+}

@@ -1,0 +1,1 @@
+pid=356494 exe=/www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd cwd=/www/wwwroot/hasd cmd=./current/hasd 

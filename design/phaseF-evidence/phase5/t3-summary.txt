@@ -1,0 +1,6 @@
+phase5 收口取证 2026-12-14T04:22:32+00:00  HEAD_build=40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398
+pid=373133  exe=/www/wwwroot/hasd/hasd (deleted)
+cut: '"': No such file or directory
+stable_exe_sha=c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  (=recorded source_sha256; 在位 inode 已被落平换掉，进程仍跑 40cdaa08 旧 inode)
+health 2700=200 2780=200
+record: {"migration_id": "migration-6640f6285a742107", "state": "verified", "frozen": false, "layout_before": "legacy_releases_current", "binary_path": "/www/wwwroot/hasd/hasd", "source_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda", "updated_at": "2026-12-14T04:19:18.952802376Z"}

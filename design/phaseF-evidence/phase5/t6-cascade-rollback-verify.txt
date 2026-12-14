@@ -1,0 +1,45 @@
+=== cascade after rollback ===
+pid=397071 started=Mon Dec 14 06:21:08 2026
+lrwxrwxrwx 1 www www 0 Dec 14 06:21 /proc/397071/exe -> /www/wwwroot/casc/cascade
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /proc/397071/exe
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /www/wwwroot/casc/cascade
+ports:
+LISTEN 0      4096               *:8080             *:*    users:(("cascade",pid=397071,fd=11))                                                                                                          
+LISTEN 0      4096               *:5123             *:*    users:(("cascade",pid=397071,fd=13))                                                                                                          
+healthz=200
+--- releases dir ---
+total 76
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 69e2955
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 69e2955-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 69e2955-cutover.json
+-rw-r--r-- 1 root root  201 Dec 14 01:28 69e2955.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 71aafe7-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 71aafe7-cutover.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 74ac38d-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 74ac38d-cutover.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 8b66be6-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 8b66be6-cutover.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 99f25d9-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 99f25d9-cutover.json
+-rw-r--r-- 1 root root  187 Dec 14 06:21 active.json
+drwxr-xr-x 2 root root 4096 Dec 14 06:21 ci-f064f8feea58-7c10064851c6
+-rw-r--r-- 1 root root  217 Dec 14 06:21 ci-f064f8feea58-7c10064851c6.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 e1c7c60-cutover
+-rw-r--r-- 1 root root  209 Dec 14 01:28 e1c7c60-cutover.json
+drwxr-xr-x 2 root root 4096 Dec 14 01:27 unknown
+-rw-r--r-- 1 root root  201 Dec 14 01:28 unknown.json
+3c564de2894061fa6954df84a74865535073fd48105b3f09519b23690364157e  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/69e2955-cutover/cascade
+3c564de2894061fa6954df84a74865535073fd48105b3f09519b23690364157e  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/69e2955/cascade
+0cb8c003bbdeb3048ee62a233285d617a8963ca55900a9cbd3d96b7ff16a56d6  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/71aafe7-cutover/cascade
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/74ac38d-cutover/cascade
+c29e2c776893b27fcb69747bd4841d203ee5d15cf0169656b6daa310bda097f5  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/8b66be6-cutover/cascade
+b9231444bf583f5c9470379f7a014f238bba28bfa209cf954cc11df1a02f0e9b  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/99f25d9-cutover/cascade
+8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/ci-f064f8feea58-7c10064851c6/cascade
+e98578bf2a99e8555e313ff2c5f4d82073c23a3faae16a7343c5452b7f22a94e  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/e1c7c60-cutover/cascade
+5d5afd2f732b75371ceaa457eecc71dcd089eb721513fa2ab37f81c7bd63b385  /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/unknown/cascade
+--- new binary sanity ---
+-rwxr-xr-x 1 root root 32424098 Dec 14 06:21 /www/wwwroot/hasd/data/deploy/baremetal/releases/cascade/ci-f064f8feea58-7c10064851c6/cascade
+2026/12/14 06:21:32 [config] config.yaml not found, creating with defaults (version 2)
+[cascade] 2026/12/14 06:21:32.758247 [db] warning: golang-migrate failed: create migration driver: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub, falling back to GORM AutoMigrate
+[cascade] 2026/12/14 06:21:32.758301 failed to open database: open database: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub
+rc=0

@@ -1,0 +1,41 @@
+captured_at=2026-12-14T04:20:08+00:00  pid=373133
+== /proc/373133/exe ==
+lrwxrwxrwx 1 root root 0 Dec 14 04:18 /proc/373133/exe -> /www/wwwroot/hasd/hasd (deleted)
+40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398  /proc/373133/exe
+== flat dir tree ==
+total 50496
+drwxr-xr-x  4 root root     4096 Dec 14 04:19 .
+drwxr-xr-x 25 root root     4096 Dec 14 01:29 ..
+-rw-------  1 root root     2209 Dec 14 03:17 config.yaml
+-rw-------  1 root root     1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+-rw-------  1 root root     1458 Dec  8 13:49 config.yaml.bak.phase3-20261214-025524
+-rw-------  1 root root     2209 Dec 14 03:17 config.yaml.bak.phase4-20261214-031729
+drwxr-xr-x  7 root root     4096 Dec 14 03:17 data
+-rw-------  1 root root      210 Dec  8 13:49 grail-origin.yaml
+-rwxr-xr-x  1 root root 17219746 Dec 14 04:19 hasd
+-rwxr-xr-x  1 root root 17219746 Dec 14 03:59 hasd.bak.phase5-20261214-040245
+-rwxr-xr-x  1 root root 17219746 Dec 14 04:04 hasd.bak2.phase5-20261214-041821
+drwxr-xr-x  2 root root     4096 Dec 14 00:45 incoming
+== releases/current still there? ==
+ls: cannot access '/www/wwwroot/hasd/releases': No such file or directory
+ls: cannot access '/www/wwwroot/hasd/current': No such file or directory
+== stable exe ==
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/hasd
+-rwxr-xr-x 1 root root 17219746 Dec 14 04:19 /www/wwwroot/hasd/hasd
+== state.json ==
+-rw-r--r-- 1 root root 2199 Dec 14 03:58 /www/wwwroot/hasd/data/deploy/state.json
+af33a7b0
+== pidfile ==
+-rw-r--r-- 1 root root 7 Dec 14 04:18 /var/tmp/gopids/cupbearer.pid
+373133
+
+== backups ==
+-rwxr-xr-x  1 root root 17219746 Dec 14 04:04 hasd.c71f69b8.20261214-041821
+drwxr-xr-x  3 root root     4096 Dec 14 04:18 phaseF5-legacy-backups
+total 33648
+drwxr-xr-x 2 root root     4096 Dec 14 03:17 .
+drwxr-xr-x 3 root root     4096 Dec 14 04:18 ..
+-rwxr-xr-x 1 root root 17219746 Dec 14 00:45 hasd
+-rwxr-xr-x 1 root root 17219746 Dec 14 00:45 hasd.bak.phase4-20261214-031729
+== new build staged ==
+40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398  /www/phaseF5/hasd-phase5

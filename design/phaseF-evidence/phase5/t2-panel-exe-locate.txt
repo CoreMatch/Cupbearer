@@ -1,0 +1,4 @@
+### sites cols=['id', 'name', 'path', 'status', 'index', 'ps', 'addtime', 'type_id', 'edate', 'service_type', 'project_type', 'project_config', 'parent_id', 'rname']
+   [path] rowid=1 -> /www/wwwroot/hasd
+   [ps] rowid=1 -> hasd
+   [project_config] rowid=1 -> {"ssl_path": "/www/wwwroot/java_node_ssl", "project_name": "cupbearer", "project_exe": "/www/wwwroot/hasd/current/hasd", "bind_extranet": 0, "domains": [], "project_cmd": "./current/hasd", "is_power_on": true, "run_user": "root", "port": 2700, "project_path": "/www/wwwroot/hasd", "log_path": "/www/w

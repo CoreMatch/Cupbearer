@@ -1,0 +1,162 @@
+# 节点副本（生产 hasd :2700 装载用）
+# 正文源：rw/Avalon 仓内 deploy-manifest.yaml（单一事实源），由第五段 T6（2026-12-14）
+# 按 @ 2b7d81b「部署清单冒烟口径改为在位形态：helper-attached」重导入。
+# 与仓内正文的唯一差异：service_version 保留节点在位值 "90751f9"（仓内为 "unknown"，
+# 表达“仓内无权威版本来源”），口径沿续第三段 T2（直接写盘
+# imported-manifests/<project>.yaml）。其余 facts 与仓内逐字一致。
+# Avalon 部署声明（deploy-manifest v1）
+# schema 依据：HA-Cupbearer internal/manifest/（SchemaVersion=1）
+#
+# 声明形态：接上 helper（生产在位形态，2026-12-14 第二段收口核实）。
+#   - shared/data/Config.json 配 gameHelperPath=./avalon-helper.jar，启动时拉起
+#     java 子进程跑 shared/avalon-helper.jar（Helper 交付物，不属本单元产物）；
+#   - cascadeEnable=true 起 /v1 控制面，GET /v1/health 的 ready 判据 = 游戏监听
+#     已建立 + helper 存活（internal/net/gateway/control.go handleHealth、
+#     internal/app/cascade.go helperReadyProbe），在位实测 200 status=ready；
+#   - 具备开局能力（helper 提供游戏模拟后端）。
+#   无 helper 形态（gameHelperPath 留空）仍能启动、但 /v1/health 恒 503
+#   BACKEND_NOT_READY、开局返回 "game: no simulation backend available"——那是
+#   作者定稿的隔离形态，非现场形态；冒烟段按在位形态断言，形态再变必须同步本清单。
+manifest_version: 1
+kind: service
+project: avalon
+display_name: Armorial Avalon
+group: game
+# 节点在位值（第三段 T2 起重导入即保留）；本单元产物由作者本地 go build 产出、
+# 非 grail 流水线，仓内正文写 unknown 表达无权威来源。真实在位版本由 /deploy/status 承载。
+service_version: "90751f9"
+
+facts:
+  ports:
+    # 游戏端口：代码默认 5123（internal/data/bean/configs.go NewCoreConfig），
+    # 组合形态下作为 Cascade 边缘代理的后端让出 5123，改用 5124
+    # （Cascade config.example.yaml backends.game_address 示例即 :5124）。
+    # 信任档默认 open：后端端口严禁暴露公网（README 安全提示），声明 loopback。
+    - name: game
+      port: 5124
+      exposure: loopback
+    # /v1 控制面（Cascade-Backend-v1 契约面）：默认 cascadeControlAddr ":5125"。
+    - name: control
+      port: 5125
+      exposure: loopback
+  health:
+    # 在位形态的健康端点：/v1/rooms（控制面活着且单房间在位即 200；2026-11-08
+    # 隔离实测，2026-12-14 现场复核）。健康面只取控制面存活这一条判据，不把
+    # helper 存活叠进来——/v1/health 的 ready 额外要求游戏监听已建立 + helper
+    # 活着（internal/net/gateway/control.go handleHealth + service.go SetReady、
+    # internal/app/cascade.go helperReadyProbe），helper 抖动会让编排器误判整个
+    # 服务不健康；该更强判据放冒烟段断言（见 smoke）。
+    # 前提：cascadeEnable=true（默认 false 时控制面不起，健康面不存在）。
+    http:
+      port_name: control
+      path: /v1/rooms
+      expect_status: 200
+      timeout_seconds: 5
+      interval_seconds: 30
+      retries: 3
+  smoke:
+    # 部署后冒烟（两条）：
+    # 1) 形态边界断言（在位形态=接上 helper）：/v1/health 必须 200 且
+    #    status=ready——ready 判据 = 游戏监听已建立 + helper 探针活着
+    #    （internal/net/gateway/control.go handleHealth、
+    #    internal/app/cascade.go helperReadyProbe）。若形态退回无 helper，
+    #    此冒烟会以 503 BACKEND_NOT_READY 失败——届时形态已变，清单必须
+    #    同步更新，不允许静默漂移（原断言 no-helper-boundary 断的是 503，
+    #    2026-12-14 第二段收口按 owner 裁示改为断在位的 helper-attached 形态，
+    #    生产配置与进程不动）。
+    # 2) 控制面真在干活：/v1/rooms 能枚举出本服房间（单房间合规体
+    #    启动即有默认房间，internal/net/gateway/rooms.go defaultRoom）。
+    - name: helper-ready
+      method: GET
+      path: /v1/health
+      expect_status: 200
+      timeout_seconds: 10
+      assert:
+        json_field: status
+        contains: '"status":"ready"'
+    - name: control-rooms
+      method: GET
+      path: /v1/rooms
+      expect_status: 200
+      timeout_seconds: 10
+      assert:
+        json_not_empty: rooms
+        contains: backendId
+  depends_on: []
+  # 无数据库、无 redis、无出站服务依赖（文件存储）。在位形态在本单元之外依赖
+  # shared/avalon-helper.jar（Helper 交付物、由 java 子进程承载，版本切换从不
+  # 重写它，故也不进 protected_paths 基线）。
+  migration:
+    mode: none
+  data_dirs:
+    # 配置与运行数据在 <basePath>/data（Config.json 位于 data/ 下，
+    # internal/data/bean/configs.go:171 file.GetFolder("/data").ToFile("Config.json")；
+    # Cascade jti 持久化 data/CascadeJti.bin，README）。
+    # basePath 由 baremetal.install.shared_data 注入为部署根下的共享目录：
+    # 配置/地图/模组/运行数据不随版本升级重置（2026-11-08 实测修复）。
+    - ./data
+  config:
+    # JSON 配置（另有 ConfigServer.json 等一族）；无版本字段。
+    # 在位形态要求：gameHelperPath=./avalon-helper.jar（helper 接上）、
+    # cascadeEnable=true、cascadeControlAddr 127.0.0.1:5125、cascadeBackendId
+    # 与 Cascade 侧 default_backend_id 一致。退回无 helper 形态即 gameHelperPath
+    # 留空，届时 smoke 的 helper-ready 会失败，须与清单同批变更。
+    - path: data/Config.json
+      template_version: "unknown"
+  static_assets: ""
+
+baremetal:
+  # 受保护路径（契约 1.19.0 / 规格 §9 D4）：交付物替换前捕获为基线快照，相对
+  # 安装根 /www/wwwroot/avl。现场事实：本服务的数据树落在 install.shared_data
+  # 声明的 shared/ 之外于版本目录，shared/data（实测 ~12M，含 Config.json、
+  # ConfigServer.json、Plugins.json、Settings.bin、maps、mods、saves、player、
+  # gameData、log、cache）就是要随替换保全的那棵树。
+  # 不纳入：shared/avalon-helper.jar 23M（Helper 交付物、非本单元产物、版本切换
+  # 从不重写，进基线只会把每份快照抬到 23M+）；current/、releases/、incoming/、
+  # .cupbearer*（编排器自有布局与记账）。
+  # 口径偏差（如实记录，本段不改 facts）：facts.config 写 `data/Config.json`、
+  # facts.data_dirs 写 `./data`，是相对 shared 基准的旧口径；现场实际路径是
+  # shared/data/Config.json（install root 下没有 data/）。facts 侧的修正属清单
+  # 语义变更，另议。
+  protected_paths:
+    - shared/data
+  process:
+    # 与生产一致（2026-12-14 第二段收口）：生产机没有 Tinyvisor 守护，进程归
+    # 宝塔面板管理，面板 Go 项目名 avalon（sites 表实测）。原声明 tinyvisor 与
+    # 生产 orchestration.overrides.avalon.manager=aapanel 不一致，此处以现场
+    # 生效口径为单一事实源；overrides 与本声明现已同值，可在下次重启后撤销。
+    # tinyvisor 子块保留为计划值（manager 改回 tinyvisor 时即生效），当前惰性。
+    manager: aapanel
+    panel:
+      project_name: avalon
+    tinyvisor:
+      restart_policy: unless-stopped
+      auto_start: true
+  install:
+    # 计划值（非既成事实）：生产尚未部署该服务；按既有命名习惯预定目录。
+    # 首次实际部署时以现场为准。
+    root: /www/wwwroot/avl
+    binary_name: avalon
+    # 共享数据目录（相对部署根）：配置与数据（data/、Config.json、地图、
+    # 模组、Settings.bin）落在这里，releases/<v>/ 只放二进制。编排器部署
+    # 时创建、版本切换与 prune 从不触碰；启动脚本经 env 注入
+    # avalonhelper.basePath=<root>/shared（internal/util/file
+    # resolveBasePath 第一优先级读该键）。不带该注入时 Avalon 回落
+    # 可执行文件目录，升级即重置数据——2026-11-08 隔离实测证实不可接受。
+    shared_data: shared
+  artifact:
+    # F3 切源（2026-12-14）：产物源由本仓 local_path 切到 Grail 原点，版本取渠道 latest
+    # （不钉版本号）；信任锚（原站根公钥）在部署端凭据文件，不进本清单。
+    source: grail
+    grail:
+      base_url: http://www.lan:2780
+      project: avalon
+      channel: ci
+      # version 留空 = 渠道 latest；platform 留空 = linux-amd64。
+    # 切源前的本地产物口径，保留为注释供人工回切（grail 源下不得启用）。
+    # 产物尚未构建：go build -o build/avalon ./cmd/avalon（dist/build-dist.sh
+    # 的 Go 二进制部分同款命令）。缺失时 preflight/部署会如实报缺，不静默。
+    # local_path: build/avalon
+
+container:
+  enabled: false

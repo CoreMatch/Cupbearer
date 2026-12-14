@@ -1,0 +1,19 @@
+=== swap ts=20261214-060548 ver=ci-520bc517c828-181e8564fea3 ===
+--- before ---
+pid0=373133
+lrwxrwxrwx 1 root root 0 Dec 14 04:18 /proc/373133/exe -> /www/wwwroot/hasd/hasd (deleted)
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/hasd
+--- atomic swap ---
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/hasd.new.20261214-060548
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/hasd
+-rwxr-xr-x 1 root root 17223842 Dec 14 06:05 /www/wwwroot/hasd/hasd
+--- panel official restart ---
+/www/server/panel/class/public/common.py:690: SyntaxWarning: 'return' in a 'finally' block
+  return msg
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+  File "/www/server/panel/class/public/__init__.py", line 14, in <module>
+    from .common import *
+  File "/www/server/panel/class/public/common.py", line 12, in <module>
+    import psutil
+ModuleNotFoundError: No module named 'psutil'

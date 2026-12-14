@@ -1,0 +1,15 @@
+tokens: pub=64 read=64
+worktree: f064f8feea58c79043c41d0a38c0abd0c7ebae26 dirty=0
+RC=0
+delivery config delivery.yaml digest sha256:93a66679932c59f85f061fdac746c1b4edbb5c6fbe565aec84085d8f50951dc1
+[cascade] repo /tmp/phaseT5/rw/Cascade commit f064f8feea58c79043c41d0a38c0abd0c7ebae26 dirty=false git_repo CoreMatch/Cascade
+[production] env manifest ../../maintanance/Cupbearer/deploy/environments/production.yaml revision 93e1f1ec38c73d7b36c9cbead037329ce17eccf8 digest sha256:de7d24b045201541985015d6f3d84cb49c09b4d706eb51313be7dc7f7ffce6e0 dirty=false
+[cascade] build identity 7c10064851c6 version ci-f064f8feea58-7c10064851c6
+[cascade] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+cascade          skipped       ci-f064f8feea58-7c10064851c6 cascade sha256:8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97 (32424098 bytes)
+delivery ci-ec93c5a1ade24a9a4cc86d687e1065666c40ed72 submitted (created) seq 15 issuer ci-publish services 1 env revision 93e1f1ec38c73d7b36c9cbead037329ce17eccf8
+--- artifact sha:
+8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97  /tmp/phaseT5/rw/Cascade/build/cascade

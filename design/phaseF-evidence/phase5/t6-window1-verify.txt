@@ -1,0 +1,9 @@
+=== window1 verify ===
+pid=393126 started=Mon Dec 14 06:06:08 2026
+lrwxrwxrwx 1 root root 0 Dec 14 06:06 /proc/393126/exe -> /www/wwwroot/hasd/hasd
+exe_deleted_marker: 0
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /proc/393126/exe
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/hasd
+15b55d9912662b3478742147d956970b7fc2d436f487209249ea27fea8e00afc  /www/wwwroot/hasd/incoming/hasd.ci-520bc517c828-181e8564fea3
+try1 2700=200 2780=200
+{"data":{"distribution":{"enabled":true,"role":"root","listen":"0.0.0.0:2780"},"service":"ha-cupbearer","time":"2026-12-14T06:06:23Z"},"message":"ok","success":true}

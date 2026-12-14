@@ -1,0 +1,145 @@
++--------------+
+| section      |
++--------------+
+| == server == |
++--------------+
++--------------------+------+
+| mysql_version      | cur  |
++--------------------+------+
+| 11.8.9-MariaDB-log | NULL |
++--------------------+------+
++--------------+
+| section      |
++--------------+
+| == tables == |
++--------------+
++---------------------------------+------------+---------------------+---------------------+
+| TABLE_NAME                      | TABLE_ROWS | CREATE_TIME         | UPDATE_TIME         |
++---------------------------------+------------+---------------------+---------------------+
+| armorial_core_schema_migrations |          1 | 2026-12-09 16:05:45 | NULL                |
+| core_user_migrations            |          0 | 2026-12-09 16:05:45 | NULL                |
+| deleted_accounts                |          0 | 2026-12-06 06:01:49 | NULL                |
+| hasl_texture_list_cape          |          0 | 2026-12-06 06:01:49 | NULL                |
+| hasl_texture_list_skin          |          0 | 2026-12-06 06:01:49 | NULL                |
+| haygg_accounts                  |         42 | 2026-12-06 06:01:49 | NULL                |
+| haygg_migration_journal         |          0 | 2026-12-06 06:07:03 | NULL                |
+| haygg_profiles                  |         42 | 2026-12-14 04:54:27 | 2026-12-14 04:54:27 |
+| haygg_profile_keys              |          0 | 2026-12-14 04:54:28 | NULL                |
+| haygg_profile_properties        |          8 | 2026-12-06 06:01:49 | NULL                |
+| haygg_schema_migrations         |          1 | 2026-12-06 06:01:49 | 2026-12-14 04:54:31 |
+| haygg_sessions                  |          0 | 2026-12-06 06:01:49 | 2026-12-13 06:01:41 |
+| haygg_tokens                    |          2 | 2026-12-06 06:01:49 | NULL                |
+| oauth2_access_tokens            |         19 | 2026-12-09 16:05:45 | 2026-12-14 05:28:10 |
+| oauth2_authorization_codes      |          0 | 2026-12-06 06:01:50 | NULL                |
+| oauth2_clients                  |          7 | 2026-12-06 06:01:50 | 2026-12-14 04:47:53 |
+| oauth2_refresh_tokens           |          0 | 2026-12-06 06:01:50 | 2026-12-12 11:58:14 |
+| oauth2_service_credentials      |          2 | 2026-12-09 16:05:45 | NULL                |
+| schema_migrations               |          0 | 2026-12-06 06:01:50 | NULL                |
+| schema_migrations_legacy        |          2 | 2026-12-06 06:01:50 | NULL                |
+| users                           |         44 | 2026-12-11 11:58:14 | NULL                |
+| webauthn_credentials            |          0 | 2026-12-06 06:01:50 | NULL                |
++---------------------------------+------------+---------------------+---------------------+
++-------------------------+
+| section                 |
++-------------------------+
+| == schema_migrations == |
++-------------------------+
++---------+-------+
+| version | dirty |
++---------+-------+
+|       3 |     0 |
++---------+-------+
++----------------------------+
+| section                    |
++----------------------------+
+| == profile_keys columns == |
++----------------------------+
++------------------+----------------------+------------------+-------------+---------------------+
+| ORDINAL_POSITION | COLUMN_NAME          | COLUMN_TYPE      | IS_NULLABLE | COLUMN_DEFAULT      |
++------------------+----------------------+------------------+-------------+---------------------+
+|                1 | id                   | int(10) unsigned | NO          | NULL                |
+|                2 | account_id           | int(11)          | NO          | NULL                |
+|                3 | public_key           | text             | NO          | NULL                |
+|                4 | private_key          | text             | NO          | NULL                |
+|                5 | public_key_signature | text             | NO          | NULL                |
+|                6 | expires_at           | datetime         | NO          | NULL                |
+|                7 | refreshed_after      | datetime         | NO          | NULL                |
+|                8 | created_at           | timestamp        | YES         | current_timestamp() |
+|                9 | updated_at           | timestamp        | YES         | current_timestamp() |
+|               10 | profile_id           | varchar(32)      | YES         | NULL                |
++------------------+----------------------+------------------+-------------+---------------------+
++--------------------------------+
+| section                        |
++--------------------------------+
+| == profile_keys constraints == |
++--------------------------------+
++----------------------------+-----------------+--------------------+
+| CONSTRAINT_NAME            | CONSTRAINT_TYPE | TABLE_NAME         |
++----------------------------+-----------------+--------------------+
+| haygg_profile_keys_ibfk_1  | FOREIGN KEY     | haygg_profile_keys |
+| PRIMARY                    | PRIMARY KEY     | haygg_profile_keys |
+| uk_profile_keys_account_id | UNIQUE          | haygg_profile_keys |
++----------------------------+-----------------+--------------------+
++------------------------------+
+| section                      |
++------------------------------+
+| == profile_keys FK detail == |
++------------------------------+
++---------------------------+-------------+-----------------------+------------------------+-------------+-------------+
+| CONSTRAINT_NAME           | COLUMN_NAME | REFERENCED_TABLE_NAME | REFERENCED_COLUMN_NAME | DELETE_RULE | UPDATE_RULE |
++---------------------------+-------------+-----------------------+------------------------+-------------+-------------+
+| haygg_profile_keys_ibfk_1 | account_id  | haygg_accounts        | id                     | CASCADE     | RESTRICT    |
++---------------------------+-------------+-----------------------+------------------------+-------------+-------------+
++----------------------------+
+| section                    |
++----------------------------+
+| == profile_keys indexes == |
++----------------------------+
++-----------------------------+--------------+-------------+------------+
+| INDEX_NAME                  | SEQ_IN_INDEX | COLUMN_NAME | NON_UNIQUE |
++-----------------------------+--------------+-------------+------------+
+| idx_profile_keys_expires_at |            1 | expires_at  |          1 |
+| PRIMARY                     |            1 | id          |          0 |
+| uk_profile_keys_account_id  |            1 | account_id  |          0 |
++-----------------------------+--------------+-------------+------------+
++--------------------------------------------+
+| section                                    |
++--------------------------------------------+
+| == profiles / accounts identity columns == |
++--------------------------------------------+
++----------------+----------------+------------------+
+| TABLE_NAME     | COLUMN_NAME    | COLUMN_TYPE      |
++----------------+----------------+------------------+
+| haygg_accounts | mbe            | tinyint(1)       |
+| haygg_accounts | mojang_uuid    | varchar(32)      |
+| haygg_accounts | skin_sync      | tinyint(1)       |
+| haygg_accounts | skin_sync_mark | varchar(128)     |
+| haygg_profiles | account_id     | int(11)          |
+| haygg_profiles | is_default     | enum('yes','no') |
+| haygg_profiles | mbe            | tinyint(1)       |
+| haygg_profiles | mojang_uuid    | varchar(32)      |
+| haygg_profiles | skin_sync      | tinyint(1)       |
+| haygg_profiles | skin_sync_mark | varchar(128)     |
++----------------+----------------+------------------+
++-----------------------------------------+
+| section                                 |
++-----------------------------------------+
+| == all FK names referencing accounts == |
++-----------------------------------------+
++--------------------+---------------------------+-------------+-----------------------+
+| TABLE_NAME         | CONSTRAINT_NAME           | COLUMN_NAME | REFERENCED_TABLE_NAME |
++--------------------+---------------------------+-------------+-----------------------+
+| haygg_profiles     | haygg_profiles_ibfk_1     | account_id  | haygg_accounts        |
+| haygg_profile_keys | haygg_profile_keys_ibfk_1 | account_id  | haygg_accounts        |
+| haygg_tokens       | haygg_tokens_ibfk_1       | account_id  | haygg_accounts        |
++--------------------+---------------------------+-------------+-----------------------+
++------------------------------+
+| section                      |
++------------------------------+
+| == row counts (read only) == |
++------------------------------+
++-------------------+---------------+---------------+
+| profile_keys_rows | profiles_rows | accounts_rows |
++-------------------+---------------+---------------+
+|                 0 |            42 |            42 |
++-------------------+---------------+---------------+

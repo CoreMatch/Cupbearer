@@ -1,0 +1,279 @@
+{
+ "id": "20261214-045424",
+ "type": "deploy",
+ "state": "done",
+ "options": {
+  "projects": [
+   "hrpauth-yggdrasil-api"
+  ],
+  "target_versions": {
+   "hrpauth-yggdrasil-api": "ci-23ebd484a8cb-280f227b1c04"
+  }
+ },
+ "order": [
+  "hrpauth-yggdrasil-api"
+ ],
+ "results": {
+  "hrpauth-yggdrasil-api": {
+   "project": "hrpauth-yggdrasil-api",
+   "outcome": "rolled-back",
+   "detail": "restart failed; auto-rolled back to 1.3.0",
+   "declared_version": "1.3.0",
+   "active_version": "1.3.0",
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail haygg/ci -> version ci-23ebd484a8cb-280f227b1c04"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 8b952ecf9ec6, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T045425-78288accc5 captured from 2 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/hay"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "HAygg -> installed (same-volume rename, previous 1.3.0)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": false,
+     "detail": "restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_keys`<br>  DROP FOREIGN KEY `profile_keys_ibfk_1`,<br>  DROP INDEX `uk_profile_keys_account_id`,<br>  DROP COLUMN `account_id`,<br>  MODIFY COLUMN `profile_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,<br>  ADD UNIQUE KEY `uk_profile_keys_profile_id` (`profile_id`),<br>  ADD CONSTRAINT `profile_keys_ibfk_2` FOREIGN KEY (`profile_id`) REFERENCES `haygg_profiles` (`id`) ON DELETE CASCADE;<br><br>-- Retire the account-level identity columns.<br>ALTER TABLE `haygg_accounts`<br>  DROP INDEX `uk_accounts_mojang_uuid`,<br>  DROP COLUMN `mojang_uuid`,<br>  DROP COLUMN `mbe`,<br>  DROP COLUMN `skin_sync`,<br>  DROP COLUMN `skin_sync_mark`;<br> (details: Error 1091 (42000): Can't DROP FOREIGN KEY `profile_keys_ibfk_1`; check that it exists))"
+    },
+    {
+     "name": "auto-rollback",
+     "ok": true,
+     "detail": "restored 1.3.0 via same-volume rename"
+    },
+    {
+     "name": "auto-rollback-verify",
+     "ok": true,
+     "detail": "previous release passed health and smoke checks"
+    }
+   ],
+   "started_at": "2026-12-14T04:54:24.219907776Z",
+   "finished_at": "2026-12-14T04:54:33.201760434Z",
+   "runtime_dir": "/www/wwwroot/hay",
+   "layout": "flat_runtime_dir",
+   "snapshot_id": "snap-20261214T045425-78288accc5",
+   "snapshot_status": "available",
+   "snapshot_protected_paths": [
+    "config.yaml",
+    "storage"
+   ]
+  }
+ },
+ "preflight": {
+  "checked_at": "2026-12-14T04:54:21.421705526Z",
+  "mode": "deploy",
+  "scope": [
+   "hrpauth-yggdrasil-api"
+  ],
+  "results": [
+   {
+    "name": "panel-guard",
+    "ok": true,
+    "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard"
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "panel-project",
+    "ok": true,
+    "detail": "hrpauth_yggdrasil_api: exe=/www/wwwroot/hay/HAygg status=running"
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "install-root",
+    "ok": true,
+    "detail": "/www/wwwroot/hay exists and is writable",
+    "detail_code": "preflight_path_writable",
+    "detail_params": {
+     "path": "/www/wwwroot/hay"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "version-dir",
+    "ok": true,
+    "detail": "/www/wwwroot/hay exists and is writable",
+    "detail_code": "preflight_path_writable",
+    "detail_params": {
+     "path": "/www/wwwroot/hay"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "current-link",
+    "ok": true,
+    "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+    "detail_code": "preflight_current_link_absent",
+    "detail_params": {
+     "path": "/www/wwwroot/hay/current"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "workdir",
+    "ok": true,
+    "detail": "workdir /www/wwwroot/hay (/www/wwwroot/hay exists and is writable); created by pipeline before script registration",
+    "detail_code": "preflight_workdir_ok",
+    "detail_params": {
+     "path": "/www/wwwroot/hay",
+     "status": "/www/wwwroot/hay exists and is writable"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "merge-declarations",
+    "ok": true,
+    "detail": "merge interval 432000s (source: default)"
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "baremetal_backend",
+    "ok": true,
+    "detail": "backend ordinary_dir on ext4: atomic rename true, 297986 bytes expected, consistency writers_gated"
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "smoke-secrets",
+    "ok": true,
+    "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+    "detail_code": "preflight_smoke_secrets_ok",
+    "detail_params": {
+     "count": 1
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "port",
+    "ok": true,
+    "detail": "port 2770 (http) held by hrpauth-yggdrasil-api itself (running; will be restarted/recreated)",
+    "detail_code": "preflight_port_held_self",
+    "detail_params": {
+     "port": 2770,
+     "port_name": "http",
+     "project": "hrpauth-yggdrasil-api"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "disk-space",
+    "ok": true,
+    "detail": "enough free space for artifact at /www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth-yggdrasil-api/ci-23ebd484a8cb-280f227b1c04",
+    "detail_code": "preflight_disk_space_ok",
+    "detail_params": {
+     "path": "/www/wwwroot/hasd/data/deploy/baremetal/releases/hrpauth-yggdrasil-api/ci-23ebd484a8cb-280f227b1c04"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "artifact",
+    "ok": true,
+    "detail": "grail haygg/ci resolved version=ci-23ebd484a8cb-280f227b1c04 (digest sha256:8b952ecf9ec6…, signature chain verified)",
+    "detail_code": "preflight_artifact_grail_ok",
+    "detail_params": {
+     "status": "grail haygg/ci resolved version=ci-23ebd484a8cb-280f227b1c04 (digest sha256:8b952ecf9ec6…, signature chain verified)"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "dependency",
+    "ok": true,
+    "detail": "dependency mysql (required) reachable",
+    "detail_code": "preflight_dependency_ok",
+    "detail_params": {
+     "dependency": "mysql",
+     "kind": "required"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "dependency",
+    "ok": true,
+    "detail": "dependency redis (required) reachable",
+    "detail_code": "preflight_dependency_ok",
+    "detail_params": {
+     "dependency": "redis",
+     "kind": "required"
+    }
+   },
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "name": "dependency",
+    "ok": true,
+    "detail": "dependency hrpauth (required) reachable",
+    "detail_code": "preflight_dependency_ok",
+    "detail_params": {
+     "dependency": "hrpauth",
+     "kind": "required"
+    }
+   }
+  ],
+  "blockers": [],
+  "warnings": [],
+  "merge_intervals": [
+   {
+    "project": "hrpauth-yggdrasil-api",
+    "target": "www",
+    "interval_seconds": 432000,
+    "interval_source": "default",
+    "default_seconds": 432000,
+    "merge_before_restart": false
+   }
+  ],
+  "backends": [
+   {
+    "target": "www",
+    "project": "hrpauth-yggdrasil-api",
+    "backend": "ordinary_dir",
+    "supported": true,
+    "selected": true,
+    "same_volume": true,
+    "mount_probe": {
+     "result": "not_applicable",
+     "detail": "ordinary-directory deployment needs no mount"
+    },
+    "backing_filesystem": "ext4",
+    "atomic_rename": true,
+    "expected_storage_bytes": 297986,
+    "expected_copy_bytes": 148993,
+    "expected_duration_seconds": 1,
+    "consistency_requirement": "writers_gated",
+    "supported_metadata": [
+     "mode",
+     "symlinks",
+     "ownership",
+     "xattrs"
+    ]
+   }
+  ],
+  "limits": {
+   "max_batch": 500,
+   "source": "default"
+  }
+ },
+ "started_at": "2026-12-14T04:54:24.218907098Z",
+ "finished_at": "2026-12-14T04:54:33.202901912Z",
+ "backend": "ordinary_dir",
+ "tx_id": "20261214-045424-hrpauth-yggdrasil-api",
+ "snapshot_ids": [
+  "snap-20261214T045425-78288accc5"
+ ]
+}
