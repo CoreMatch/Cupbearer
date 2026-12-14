@@ -3,8 +3,9 @@
 # 顺序：上传新二进制到 releases/<ver>/ → 备份在跑二进制为 /www/wwwroot/ 带时间戳 .old
 # → 优雅停止 → 切 current → 同参数同工作目录重启 → 验收。任一步失败即停，不删任何东西。
 set -euo pipefail
-SSH="sshpass -p 1 ssh -o StrictHostKeyChecking=no root@www.lan"
-SCP="sshpass -p 1 scp -o StrictHostKeyChecking=no"
+# 脱敏（第六段方案a）：口令不落盘，运行前 export SSHPASS=<root@www.lan 口令>（值见工作区 AGENTS.md 生产环境节）
+SSH="sshpass -e ssh -o StrictHostKeyChecking=no root@www.lan"
+SCP="sshpass -e scp -o StrictHostKeyChecking=no"
 VER=ci-a8ad4a030efd-c12d838b9bbb
 TS=$(date -u +%Y%m%d%H%M%S)
 LOCAL=/tmp/phaseF1/f4-pre/hasd

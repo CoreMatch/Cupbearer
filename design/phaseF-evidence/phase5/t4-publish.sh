@@ -2,7 +2,8 @@
 # T4 任务二：发布 Cupbearer c822413 修复版（grail ci --publish，干净 worktree，channel=ci）
 # 使用 /tmp/phaseF1/out/grail（干净 Grail 检出 93716e9 构建，含 envelope verify 修复）
 set -u
-SSH="sshpass -p 1 ssh -o StrictHostKeyChecking=no root@www.lan"
+# 脱敏（第六段方案a）：口令不落盘，运行前 export SSHPASS=<root@www.lan 口令>（值见工作区 AGENTS.md 生产环境节）
+SSH="sshpass -e ssh -o StrictHostKeyChecking=no root@www.lan"
 export GRAIL_ROOT_PUBLIC_KEY='Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0='
 read -r GRAIL_PUBLISH_TOKEN GRAIL_READ_TOKEN <<<"$($SSH 'python3 -c "import json;c=json.load(open(\"/www/wwwroot/grail-origin/credentials.json\"));print(c[\"publish_tokens\"][0][\"token\"],c[\"read_tokens\"][0][\"token\"])"')"
 export GRAIL_PUBLISH_TOKEN GRAIL_READ_TOKEN

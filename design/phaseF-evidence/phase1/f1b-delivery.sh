@@ -9,7 +9,8 @@ CLEAN=/tmp/phaseF1/clean
 GRAIL=/tmp/phaseF1/out/grail   # 由干净 Grail 检出（93716e9）构建，与发布的 grail 产物同一构建口径
 LOGD=/tmp/phaseF1
 export GRAIL_ROOT_PUBLIC_KEY='Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0='
-SSH="sshpass -p 1 ssh -o StrictHostKeyChecking=no root@www.lan"
+# 脱敏（第六段方案a）：口令不落盘，运行前 export SSHPASS=<root@www.lan 口令>（值见工作区 AGENTS.md 生产环境节）
+SSH="sshpass -e ssh -o StrictHostKeyChecking=no root@www.lan"
 read -r GRAIL_PUBLISH_TOKEN GRAIL_READ_TOKEN <<<"$($SSH 'python3 -c "import json;c=json.load(open(\"/www/wwwroot/grail-origin/credentials.json\"));print(c[\"publish_tokens\"][0][\"token\"],c[\"read_tokens\"][0][\"token\"])"')"
 export GRAIL_PUBLISH_TOKEN GRAIL_READ_TOKEN
 

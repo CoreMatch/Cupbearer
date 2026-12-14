@@ -5,7 +5,8 @@
 set -u
 HA=/home/lnb/Desktop/HA
 GRAIL="$HA/maintanance/Grail/grail"
-SSH="sshpass -p 1 ssh -o StrictHostKeyChecking=no root@www.lan"
+# 脱敏（第六段方案a）：口令不落盘，运行前 export SSHPASS=<root@www.lan 口令>（值见工作区 AGENTS.md 生产环境节）
+SSH="sshpass -e ssh -o StrictHostKeyChecking=no root@www.lan"
 export GRAIL_PUBLISH_TOKEN=$($SSH 'python3 -c "import json;print(json.load(open(\"/www/wwwroot/grail-origin/credentials.json\"))[\"publish_tokens\"][0][\"token\"])"')
 export GRAIL_READ_TOKEN=$($SSH 'python3 -c "import json;print(json.load(open(\"/www/wwwroot/grail-origin/credentials.json\"))[\"read_tokens\"][0][\"token\"])"')
 BASE=http://www.lan:2780

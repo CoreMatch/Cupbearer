@@ -484,7 +484,7 @@ seq7 winnerproxy、seq4 haskinlib 各走生产 plan→approve→apply 至 applie
 
 ### 6-4 t4-publish.sh 明文口令：处理方案（待用户定夺）
 
-该口令（生产 root SSH）已公开记录在工作区 `AGENTS.md` 生产环境节，属内网演示级稳定凭据、非真泄漏，历史重写收益有限。选项：(a) 增量脱敏——t4-publish.sh 现文件改为现场读 `AGENTS.md`/环境变量，新证据一律不落明文（历史 commit 仍含值）；(b) git filter-repo 重写历史＋force push（重、需明确批准）；(c) 轮换口令（波及全部自动化，不建议）。推荐 (a)；未执行，待批。
+该口令（生产 root SSH）已公开记录在工作区 `AGENTS.md` 生产环境节，属内网演示级稳定凭据、非真泄漏，历史重写收益有限。选项：(a) 增量脱敏——t4-publish.sh 现文件改为现场读 `AGENTS.md`/环境变量，新证据一律不落明文（历史 commit 仍含值）；(b) git filter-repo 重写历史＋force push（重、需明确批准）；(c) 轮换口令（波及全部自动化，不建议）。推荐 (a)；未执行，待批。（**已按用户批准执行 (a)**：phase1 九个脚本＋phase5/t4-publish.sh 共 11 处 `sshpass -p <口令>` 统一改为 `sshpass -e`＋运行前 `export SSHPASS` 指向来源的注释；t5-publish.sh 原已是 `<REDACTED>` 占位，复核 t4-publish.log 无口令残留。历史 commit 仍含值——口令本身公开于 AGENTS.md，判可接受。）
 
 ### 6-5 终态
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 收尾核对：原点 ci 渠道 latest 与各仓 F3 提交的一致性（台账矩阵的唯一事实源）。
 set -uo pipefail
-SSH="sshpass -p 1 ssh -o StrictHostKeyChecking=no root@www.lan"
+# 脱敏（第六段方案a）：口令不落盘，运行前 export SSHPASS=<root@www.lan 口令>（值见工作区 AGENTS.md 生产环境节）
+SSH="sshpass -e ssh -o StrictHostKeyChecking=no root@www.lan"
 RD=$($SSH 'python3 -c "import json;print(json.load(open(\"/www/wwwroot/grail-origin/credentials.json\"))[\"read_tokens\"][0][\"token\"])"')
 declare -A REPO=(
   [hrpauth]=hrpauth/Armorial-Core [haygg]=hrpauth/HRPAuth-Yggdrasil-API [hasl]=hrpauth/HASkinLib
