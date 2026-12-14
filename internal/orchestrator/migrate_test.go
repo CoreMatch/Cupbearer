@@ -293,6 +293,46 @@ func TestMigrateLegacyVerified(t *testing.T) {
 	}
 }
 
+// 复验的重启步：自迁单元已被外部重启带到稳定路径时不再重启（否则守卫强重启
+// 会杀掉正在做复验的自己，记录永远停在 failed）。判定必须保守——不是同一路径
+// 就照常走重启。端到端的跳过分支由生产复跑取证（restart 步 detail 为
+// "skipping guard restart"）验证：测试进程无法真正从某单元的 StablePath 启动，
+// 硬链接不是 sameRealPath 认可的同一实路径，软链又会被 target_path_occupied 阻断。
+func TestAlreadyRunningFromStablePath(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !alreadyRunningFromStablePath(exe) {
+		t.Fatal("本进程自己的路径必须算「已在稳定路径运行」")
+	}
+	// 注：os.Executable() 侧的 " (deleted)" 容错（落平把新字节换进稳定路径后
+	// 内核可能标注在位 inode 已替换）无法在测试里伪造——测试进程的 /proc/self/exe
+	// 总是干净路径，容错只在真机上生效，不构成本断言的前提。
+	dir := t.TempDir()
+	link := filepath.Join(dir, "hasd")
+	if err := os.Symlink(exe, link); err != nil {
+		t.Fatal(err)
+	}
+	if !alreadyRunningFromStablePath(link) {
+		t.Fatal("解析后指向本进程软链同样算落在稳定路径上")
+	}
+	// 别的服务的稳定路径 / 不存在的路径 / 空值：一律不跳过重启。
+	other := filepath.Join(dir, "other-unit")
+	if err := os.WriteFile(other, []byte("another unit's bytes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if alreadyRunningFromStablePath(other) {
+		t.Fatal("非自迁单元的稳定路径不得跳过重启验证")
+	}
+	if alreadyRunningFromStablePath(filepath.Join(dir, "missing")) {
+		t.Fatal("不存在的稳定路径不得跳过重启验证")
+	}
+	if alreadyRunningFromStablePath("") {
+		t.Fatal("空路径不得跳过重启验证")
+	}
+}
+
 // 验证不通过：旧启动目标必须还在，冻结继续生效，绝不半迁移。
 func TestMigrateFailureKeepsOldLaunchTarget(t *testing.T) {
 	env, m, root, src := legacyEnv(t, "1.0.0")

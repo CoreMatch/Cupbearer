@@ -323,6 +323,26 @@ func (o *Orchestrator) migrationPlan(m *manifest.Manifest) *MigrationPlanView {
 	return plan
 }
 
+// alreadyRunningFromStablePath 判定本进程是否就是被迁单元、且已经从稳定路径
+// 运行。自迁（编排器迁自己）时守卫强重启会杀掉发起请求的进程本身，复验跑不到
+// verified；一旦有人工外部重启把进程带到平面路径，重跑迁移就该承认现状、跳过
+// 重启，而不是再自杀一次。判定保守：两侧解析软链后必须同一路径——非自迁单元
+// （本进程是编排器，BinaryPath 属于别的服务）不可能相等，自然照旧走重启。
+func alreadyRunningFromStablePath(binaryPath string) bool {
+	if binaryPath == "" {
+		return false
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	// 落平步骤把新字节 rename 到稳定路径后，内核可能在 /proc/self/exe 末尾
+	// 标注 " (deleted)"（在位 inode 已被替换，进程还在跑旧 inode）；剥掉标注
+	// 才比得出"本进程就是从稳定路径启动的"这一事实。
+	exe = strings.TrimSuffix(exe, " (deleted)")
+	return sameRealPath(exe, binaryPath)
+}
+
 // MigrateLegacy 是显式迁移的唯一入口（per-target）：dryRun 只出计划。
 // 幂等：已验证的单元重跑直接返回既有记录，不重复改动。
 func (o *Orchestrator) MigrateLegacy(ctx context.Context, project string, dryRun bool) (*MigrationRecord, error) {
@@ -476,7 +496,11 @@ func (o *Orchestrator) MigrateLegacy(ctx context.Context, project string, dryRun
 	// 5. 验证：重启 + 健康 + 在位摘要 + 回滚目标。验证失败绝不解除冻结。
 	rec.State = MigrationVerifying
 	_ = o.saveMigrationRecord(rec)
-	if _, rerr := o.restartBaremetal(ctx, rec.MigrationID, m, flatEff, rec.SourceSHA256); !addStep("restart", rerr,
+	if alreadyRunningFromStablePath(rec.BinaryPath) {
+		// 自迁单元已由外部重启落到稳定路径：再发一次守卫强重启只会杀掉正在
+		// 做复验的自己，复验永远跑不到 verified。这一步承认现状即可。
+		addStep("restart", nil, "self unit already running from the stable path (external restart detected); skipping guard restart")
+	} else if _, rerr := o.restartBaremetal(ctx, rec.MigrationID, m, flatEff, rec.SourceSHA256); !addStep("restart", rerr,
 		"restart through the stable path") {
 		closeTx(TxFailed, rerr.Error())
 		return fail(rerr, "restart_failed", "the service did not start from the stable path")
