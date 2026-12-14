@@ -15,6 +15,9 @@ import (
 // 前置条件复核就是这次重新推导——版本、端口、依赖、面板归属与适配器能力
 // 全部重新核对一遍。校验同步完成（拒绝即 400/409），执行异步进行，调用方
 // 拿到的执行记录初始为 running。
+//
+// 锁纪律：短锁取记录与基线快照并做预检 → 释放 → 锁外推导（可达数十秒的
+// 网络往返）→ 短锁重载、复核（单飞、状态、摘要）后落盘并提交执行。
 func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution, error) {
 	s.mu.Lock()
 	rec, err := s.load(id)
@@ -22,27 +25,30 @@ func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution,
 		s.mu.Unlock()
 		return nil, err
 	}
-	switch rec.Policy.Decision {
-	case DecisionRegisterOnly, DecisionReject:
-		s.mu.Unlock()
-		return nil, &ErrRefused{Reason: fmt.Sprintf("policy decision %q refuses the apply of delivery %s", rec.Policy.Decision, id)}
+	baseline, err := s.store.Baseline()
+	busy := s.applying || s.engine.RunInProgress()
+	s.mu.Unlock()
+	if err != nil {
+		return nil, err
 	}
-	if rec.State == StateRejected {
-		s.mu.Unlock()
-		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", id, rec.Policy.PendingReason)}
-	}
-	if s.applying || s.engine.RunInProgress() {
-		s.mu.Unlock()
-		return nil, ErrBusy
-	}
-	if rec.State == StateApplied {
-		s.mu.Unlock()
-		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s is already applied", id)}
+	if err := applyGate(rec, busy); err != nil {
+		return nil, err
 	}
 
-	plan, err := s.derivePlan(ctx, rec)
+	plan, err := s.derivePlan(ctx, rec, baseline)
 	if err != nil {
-		s.mu.Unlock()
+		return nil, err
+	}
+
+	// 短锁重载复核：推导期间别的调用（或自动应用）可能已经动过这条记录，
+	// 也可能抢先进入了应用单飞；一切以重新读出的记录为准。
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err = s.load(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyGate(rec, s.applying || s.engine.RunInProgress()); err != nil {
 		return nil, err
 	}
 
@@ -57,10 +63,8 @@ func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution,
 				shortDigest(previous), shortDigest(plan.PlanDigest)),
 			"delivery_plan_drifted",
 			map[string]any{"previous_plan_digest": previous, "plan_digest": plan.PlanDigest})
-		saveErr := s.store.Save(rec)
-		s.mu.Unlock()
-		if saveErr != nil {
-			return nil, saveErr
+		if err := s.store.Save(rec); err != nil {
+			return nil, err
 		}
 		return nil, &ErrRefused{
 			Reason:  fmt.Sprintf("plan changed since it was approved (drift); approval invalidated, re-approve plan %s", plan.PlanDigest),
@@ -71,10 +75,8 @@ func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution,
 	if len(plan.Blockers) > 0 {
 		rec.Plan = plan
 		s.disposition(rec, plan)
-		saveErr := s.store.Save(rec)
-		s.mu.Unlock()
-		if saveErr != nil {
-			return nil, saveErr
+		if err := s.store.Save(rec); err != nil {
+			return nil, err
 		}
 		return nil, &ErrRefused{Reason: "plan is blocked and cannot be applied: " + plan.Blockers[0]}
 	}
@@ -86,10 +88,8 @@ func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution,
 			fmt.Sprintf("plan %s is not approved; approve it with this plan_digest before applying", shortDigest(plan.PlanDigest)),
 			"delivery_awaiting_approval",
 			map[string]any{"plan_digest": plan.PlanDigest})
-		saveErr := s.store.Save(rec)
-		s.mu.Unlock()
-		if saveErr != nil {
-			return nil, saveErr
+		if err := s.store.Save(rec); err != nil {
+			return nil, err
 		}
 		return nil, &ErrRefused{Reason: "plan is not approved", Current: plan.PlanDigest}
 	}
@@ -100,16 +100,35 @@ func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution,
 	rec.State = StateApplying
 	rec.Policy.clearPending()
 	if err := s.store.Save(rec); err != nil {
-		s.mu.Unlock()
 		return nil, err
 	}
 	s.applying = true
 	snapshot := exec
 	execID := exec.ID
-	s.mu.Unlock()
-
+	// s.mu 由 defer 释放；执行在锁外异步进行（execute 自己按步短锁落盘）。
 	go s.execute(id, execID)
 	return &snapshot, nil
+}
+
+// applyGate 是应用前的廉价预检，不含任何网络往返：策略拒绝、已拒绝、
+// 单飞占用（ErrBusy）与已应用依次判定，判定顺序即对外错误码的顺序。
+// 调用方必须持有 s.mu（busy 由 s.applying || engine.RunInProgress() 就地算出），
+// 但只读 rec、不落盘。
+func applyGate(rec *Record, busy bool) error {
+	switch rec.Policy.Decision {
+	case DecisionRegisterOnly, DecisionReject:
+		return &ErrRefused{Reason: fmt.Sprintf("policy decision %q refuses the apply of delivery %s", rec.Policy.Decision, rec.DeliveryID)}
+	}
+	if rec.State == StateRejected {
+		return &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", rec.DeliveryID, rec.Policy.PendingReason)}
+	}
+	if busy {
+		return ErrBusy
+	}
+	if rec.State == StateApplied {
+		return &ErrRefused{Reason: fmt.Sprintf("delivery %s is already applied", rec.DeliveryID)}
+	}
+	return nil
 }
 
 // resumeOrCreateExecution 找到同一计划未结束的执行记录（续跑）或新建一条。

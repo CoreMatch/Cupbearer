@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -54,6 +55,42 @@ type fakeEngine struct {
 
 	deployCalls []string
 	retireCalls []string
+
+	// deriveDelay 复刻计划推导下游（产物解析、面板读、能力核对）的网络往返
+	// 耗时：读它要拿 mu，睡它时绝不持有 mu，否则测的就不是推导本身了。
+	deriveDelay time.Duration
+	// derives 是此刻正在推导的调用数（原子），用于断言推导确实在飞。
+	derives atomic.Int32
+}
+
+// setDeriveDelay 给推导下游注入假延迟。
+func (f *fakeEngine) setDeriveDelay(d time.Duration) {
+	f.mu.Lock()
+	f.deriveDelay = d
+	f.mu.Unlock()
+}
+
+// inFlight 返回当前正在推导的调用数。
+func (f *fakeEngine) inFlight() int32 { return f.derives.Load() }
+
+// waitDerive 在被锁住的推导路径上模拟一次远端往返。
+func (f *fakeEngine) waitDerive(ctx context.Context) error {
+	f.mu.Lock()
+	delay := f.deriveDelay
+	f.mu.Unlock()
+	if delay <= 0 {
+		return nil
+	}
+	f.derives.Add(1)
+	defer f.derives.Add(-1)
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
 
 func newFakeEngine(dir string) *fakeEngine {
@@ -153,7 +190,10 @@ func (f *fakeEngine) viewLocked(project string) (orchestrator.ProjectView, error
 	return orchestrator.ProjectView{}, fmt.Errorf("project %q not found", project)
 }
 
-func (f *fakeEngine) PreflightDeploy(_ context.Context, projects []string, _ string, _ map[string]string) (*orchestrator.PreflightReport, error) {
+func (f *fakeEngine) PreflightDeploy(ctx context.Context, projects []string, _ string, _ map[string]string) (*orchestrator.PreflightReport, error) {
+	if err := f.waitDerive(ctx); err != nil {
+		return nil, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.preflightErr != nil {
@@ -471,6 +511,17 @@ type fixture struct {
 	engine *fakeEngine
 	svc    *Service
 	dir    string
+}
+
+// baseline 取出当前基线证据快照。derivePlan 不再持有 s.mu 读取存储，直接
+// 调用它的用例需要自己把这份证据传进去。
+func (f *fixture) baseline() Baseline {
+	f.t.Helper()
+	b, err := f.svc.baselineSnapshot()
+	if err != nil {
+		f.t.Fatalf("baseline: %v", err)
+	}
+	return b
 }
 
 func newFixture(t *testing.T, rules ...models.DeliveryRule) *fixture {
@@ -900,11 +951,11 @@ func TestPlanIsDeterministicAndDriftChangesTheDigest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	first, err := f.svc.derivePlan(context.Background(), rec)
+	first, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive: %v", err)
 	}
-	second, err := f.svc.derivePlan(context.Background(), rec)
+	second, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive again: %v", err)
 	}
@@ -920,7 +971,7 @@ func TestPlanIsDeterministicAndDriftChangesTheDigest(t *testing.T) {
 
 	// 现实漂移：在位版本变了 → 同一交付的计划摘要必须变。
 	f.engine.setView("svc-a", func(v *orchestrator.ProjectView) { v.ActiveVersion = "1.0.9" })
-	drifted, err := f.svc.derivePlan(context.Background(), rec)
+	drifted, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive after drift: %v", err)
 	}
@@ -1570,7 +1621,7 @@ func TestPlanVerifiesEveryDeclaredArtifact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	pl, err := f.svc.derivePlan(context.Background(), rec)
+	pl, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive: %v", err)
 	}
@@ -1622,7 +1673,7 @@ func TestPlanBlocksUndeclaredCompanion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	pl, err := f.svc.derivePlan(context.Background(), rec)
+	pl, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive: %v", err)
 	}
@@ -1669,7 +1720,7 @@ func TestPlanKeepsPreflightWarningNonBlocking(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	pl, err := f.svc.derivePlan(context.Background(), rec)
+	pl, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 	if err != nil {
 		t.Fatalf("derive: %v", err)
 	}
@@ -1725,7 +1776,7 @@ func TestPlanStillBlocksOnPreflightBlocker(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: load: %v", tc.name, err)
 		}
-		pl, err := f.svc.derivePlan(context.Background(), rec)
+		pl, err := f.svc.derivePlan(context.Background(), rec, f.baseline())
 		if err != nil {
 			t.Fatalf("%s: derive: %v", tc.name, err)
 		}
@@ -1748,5 +1799,77 @@ func TestPlanStillBlocksOnPreflightBlocker(t *testing.T) {
 		if deploys, _ := f.engine.calls(); len(deploys) != 0 {
 			t.Fatalf("%s: 阻断计划不得产生变更, deploys = %v", tc.name, deploys)
 		}
+	}
+}
+
+// --- 锁纪律：推导不得占用记录锁（多仓并行交付的排队风暴回归） ---
+
+// TestDerivationRunsOutsideTheRecordLock 复刻生产瓶颈：一次多仓并行交付里，
+// refreshPending 要为每条待批准交付做网络推导。旧实现把整批推导锁在 s.mu 内，
+// 上游秒级轮询的 List / Get / Approve 只能排队（实测 /apply 排队 1m41s）。
+// 现在推导在锁外进行：一条正在推导时，其余端点的耗时只能来自它自己的推导。
+func TestDerivationRunsOutsideTheRecordLock(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.node.publish(t, testManifest("20261214-0001", 1))
+	f.node.publish(t, testManifest("20261214-0002", 2))
+	if err := f.svc.Discover(context.Background()); err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	for _, id := range []string{"20261214-0001", "20261214-0002"} {
+		if got := f.detail(id).State; got != StatePendingApproval {
+			t.Fatalf("%s state = %s, want %s", id, got, StatePendingApproval)
+		}
+	}
+
+	// 注入推导下游的假延迟：整批刷新至少 2×derive，读端点不得跟着等。
+	const derive = 1200 * time.Millisecond
+	f.engine.setDeriveDelay(derive)
+
+	refreshed := make(chan error, 1)
+	go func() { refreshed <- f.svc.refreshPending(context.Background()) }()
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && f.engine.inFlight() == 0 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if f.engine.inFlight() == 0 {
+		t.Fatal("the derivation never started, this test proves nothing")
+	}
+
+	for _, probe := range []struct {
+		name string
+		call func() error
+	}{
+		{"List", func() error { _, err := f.svc.List(); return err }},
+		{"Get", func() error { _, err := f.svc.Get(context.Background(), "20261214-0001"); return err }},
+	} {
+		done := make(chan error, 1)
+		go func(call func() error) { done <- call() }(probe.call)
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("%s: %v", probe.name, err)
+			}
+		case <-time.After(derive / 4):
+			t.Fatalf("%s is queued behind the in-flight derivation: 推导必须在 s.mu 之外进行", probe.name)
+		}
+	}
+
+	// 另一条的批准同样不能被整批刷新拖住：它只该等自己那一次推导。
+	start := time.Now()
+	digest := f.detail("20261214-0002").Plan.PlanDigest
+	if _, err := f.svc.Approve(context.Background(), "20261214-0002", digest, "tester", ""); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if elapsed := time.Since(start); elapsed >= 2*derive {
+		t.Fatalf("approve took %v, it waited for the whole refresh batch (one derivation is only %v)", elapsed, derive)
+	}
+
+	if err := <-refreshed; err != nil {
+		t.Fatalf("refreshPending: %v", err)
+	}
+	// 刷新不得覆盖推导期间落下的批准结论。
+	if got := f.detail("20261214-0002").State; got != StateApproved {
+		t.Fatalf("state after the refresh = %s, want %s", got, StateApproved)
 	}
 }

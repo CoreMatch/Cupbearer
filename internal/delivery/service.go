@@ -101,6 +101,11 @@ type Options struct {
 }
 
 // Service 是交付版本发现、处置、计划与执行的本地门面。
+//
+// 锁纪律：s.mu 只保护 store 的读改写（记录与基线的磁盘快照）。计划推导
+// （engine.Projects / PreflightDeploy / 产物解析：磁盘加网络，单条可达数十
+// 秒）一律在锁外进行，提交前重新载入记录并复核状态与摘要。上游 Grail 按
+// 秒级轮询这些端点，持锁推导会把多仓并行交付串成排队风暴。
 type Service struct {
 	cfg      models.DeliveryConfig
 	creds    *config.Credentials
@@ -110,7 +115,7 @@ type Service struct {
 	upstream Upstream
 	resolve  ArtifactResolver
 
-	mu         sync.Mutex // 保护记录读改写
+	mu         sync.Mutex // 保护记录/基线的磁盘读改写（短暂持有，绝不覆盖计划推导）
 	discoverMu sync.Mutex // 串行化发现
 	applyMu    sync.Mutex // 应用单飞
 	applying   bool
@@ -329,7 +334,16 @@ func (s *Service) applyArtifactUnits(detail *Detail) {
 	}
 }
 
-// load 读取记录（调用方持有 s.mu）。
+// baselineSnapshot 短锁读一次基线证据，供锁外推导使用。
+// 不得在已持有 s.mu 的路径上调用（那里直接 s.store.Baseline()）。
+func (s *Service) baselineSnapshot() (Baseline, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.store.Baseline()
+}
+
+// load 读取记录（调用方持有 s.mu）。返回的记录是本 goroutine 私有副本，
+// 释放 s.mu 后仍可安全只读用于锁外推导，但落库前必须重新 load 并复核。
 func (s *Service) load(id string) (*Record, error) {
 	rec, err := s.store.Load(id)
 	if err != nil {
@@ -343,25 +357,52 @@ func (s *Service) load(id string) (*Record, error) {
 
 // approveOnce 执行一次批准（不含按需发现）：调用方必须给出它看到的
 // plan_digest：与当前计划不一致即 409（并把当前计划落盘，详情端点随之呈现新计划）。
+//
+// 锁纪律：短锁取记录与基线快照 → 释放 → 锁外推导（网络）→ 短锁重载并复核
+// 提交。批准期间记录被别处推进（已批准/应用进行/已应用/已拒绝）时按现状
+// 返回，绝不覆盖别人的结论。
 func (s *Service) approveOnce(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	rec, err := s.load(id)
 	if err != nil {
+		s.mu.Unlock()
 		return nil, err
 	}
-	if rec.State == StateRejected || rec.Policy.Decision == DecisionReject {
-		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", id, rec.Policy.PendingReason)}
+	noop, err := approveGate(rec)
+	if err != nil {
+		s.mu.Unlock()
+		return nil, err
 	}
-	if rec.State == StateApplied || rec.State == StateApplying || rec.Policy.Decision == DecisionRegisterOnly {
+	if noop != nil {
 		// 不需要批准的交付：批准是空操作，如实返回当前详情（策略不会因此改变）。
-		detail := rec.DetailOf()
-		return &detail, nil
+		s.mu.Unlock()
+		return noop, nil
 	}
-
-	plan, err := s.derivePlan(ctx, rec)
+	baseline, err := s.store.Baseline()
+	s.mu.Unlock()
 	if err != nil {
 		return nil, err
+	}
+
+	plan, err := s.derivePlan(ctx, rec, baseline)
+	if err != nil {
+		return nil, err
+	}
+
+	// 短锁重载复核：推导期间这条记录可能已被别处推进，一切以重新读出的为准。
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err = s.load(id)
+	if err != nil {
+		return nil, err
+	}
+	if noop, gateErr := approveGate(rec); gateErr != nil || noop != nil {
+		return noop, gateErr
+	}
+	if rec.State == StateApproved {
+		// 已被别处批准（含按同一摘要批准）：按现状返回，不重写批准人。
+		detail := rec.DetailOf()
+		return &detail, nil
 	}
 	if plan.PlanDigest != planDigest {
 		rec.Plan = plan
@@ -390,7 +431,23 @@ func (s *Service) approveOnce(ctx context.Context, id, planDigest, approvedBy, c
 	return &detail, nil
 }
 
-// disposition 按策略结论与计划阻断项决定记录状态（调用方持有 s.mu）。
+// approveGate 是批准前的廉价校验，不含任何网络往返：返回 (nil, err) 直接
+// 拒绝；返回 (detail, nil) 直接按现状成功；返回 (nil, nil) 才需要推导计划
+// 并核对摘要。调用方持有 s.mu（只读 rec，不落盘）。
+func approveGate(rec *Record) (*Detail, error) {
+	if rec.State == StateRejected || rec.Policy.Decision == DecisionReject {
+		return nil, &ErrRefused{Reason: fmt.Sprintf("delivery %s was rejected: %s", rec.DeliveryID, rec.Policy.PendingReason)}
+	}
+	if rec.State == StateApplied || rec.State == StateApplying || rec.Policy.Decision == DecisionRegisterOnly {
+		detail := rec.DetailOf()
+		return &detail, nil
+	}
+	return nil, nil
+}
+
+// disposition 按策略结论与计划阻断项决定记录状态。它只改传入的本地记录
+// 对象、不碰存储：调用方要么持有 s.mu，要么记录是本 goroutine 私有的副本
+// （锁外推导后在短锁内落盘）。
 func (s *Service) disposition(rec *Record, plan *Plan) {
 	blocked := len(plan.Blockers) > 0
 	approvalRequired := rec.Manifest.Constraints.ApprovalRequired || rec.Policy.Decision == DecisionWait ||

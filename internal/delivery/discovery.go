@@ -272,19 +272,22 @@ func (s *Service) reject(rec *Record, reason string) {
 }
 
 // saveNew 落盘一条新记录并做策略处置（取件与验签已完成）。
+// 处置含计划推导（网络往返），因此在 s.mu 之外进行；rec 是本次 ingest 现场
+// 构造的本地对象，别处看不到它，锁外改写安全，只在最后短锁落盘。
 func (s *Service) saveNew(ctx context.Context, rec *Record) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if rec.State != StateRejected {
-		if err := s.evaluateLocked(ctx, rec); err != nil {
+		if err := s.evaluate(ctx, rec); err != nil {
 			return err
 		}
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return s.store.Save(rec)
 }
 
-// evaluateLocked 对一条新发现且已验签的交付做策略处置（调用方持有 s.mu）。
-func (s *Service) evaluateLocked(ctx context.Context, rec *Record) error {
+// evaluate 对一条新发现且已验签的交付做策略处置：不持有 s.mu，只在需要
+// 基线证据时短锁读一次快照，推导全程在锁外进行。
+func (s *Service) evaluate(ctx context.Context, rec *Record) error {
 	groups, err := s.serviceGroups(rec.Manifest)
 	if err != nil {
 		// 本地清单不可用：分组维度无从匹配，按默认 register-only 处置并留痕。
@@ -316,7 +319,11 @@ func (s *Service) evaluateLocked(ctx context.Context, rec *Record) error {
 		return nil
 	}
 
-	plan, err := s.derivePlan(ctx, rec)
+	baseline, err := s.baselineSnapshot()
+	if err != nil {
+		return err
+	}
+	plan, err := s.derivePlan(ctx, rec, baseline)
 	if err != nil {
 		return err
 	}
@@ -334,32 +341,84 @@ func registerOnlyReason(rule string) string {
 
 // refreshPending 重新推导仍待批准的交付计划，使详情端点呈现的计划与现实一致。
 // 计划摘要变化即撤销旧批准（批准只对一份计划有效）。
+//
+// 锁纪律：短锁只取仍处于待批准的 ID 清单；逐条处理时先短锁读出记录与基线，
+// 锁外推导（单条网络往返可达数十秒），再短锁重载复核后才处置落库。旧写法
+// 把整批推导锁在 s.mu 里，13 条 pending 能把所有交付端点排队几分钟。
 func (s *Service) refreshPending(ctx context.Context) error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	records, err := s.store.List()
+	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
+	ids := make([]string, 0, len(records))
 	for _, rec := range records {
-		if rec.State != StatePendingApproval || rec.Policy.Decision == DecisionRegisterOnly || rec.Policy.Decision == DecisionReject {
-			continue
+		if pendingRefreshTarget(rec) {
+			ids = append(ids, rec.DeliveryID)
 		}
-		plan, err := s.derivePlan(ctx, rec)
-		if err != nil {
-			log.Printf("delivery: re-plan %s: %v", rec.DeliveryID, err)
-			continue
-		}
-		if rec.Plan != nil && rec.Plan.PlanDigest == plan.PlanDigest {
-			continue
-		}
-		rec.Plan = plan
-		s.disposition(rec, plan)
-		if err := s.store.Save(rec); err != nil {
+	}
+	for _, id := range ids {
+		if err := s.refreshOne(ctx, id); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// refreshOne 重新推导一条待批准的交付：推导失败只记日志（下一轮再来），
+// 读盘/落盘失败如实返回。
+func (s *Service) refreshOne(ctx context.Context, id string) error {
+	s.mu.Lock()
+	rec, err := s.load(id)
+	if err != nil {
+		s.mu.Unlock()
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		return err
+	}
+	if !pendingRefreshTarget(rec) {
+		s.mu.Unlock()
+		return nil
+	}
+	baseline, err := s.store.Baseline()
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+
+	plan, err := s.derivePlan(ctx, rec, baseline)
+	if err != nil {
+		log.Printf("delivery: re-plan %s: %v", id, err)
+		return nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err = s.load(id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		return err
+	}
+	// 推导期间别处已批准、应用或改判：不覆盖它的结论。
+	if !pendingRefreshTarget(rec) {
+		return nil
+	}
+	if rec.Plan != nil && rec.Plan.PlanDigest == plan.PlanDigest {
+		return nil
+	}
+	rec.Plan = plan
+	s.disposition(rec, plan)
+	return s.store.Save(rec)
+}
+
+// pendingRefreshTarget 报告这条记录是否仍需要重新推导计划。
+func pendingRefreshTarget(rec *Record) bool {
+	return rec.State == StatePendingApproval &&
+		rec.Policy.Decision != DecisionRegisterOnly && rec.Policy.Decision != DecisionReject
 }
 
 // serviceGroups 返回交付服务对应的本地清单分组（按 service_id 解析；

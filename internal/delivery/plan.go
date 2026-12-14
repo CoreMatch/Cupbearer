@@ -100,12 +100,15 @@ func verifyStep(name, action, target, project, check, detail string) Step {
 // derivePlan 推导一条交付的执行计划：读实际状态 + 基线 → 核对产物、端口、
 // 依赖、面板归属与适配器能力 → 给出有序步骤。同一输入必然产出同一计划与
 // 同一 plan_digest；适配器表达不了或前置条件不成立的条目记为阻断项。
-// 调用方持有 s.mu。
-func (s *Service) derivePlan(ctx context.Context, rec *Record) (*Plan, error) {
-	baseline, err := s.store.Baseline()
-	if err != nil {
-		return nil, err
-	}
+//
+// 本函数不取 s.mu、也不碰 s.store：唯一的磁盘证据（baseline）由调用方在短
+// 锁内快照好传进来（见 baselineSnapshot）。其余输入都是只读的：rec 是调用
+// 方从盘上读出的私有对象（Store.Load 每次反序列化新副本，别处改不到），
+// engine 侧 Projects / PinnedManifest / PreflightDeploy / AdapterCapabilities
+// 全是「每次重新读盘 + 发只读请求」的投影，自身带锁或不持有可变状态，
+// s.policy 构造后只读。因此推导（含大量网络往返）必须在 s.mu 之外进行——
+// 持锁推导会把所有 HTTP 端点串成排队风暴。
+func (s *Service) derivePlan(ctx context.Context, rec *Record, baseline Baseline) (*Plan, error) {
 	plan := &Plan{
 		Baseline:       baseline.label(),
 		PolicyVersion:  s.policy.Version(),
@@ -145,10 +148,11 @@ func (s *Service) derivePlan(ctx context.Context, rec *Record) (*Plan, error) {
 	}
 	s.addMigrationSteps(b, m, index)
 
-	plan.PlanDigest, err = computePlanDigest(plan.DeliveryDigest, plan.Baseline, plan.PolicyVersion, plan.Steps)
+	digest, err := computePlanDigest(plan.DeliveryDigest, plan.Baseline, plan.PolicyVersion, plan.Steps)
 	if err != nil {
 		return nil, err
 	}
+	plan.PlanDigest = digest
 	return plan, nil
 }
 
