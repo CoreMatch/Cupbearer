@@ -135,8 +135,29 @@ func (s *Service) Discover(ctx context.Context) error {
 	return nil
 }
 
+// Wake 按需触发一次发现：调用方（详情/批准/应用）在本地未命中时用它把刚
+// 提交到上游的交付立刻拉下来，不必等轮询 tick。两次强制发现至少间隔
+// wakeMinInterval，间隔内的重复调用直接返回 nil 不再打下游。未配置上游时
+// 返回 nil；Discover 的错误原样返回，调用方降级为日志即可。
+func (s *Service) Wake(ctx context.Context) error {
+	if !s.Enabled() {
+		return nil
+	}
+	s.wakeMu.Lock()
+	now := time.Now()
+	if !s.lastWake.IsZero() && now.Sub(s.lastWake) < wakeMinInterval {
+		s.wakeMu.Unlock()
+		return nil
+	}
+	s.lastWake = now
+	s.wakeMu.Unlock()
+	return s.Discover(ctx)
+}
+
 // autoApply 对策略判定为 auto-apply 且计划无阻断项的交付启动应用。
 // 应用本身仍是异步执行（单飞）；被占用（ErrBusy）时留待下一轮。
+// 走 applyOnce：这里的 ID 全部来自本地记录，不经按需发现（否则会与本层
+// 发现嵌套重入）。
 func (s *Service) autoApply(ctx context.Context) {
 	s.mu.Lock()
 	records, err := s.store.List()
@@ -155,7 +176,7 @@ func (s *Service) autoApply(ctx context.Context) {
 	s.mu.Unlock()
 
 	for _, item := range ready {
-		if _, err := s.Apply(ctx, item.id, "policy:"+item.rule); err != nil {
+		if _, err := s.applyOnce(ctx, item.id, "policy:"+item.rule); err != nil {
 			if errors.Is(err, ErrBusy) {
 				continue
 			}

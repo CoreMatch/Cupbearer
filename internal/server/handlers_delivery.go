@@ -50,6 +50,7 @@ func (h *Handler) GetDeployDeliveries(c *gin.Context) {
 }
 
 // GetDeployDelivery 返回一条交付的完整本地视图：处置、推导出的计划、批准状态与执行记录。
+// 三个端点都经 Service 的按需发现：刚提交、本地还没轮询到的交付不再返回 404。
 func (h *Handler) GetDeployDelivery(c *gin.Context) {
 	if h.deliveryDisabled(c) {
 		return
@@ -58,7 +59,7 @@ func (h *Handler) GetDeployDelivery(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "delivery not found"})
 		return
 	}
-	detail, err := h.deliveries.Get(c.Param("delivery"))
+	detail, err := h.deliveries.Get(c.Request.Context(), c.Param("delivery"))
 	if err != nil {
 		if errors.Is(err, delivery.ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "delivery not found"})

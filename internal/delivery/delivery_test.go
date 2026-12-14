@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -375,6 +376,13 @@ func (n *fakeNode) fetches(id string) int {
 	return n.fetchHits[id]
 }
 
+// lists 返回上游列表接口被调用的次数（按需发现的限速只看这个数）。
+func (n *fakeNode) lists() int {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return len(n.listHits)
+}
+
 func (n *fakeNode) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/deliveries", func(w http.ResponseWriter, r *http.Request) {
@@ -498,9 +506,11 @@ func newFixture(t *testing.T, rules ...models.DeliveryRule) *fixture {
 	return &fixture{t: t, node: node, server: srv, engine: engine, svc: svc, dir: dir}
 }
 
+// detail 读一次本地详情（不经按需发现）：用例都已先显式 Discover，
+// 走 Get 会让轮询式断言反复触发发现，把限速窗口搅浑。
 func (f *fixture) detail(id string) Detail {
 	f.t.Helper()
-	detail, err := f.svc.Get(id)
+	detail, err := f.svc.getOnce(id)
 	if err != nil {
 		f.t.Fatalf("get %s: %v", id, err)
 	}
@@ -511,13 +521,13 @@ func (f *fixture) waitState(id string, want State) Detail {
 	f.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		detail, err := f.svc.Get(id)
+		detail, err := f.svc.getOnce(id)
 		if err == nil && detail.State == want {
 			return *detail
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	detail, err := f.svc.Get(id)
+	detail, err := f.svc.getOnce(id)
 	f.t.Fatalf("delivery %s never reached state %s (last=%+v err=%v)", id, want, detail, err)
 	return Detail{}
 }
@@ -1337,6 +1347,123 @@ func TestAutoApplyRunsWithoutAHumanCall(t *testing.T) {
 	}
 }
 
+// --- 按需发现（wake） ---
+
+// TestWakeDiscoversAnUnknownDelivery 复现"上游刚提交、本地一个轮询 tick 都没
+// 跑到"：查一个未知 ID 不再是 404——先按需发现，第二轮必须拿到这条记录。
+func TestWakeDiscoversAnUnknownDelivery(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.node.publish(t, testManifest("20261214-0001", 1))
+
+	detail, err := f.svc.Get(context.Background(), "20261214-0001")
+	if err != nil {
+		t.Fatalf("get an undiscovered delivery: %v", err)
+	}
+	if detail.State != StatePendingApproval || detail.Plan == nil {
+		t.Fatalf("wake 后的详情 = %+v, want pending-approval 且带计划", detail)
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d, want 1（未命中只补一轮发现）", got)
+	}
+	if got := f.node.fetches("20261214-0001"); got != 1 {
+		t.Fatalf("fetched %d times, want 1（发现幂等）", got)
+	}
+	summaries, err := f.svc.List()
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(summaries) != 1 || summaries[0].DeliveryID != "20261214-0001" {
+		t.Fatalf("list = %+v, want wake 发现的这条交付已经落盘", summaries)
+	}
+
+	// 上游确实没有的 ID：补完发现仍然是 ErrNotFound，绝不伪造成功。
+	if _, err := f.svc.Get(context.Background(), "20261214-9999"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("get a delivery that does not exist = %v, want ErrNotFound", err)
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d after a second miss, want 1（限速窗口内不打下游）", got)
+	}
+}
+
+// TestWakeReachesApproveAndApply 批准与应用同样经按需发现：未命中时先把交付拉
+// 下来再按各自语义判定，调用方拿到的是 409 的理由而不是 404。
+func TestWakeReachesApproveAndApply(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.node.publish(t, testManifest("20261214-0001", 1))
+
+	_, approveErr := f.svc.Approve(context.Background(), "20261214-0001",
+		"sha256:"+strings.Repeat("0", 64), "tester", "")
+	changed, ok := approveErr.(*ErrPlanChanged)
+	if !ok || changed.Current == "" {
+		t.Fatalf("approve an undiscovered delivery = %v, want 按需发现后按摘要判定而不是 404", approveErr)
+	}
+	if _, err := f.svc.Apply(context.Background(), "20261214-0001", "tester"); err == nil {
+		t.Fatal("apply must refuse a plan that is not approved")
+	} else if errors.Is(err, ErrNotFound) {
+		t.Fatalf("apply an undiscovered delivery = %v, want 按需发现后按计划语义拒绝而不是 404", err)
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d, want 1（一次 wake 之后全部走本地）", got)
+	}
+
+	approved, err := f.svc.Approve(context.Background(), "20261214-0001", changed.Current, "tester", "")
+	if err != nil {
+		t.Fatalf("approve after wake: %v", err)
+	}
+	if approved.State != StateApproved {
+		t.Fatalf("state = %s, want %s", approved.State, StateApproved)
+	}
+	if _, err := f.svc.Apply(context.Background(), "20261214-0001", "tester"); err != nil {
+		t.Fatalf("apply after wake: %v", err)
+	}
+	f.waitState("20261214-0001", StateApplied)
+}
+
+// TestWakeIsRateLimited 连续未命中只允许打一次下游：上游提交后调用方会紧轮询，
+// 限速窗口（wakeMinInterval）内的重复 wake / Get 未命中不再触发发现。
+func TestWakeIsRateLimited(t *testing.T) {
+	f := newFixture(t)
+	f.node.publish(t, testManifest("20261214-0001", 1))
+
+	for i := 0; i < 10; i++ {
+		if _, err := f.svc.Get(context.Background(), "20261214-0009"); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("get miss %d = %v, want ErrNotFound", i, err)
+		}
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d after 10 misses, want 1（间隔内不打下游）", got)
+	}
+	for i := 0; i < 10; i++ {
+		if err := f.svc.Wake(context.Background()); err != nil {
+			t.Fatalf("wake %d: %v", i, err)
+		}
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d after 10 wakes, want 1", got)
+	}
+
+	// 限速窗口内上游新提交的交付仍然是 404：wake 被限速吞掉，一次也不打下游。
+	f.node.publish(t, testManifest("20261214-0002", 2))
+	if _, err := f.svc.Get(context.Background(), "20261214-0002"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("get inside the window = %v, want ErrNotFound", err)
+	}
+	if got := f.node.lists(); got != 1 {
+		t.Fatalf("upstream list calls = %d inside the window, want 1", got)
+	}
+
+	// 限速只延后发现、不丢发现：窗口一过就必须把它补上（拨回限速时钟，
+	// 免得用例真的等 2s）。
+	f.svc.wakeMu.Lock()
+	f.svc.lastWake = time.Time{}
+	f.svc.wakeMu.Unlock()
+	if _, err := f.svc.Get(context.Background(), "20261214-0002"); err != nil {
+		t.Fatalf("get after the throttle window: %v", err)
+	}
+	if got := f.node.lists(); got != 2 {
+		t.Fatalf("upstream list calls = %d, want 2（窗口结束后恢复发现）", got)
+	}
+}
+
 func TestDiscoveryDisabledWithoutUpstream(t *testing.T) {
 	engine := newFakeEngine(t.TempDir())
 	svc, err := New(Options{Config: models.DeliveryConfig{}, Engine: engine})
@@ -1348,6 +1475,12 @@ func TestDiscoveryDisabledWithoutUpstream(t *testing.T) {
 	}
 	if err := svc.Discover(context.Background()); err != nil {
 		t.Fatalf("discover must be a no-op: %v", err)
+	}
+	if err := svc.Wake(context.Background()); err != nil {
+		t.Fatalf("wake must be a no-op: %v", err)
+	}
+	if _, err := svc.Get(context.Background(), "20261214-0001"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("get without an upstream = %v, want ErrNotFound（不重试、不打下游）", err)
 	}
 	summaries, err := svc.List()
 	if err != nil {

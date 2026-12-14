@@ -114,7 +114,14 @@ type Service struct {
 	discoverMu sync.Mutex // 串行化发现
 	applyMu    sync.Mutex // 应用单飞
 	applying   bool
+
+	wakeMu   sync.Mutex // 保护按需发现的限速状态
+	lastWake time.Time  // 上一次按需触发发现的时间
 }
+
+// wakeMinInterval 是两次按需发现的最小间隔：上游提交交付后调用方会连续
+// 轮询详情/批准/应用，未命中即触发发现会把下游打成风暴，这里强制限速。
+const wakeMinInterval = 2 * time.Second
 
 // New 构造交付服务。配置非法（如未知处置值）直接报错，不静默降级。
 // upstream_base_url 为空时不装配上游、不轮询——行为与今天完全一致。
@@ -236,8 +243,50 @@ func (s *Service) List() ([]Summary, error) {
 	return out, nil
 }
 
-// Get 返回一条交付的详情视图；不存在返回 ErrNotFound。
-func (s *Service) Get(id string) (*Detail, error) {
+// Get 返回一条交付的详情视图；本地没有这条记录时先按需发现一次再重试，
+// 仍不存在才返回 ErrNotFound。
+func (s *Service) Get(ctx context.Context, id string) (*Detail, error) {
+	detail, err := s.getOnce(id)
+	if err == nil || !s.wakeRetry(ctx, err) {
+		return detail, err
+	}
+	return s.getOnce(id)
+}
+
+// Approve 批准当前计划。记录只在上游刚提交、本地尚未发现时先按需发现再重试。
+func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
+	detail, err := s.approveOnce(ctx, id, planDigest, approvedBy, comment)
+	if err == nil || !s.wakeRetry(ctx, err) {
+		return detail, err
+	}
+	return s.approveOnce(ctx, id, planDigest, approvedBy, comment)
+}
+
+// Apply 应用已批准的计划。同上：未找到先按需发现再重试一次。
+func (s *Service) Apply(ctx context.Context, id, caller string) (*Execution, error) {
+	exec, err := s.applyOnce(ctx, id, caller)
+	if err == nil || !s.wakeRetry(ctx, err) {
+		return exec, err
+	}
+	return s.applyOnce(ctx, id, caller)
+}
+
+// wakeRetry 判断这次失败是不是"本地还没发现"：是就触发一次按需发现并告诉
+// 调用方可以重试。发现失败只记日志（调用方按原错误降级），未配置上游时
+// 直接不重试。调用方必须已释放 s.mu——发现本身要落盘。
+func (s *Service) wakeRetry(ctx context.Context, err error) bool {
+	if !errors.Is(err, ErrNotFound) || !s.Enabled() {
+		return false
+	}
+	if wakeErr := s.Wake(ctx); wakeErr != nil {
+		log.Printf("delivery: on-demand discovery failed: %v", wakeErr)
+		return false
+	}
+	return true
+}
+
+// getOnce 读取一次本地记录，不触发发现。
+func (s *Service) getOnce(id string) (*Detail, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, err := s.load(id)
@@ -292,9 +341,9 @@ func (s *Service) load(id string) (*Record, error) {
 	return rec, nil
 }
 
-// Approve 批准当前计划。调用方必须给出它看到的 plan_digest：与当前计划
-// 不一致即 409（并把当前计划落盘，详情端点随之呈现新计划）。
-func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
+// approveOnce 执行一次批准（不含按需发现）：调用方必须给出它看到的
+// plan_digest：与当前计划不一致即 409（并把当前计划落盘，详情端点随之呈现新计划）。
+func (s *Service) approveOnce(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, err := s.load(id)

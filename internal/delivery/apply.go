@@ -10,12 +10,12 @@ import (
 	"HA-Cupbearer/internal/orchestrator"
 )
 
-// Apply 执行一条交付的计划：先重新推导计划并核对批准绑定（现实漂移即撤销
-// 批准、要求重新批准），再按计划顺序执行。变更前的前置条件复核就是这次
-// 重新推导——版本、端口、依赖、面板归属与适配器能力全部重新核对一遍。
-// 校验同步完成（拒绝即 400/409），执行异步进行，调用方拿到的执行记录
-// 初始为 running。
-func (s *Service) Apply(ctx context.Context, id, caller string) (*Execution, error) {
+// applyOnce 应用一次（不含按需发现，见 Apply）：先重新推导计划并核对批准
+// 绑定（现实漂移即撤销批准、要求重新批准），再按计划顺序执行。变更前的
+// 前置条件复核就是这次重新推导——版本、端口、依赖、面板归属与适配器能力
+// 全部重新核对一遍。校验同步完成（拒绝即 400/409），执行异步进行，调用方
+// 拿到的执行记录初始为 running。
+func (s *Service) applyOnce(ctx context.Context, id, caller string) (*Execution, error) {
 	s.mu.Lock()
 	rec, err := s.load(id)
 	if err != nil {
