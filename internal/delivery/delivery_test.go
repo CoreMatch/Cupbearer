@@ -1434,10 +1434,11 @@ func TestAutoApplyRunsWithoutAHumanCall(t *testing.T) {
 	}
 }
 
-// --- 按需发现（wake） ---
+// --- 未命中定向补拉（refill） ---
 
 // TestWakeDiscoversAnUnknownDelivery 复现"上游刚提交、本地一个轮询 tick 都没
-// 跑到"：查一个未知 ID 不再是 404——先按需发现，第二轮必须拿到这条记录。
+// 跑到"：查一个未知 ID 不再是 404——先按 ID 定向补拉这一条（不打全量 List），
+// 第二轮必须拿到这条记录。
 func TestWakeDiscoversAnUnknownDelivery(t *testing.T) {
 	f := newFixture(t, approveRule(RulePreviewPendingApproval))
 	f.node.publish(t, testManifest("20261214-0001", 1))
@@ -1447,33 +1448,63 @@ func TestWakeDiscoversAnUnknownDelivery(t *testing.T) {
 		t.Fatalf("get an undiscovered delivery: %v", err)
 	}
 	if detail.State != StatePendingApproval || detail.Plan == nil {
-		t.Fatalf("wake 后的详情 = %+v, want pending-approval 且带计划", detail)
+		t.Fatalf("补拉后的详情 = %+v, want pending-approval 且带计划", detail)
 	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d, want 1（未命中只补一轮发现）", got)
+	if got := f.node.lists(); got != 0 {
+		t.Fatalf("upstream list calls = %d, want 0（定向补拉不打全量发现）", got)
 	}
 	if got := f.node.fetches("20261214-0001"); got != 1 {
-		t.Fatalf("fetched %d times, want 1（发现幂等）", got)
+		t.Fatalf("fetched %d times, want 1（补拉幂等）", got)
 	}
 	summaries, err := f.svc.List()
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
 	if len(summaries) != 1 || summaries[0].DeliveryID != "20261214-0001" {
-		t.Fatalf("list = %+v, want wake 发现的这条交付已经落盘", summaries)
+		t.Fatalf("list = %+v, want 补拉的这条交付已经落盘", summaries)
 	}
 
-	// 上游确实没有的 ID：补完发现仍然是 ErrNotFound，绝不伪造成功。
+	// 上游确实没有的 ID：补拉仍然是 ErrNotFound，绝不伪造成功。
 	if _, err := f.svc.Get(context.Background(), "20261214-9999"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("get a delivery that does not exist = %v, want ErrNotFound", err)
 	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d after a second miss, want 1（限速窗口内不打下游）", got)
+	if got := f.node.fetches("20261214-9999"); got != 1 {
+		t.Fatalf("fetches of a nonexistent id = %d, want 1（只按 ID 试一次）", got)
 	}
 }
 
-// TestWakeReachesApproveAndApply 批准与应用同样经按需发现：未命中时先把交付拉
-// 下来再按各自语义判定，调用方拿到的是 409 的理由而不是 404。
+// TestTargetedRefillHealsACursorHole 游标越洞后（比失败项更新的成功项把水位抬
+// 过洞），全量发现永远不会回填洞里那条：详情未命中仍要能按 ID 单独补拉自愈，
+// 且不动游标。
+func TestTargetedRefillHealsACursorHole(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.node.publish(t, testManifest("20261214-0001", 1))
+	f.node.publish(t, testManifest("20261214-0002", 2))
+	f.node.failFetch("20261214-0002", 1)
+	if err := f.svc.Discover(context.Background()); err == nil {
+		t.Fatal("discover must report the failed ingest")
+	}
+	if cursor, err := f.svc.store.Cursor(); err != nil || cursor != 1 {
+		t.Fatalf("cursor = %d (err %v), want 1（失败即停，不越洞）", cursor, err)
+	}
+	// 复刻事故形态：游标被抬到 2，0002 从此不在任何全量发现的窗口里。
+	if err := f.svc.store.SaveCursor(2); err != nil {
+		t.Fatalf("save cursor: %v", err)
+	}
+	detail, err := f.svc.Get(context.Background(), "20261214-0002")
+	if err != nil {
+		t.Fatalf("get a delivery hidden behind a cursor hole: %v", err)
+	}
+	if detail.DeliveryID != "20261214-0002" {
+		t.Fatalf("refilled detail = %s, want 20261214-0002", detail.DeliveryID)
+	}
+	if cursor, err := f.svc.store.Cursor(); err != nil || cursor != 2 {
+		t.Fatalf("cursor = %d (err %v), want 2（补拉不动游标）", cursor, err)
+	}
+}
+
+// TestWakeReachesApproveAndApply 批准与应用同样经定向补拉：未命中时先把这一条
+// 交付拉下来再按各自语义判定，调用方拿到的是 409 的理由而不是 404。
 func TestWakeReachesApproveAndApply(t *testing.T) {
 	f := newFixture(t, approveRule(RulePreviewPendingApproval))
 	f.node.publish(t, testManifest("20261214-0001", 1))
@@ -1482,15 +1513,18 @@ func TestWakeReachesApproveAndApply(t *testing.T) {
 		"sha256:"+strings.Repeat("0", 64), "tester", "")
 	changed, ok := approveErr.(*ErrPlanChanged)
 	if !ok || changed.Current == "" {
-		t.Fatalf("approve an undiscovered delivery = %v, want 按需发现后按摘要判定而不是 404", approveErr)
+		t.Fatalf("approve an undiscovered delivery = %v, want 补拉后按摘要判定而不是 404", approveErr)
 	}
 	if _, err := f.svc.Apply(context.Background(), "20261214-0001", "tester"); err == nil {
 		t.Fatal("apply must refuse a plan that is not approved")
 	} else if errors.Is(err, ErrNotFound) {
-		t.Fatalf("apply an undiscovered delivery = %v, want 按需发现后按计划语义拒绝而不是 404", err)
+		t.Fatalf("apply an undiscovered delivery = %v, want 补拉后按计划语义拒绝而不是 404", err)
 	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d, want 1（一次 wake 之后全部走本地）", got)
+	if got := f.node.lists(); got != 0 {
+		t.Fatalf("upstream list calls = %d, want 0（定向补拉不打全量发现）", got)
+	}
+	if got := f.node.fetches("20261214-0001"); got != 1 {
+		t.Fatalf("fetches = %d, want 1（补拉一次落盘，后续全走本地）", got)
 	}
 
 	approved, err := f.svc.Approve(context.Background(), "20261214-0001", changed.Current, "tester", "")
@@ -1506,9 +1540,10 @@ func TestWakeReachesApproveAndApply(t *testing.T) {
 	f.waitState("20261214-0001", StateApplied)
 }
 
-// TestWakeIsRateLimited 连续未命中只允许打一次下游：上游提交后调用方会紧轮询，
-// 限速窗口（wakeMinInterval）内的重复 wake / Get 未命中不再触发发现。
-func TestWakeIsRateLimited(t *testing.T) {
+// TestRefillIsRateLimited 同一不存在的 ID 连打十次，只允许第一次打下游：
+// 提交后调用方会紧轮询，限速窗口（refillMinInterval）内的重复补拉不再取件。
+// 限速按 ID 独立——刚提交到上游的交付第一次查询就立刻拿到，不等任何全局窗口。
+func TestRefillIsRateLimited(t *testing.T) {
 	f := newFixture(t)
 	f.node.publish(t, testManifest("20261214-0001", 1))
 
@@ -1517,37 +1552,23 @@ func TestWakeIsRateLimited(t *testing.T) {
 			t.Fatalf("get miss %d = %v, want ErrNotFound", i, err)
 		}
 	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d after 10 misses, want 1（间隔内不打下游）", got)
+	if got := f.node.fetches("20261214-0009"); got != 1 {
+		t.Fatalf("upstream fetches of a missing id = %d after 10 misses, want 1（窗口内不打下游）", got)
 	}
-	for i := 0; i < 10; i++ {
-		if err := f.svc.Wake(context.Background()); err != nil {
-			t.Fatalf("wake %d: %v", i, err)
-		}
-	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d after 10 wakes, want 1", got)
+	if got := f.node.lists(); got != 0 {
+		t.Fatalf("upstream list calls = %d, want 0（未命中不触发全量发现）", got)
 	}
 
-	// 限速窗口内上游新提交的交付仍然是 404：wake 被限速吞掉，一次也不打下游。
+	// 新提交的交付不受别的 ID 限速影响：第一次查询即补拉落盘，后续走本地。
 	f.node.publish(t, testManifest("20261214-0002", 2))
-	if _, err := f.svc.Get(context.Background(), "20261214-0002"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("get inside the window = %v, want ErrNotFound", err)
-	}
-	if got := f.node.lists(); got != 1 {
-		t.Fatalf("upstream list calls = %d inside the window, want 1", got)
-	}
-
-	// 限速只延后发现、不丢发现：窗口一过就必须把它补上（拨回限速时钟，
-	// 免得用例真的等 2s）。
-	f.svc.wakeMu.Lock()
-	f.svc.lastWake = time.Time{}
-	f.svc.wakeMu.Unlock()
 	if _, err := f.svc.Get(context.Background(), "20261214-0002"); err != nil {
-		t.Fatalf("get after the throttle window: %v", err)
+		t.Fatalf("get a freshly published delivery: %v", err)
 	}
-	if got := f.node.lists(); got != 2 {
-		t.Fatalf("upstream list calls = %d, want 2（窗口结束后恢复发现）", got)
+	if _, err := f.svc.Get(context.Background(), "20261214-0002"); err != nil {
+		t.Fatalf("get after the refill: %v", err)
+	}
+	if got := f.node.fetches("20261214-0002"); got != 1 {
+		t.Fatalf("fetches = %d, want 1（落盘后不再打上游）", got)
 	}
 }
 
@@ -1562,9 +1583,6 @@ func TestDiscoveryDisabledWithoutUpstream(t *testing.T) {
 	}
 	if err := svc.Discover(context.Background()); err != nil {
 		t.Fatalf("discover must be a no-op: %v", err)
-	}
-	if err := svc.Wake(context.Background()); err != nil {
-		t.Fatalf("wake must be a no-op: %v", err)
 	}
 	if _, err := svc.Get(context.Background(), "20261214-0001"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("get without an upstream = %v, want ErrNotFound（不重试、不打下游）", err)

@@ -141,23 +141,28 @@ func (s *Service) Discover(ctx context.Context) error {
 	return nil
 }
 
-// Wake 按需触发一次发现：调用方（详情/批准/应用）在本地未命中时用它把刚
-// 提交到上游的交付立刻拉下来，不必等轮询 tick。两次强制发现至少间隔
-// wakeMinInterval，间隔内的重复调用直接返回 nil 不再打下游。未配置上游时
-// 返回 nil；Discover 的错误原样返回，调用方降级为日志即可。
-func (s *Service) Wake(ctx context.Context) error {
+// refill 是未命中时的定向补拉：只按交付 ID 从上游客拉这一条信封、验签落盘，
+// 不打全量 List，也不动游标。全量发现一次要逐条读盘加待批准批次重导（多秒
+// 起步），而调用方轮询未命中往往只需要这一条——尤其游标已经越洞时，升序发现
+// 永远不会回填洞里的交付，定向补拉是唯一自愈路径。同一 ID 两次补拉至少间隔
+// refillMinInterval：确实不存在的交付被持续轮询时不会反复打下游。
+func (s *Service) refill(ctx context.Context, id string) error {
 	if !s.Enabled() {
-		return nil
+		return fmt.Errorf("delivery refill %s: no upstream configured", id)
 	}
-	s.wakeMu.Lock()
+	s.refillMu.Lock()
 	now := time.Now()
-	if !s.lastWake.IsZero() && now.Sub(s.lastWake) < wakeMinInterval {
-		s.wakeMu.Unlock()
-		return nil
+	if seen, ok := s.refillAt[id]; ok && now.Sub(seen) < refillMinInterval {
+		s.refillMu.Unlock()
+		return fmt.Errorf("delivery refill %s is rate-limited until %s", id, seen.Add(refillMinInterval).Format(time.RFC3339))
 	}
-	s.lastWake = now
-	s.wakeMu.Unlock()
-	return s.Discover(ctx)
+	s.refillAt[id] = now
+	s.refillMu.Unlock()
+	env, err := s.upstream.Fetch(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.ingestEnvelope(ctx, UpstreamSummary{DeliveryID: id}, env)
 }
 
 // autoApply 对策略判定为 auto-apply 且计划无阻断项的交付启动应用。
@@ -193,6 +198,15 @@ func (s *Service) autoApply(ctx context.Context) {
 
 // ingest 取一条交付的签名信封、验签、落盘并做策略处置。
 func (s *Service) ingest(ctx context.Context, sum UpstreamSummary) error {
+	env, err := s.upstream.Fetch(ctx, sum.DeliveryID)
+	if err != nil {
+		return err
+	}
+	return s.ingestEnvelope(ctx, sum, env)
+}
+
+// ingestEnvelope 从已取回的信封开始落盘与处置（字段来源与理由见 ingest）。
+func (s *Service) ingestEnvelope(ctx context.Context, sum UpstreamSummary, env *model.Envelope) error {
 	rec := &Record{
 		DeliveryID:   sum.DeliveryID,
 		Seq:          sum.Seq,
@@ -203,10 +217,6 @@ func (s *Service) ingest(ctx context.Context, sum UpstreamSummary) error {
 		State:        StateDiscovered,
 	}
 
-	env, err := s.upstream.Fetch(ctx, sum.DeliveryID)
-	if err != nil {
-		return err
-	}
 	manifestValue, digest, verr := s.verify(sum.DeliveryID, env)
 	if verr != nil {
 		// 验签/结构不过关的交付必须留痕并拒绝，绝不静默忽略。

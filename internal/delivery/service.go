@@ -120,8 +120,8 @@ type Service struct {
 	applyMu    sync.Mutex // 应用单飞
 	applying   bool
 
-	wakeMu   sync.Mutex // 保护按需发现的限速状态
-	lastWake time.Time  // 上一次按需触发发现的时间
+	refillMu sync.Mutex           // 保护定向补拉的限速状态
+	refillAt map[string]time.Time // 每条交付上一次被定向补拉认领的时间
 
 	refreshedMu sync.Mutex           // 保护计划重导冷却窗口
 	refreshedAt map[string]time.Time // 每条记录上一次被认领重导计划的时间
@@ -134,9 +134,9 @@ const (
 	refreshConcurrency = 4
 )
 
-// wakeMinInterval 是两次按需发现的最小间隔：上游提交交付后调用方会连续
-// 轮询详情/批准/应用，未命中即触发发现会把下游打成风暴，这里强制限速。
-const wakeMinInterval = 2 * time.Second
+// refillMinInterval 是同一交付两次定向补拉的最小间隔：上游提交交付后调用方
+// 会连续轮询详情/批准/应用，未命中不限速就会反复打下游，这里强制限速。
+const refillMinInterval = 2 * time.Second
 
 // New 构造交付服务。配置非法（如未知处置值）直接报错，不静默降级。
 // upstream_base_url 为空时不装配上游、不轮询——行为与今天完全一致。
@@ -167,6 +167,7 @@ func New(opts Options) (*Service, error) {
 		policy:      policy,
 		resolve:     opts.ResolveArtifact,
 		refreshedAt: map[string]time.Time{},
+		refillAt:    map[string]time.Time{},
 	}
 	if s.resolve == nil {
 		s.resolve = defaultArtifactResolver
@@ -263,7 +264,7 @@ func (s *Service) List() ([]Summary, error) {
 // 仍不存在才返回 ErrNotFound。
 func (s *Service) Get(ctx context.Context, id string) (*Detail, error) {
 	detail, err := s.getOnce(id)
-	if err == nil || !s.wakeRetry(ctx, err) {
+	if err == nil || !s.wakeRetry(ctx, id, err) {
 		return detail, err
 	}
 	return s.getOnce(id)
@@ -272,7 +273,7 @@ func (s *Service) Get(ctx context.Context, id string) (*Detail, error) {
 // Approve 批准当前计划。记录只在上游刚提交、本地尚未发现时先按需发现再重试。
 func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comment string) (*Detail, error) {
 	detail, err := s.approveOnce(ctx, id, planDigest, approvedBy, comment)
-	if err == nil || !s.wakeRetry(ctx, err) {
+	if err == nil || !s.wakeRetry(ctx, id, err) {
 		return detail, err
 	}
 	return s.approveOnce(ctx, id, planDigest, approvedBy, comment)
@@ -281,21 +282,21 @@ func (s *Service) Approve(ctx context.Context, id, planDigest, approvedBy, comme
 // Apply 应用已批准的计划。同上：未找到先按需发现再重试一次。
 func (s *Service) Apply(ctx context.Context, id, caller string) (*Execution, error) {
 	exec, err := s.applyOnce(ctx, id, caller)
-	if err == nil || !s.wakeRetry(ctx, err) {
+	if err == nil || !s.wakeRetry(ctx, id, err) {
 		return exec, err
 	}
 	return s.applyOnce(ctx, id, caller)
 }
 
-// wakeRetry 判断这次失败是不是"本地还没发现"：是就触发一次按需发现并告诉
-// 调用方可以重试。发现失败只记日志（调用方按原错误降级），未配置上游时
-// 直接不重试。调用方必须已释放 s.mu——发现本身要落盘。
-func (s *Service) wakeRetry(ctx context.Context, err error) bool {
+// wakeRetry 判断这次失败是不是"本地还没发现"：是就定向补拉这一条交付并告诉
+// 调用方可以重试。补拉失败只记日志（调用方按原错误降级），未配置上游时直接
+// 不重试。调用方必须已释放 s.mu——补拉本身要落盘。
+func (s *Service) wakeRetry(ctx context.Context, id string, err error) bool {
 	if !errors.Is(err, ErrNotFound) || !s.Enabled() {
 		return false
 	}
-	if wakeErr := s.Wake(ctx); wakeErr != nil {
-		log.Printf("delivery: on-demand discovery failed: %v", wakeErr)
+	if refillErr := s.refill(ctx, id); refillErr != nil {
+		log.Printf("delivery: targeted refill failed: %v", refillErr)
 		return false
 	}
 	return true
