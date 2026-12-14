@@ -539,7 +539,9 @@ func (s *Service) verifyArtifactPin(ctx context.Context, svc model.DeliveryServi
 		ref.Project, ref.Channel, ref.Version, ref.Digest), true
 }
 
-// addProjectPreflightSteps 把某个项目的前置检查结论逐条落成步骤。
+// addProjectPreflightSteps 把某个项目的前置检查结论逐条落成步骤：OK 与
+// warning 都是非阻断步骤（warning 的 Detail 加 "warning: " 前缀留痕），只有
+// blocker 或未分级的失败才记为 plan blocker。
 func (s *Service) addProjectPreflightSteps(b *planBuilder, svc model.DeliveryService, view orchestrator.ProjectView, report *orchestrator.PreflightReport) {
 	counters := map[string]int{}
 	for _, res := range report.Results {
@@ -567,6 +569,14 @@ func (s *Service) addProjectPreflightSteps(b *planBuilder, svc model.DeliverySer
 			b.add(step)
 			continue
 		}
+		if res.Level == orchestrator.LevelWarning {
+			// warning 是提醒不是阻断（如编排器自身的 self-update）：照样进计划留痕，
+			// 但不记 blocker，否则这类交付被永久堵死在 pending。
+			step.Detail = "warning: " + res.Detail
+			b.add(step)
+			continue
+		}
+		// LevelBlocker 或未分级维持原语义：宁可拦下也不静默放行。
 		b.block(step)
 	}
 }

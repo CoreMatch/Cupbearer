@@ -1508,3 +1508,112 @@ func TestPlanBlocksUndeclaredCompanion(t *testing.T) {
 		t.Fatalf("state = %s, want %s", detail.State, StatePendingApproval)
 	}
 }
+
+// --- preflight 分级与计划组装 ---
+
+// setPreflightResults 覆盖假引擎给出的前置检查结论。
+func (f *fixture) setPreflightResults(results ...orchestrator.CheckResult) {
+	f.t.Helper()
+	f.engine.mu.Lock()
+	defer f.engine.mu.Unlock()
+	f.engine.preflight.Results = results
+}
+
+// warning 是提醒不是阻断（如编排器自身的 self-update）：必须落成非阻断步骤，
+// 交付仍可批准并应用，否则这类交付被永久堵死在 pending。
+func TestPlanKeepsPreflightWarningNonBlocking(t *testing.T) {
+	f := newFixture(t, approveRule(RulePreviewPendingApproval))
+	f.setPreflightResults(
+		orchestrator.CheckResult{Project: "svc-a", Name: "port", Level: "info", OK: true, Detail: "port 8080 (http) is free"},
+		orchestrator.CheckResult{Project: "svc-a", Name: "self-update", Level: orchestrator.LevelWarning,
+			Detail: "deploying this project restarts the orchestrator itself", DetailCode: "preflight_self_update"},
+	)
+	f.node.publish(t, testManifest("20261214-0001", 1))
+	if err := f.svc.Discover(context.Background()); err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	rec, err := f.svc.load("20261214-0001")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	pl, err := f.svc.derivePlan(context.Background(), rec)
+	if err != nil {
+		t.Fatalf("derive: %v", err)
+	}
+	if len(pl.Blockers) != 0 {
+		t.Fatalf("warning 不得升格为阻断项, blockers = %v", pl.Blockers)
+	}
+	warn, ok := stepByName(pl.Steps, "preflight-self-update")
+	if !ok {
+		t.Fatalf("warning 必须留在计划里留痕, steps = %+v", pl.Steps)
+	}
+	if !strings.HasPrefix(warn.Detail, "warning: ") || warn.DetailCode != "preflight_self_update" {
+		t.Fatalf("warning 步骤 = %+v, want \"warning: \" 前缀与原始 detail_code", warn)
+	}
+	if warn.Downtime || warn.Data || warn.ManualRecovery {
+		t.Fatalf("warning 步骤不得带上阻断标记: %+v", warn)
+	}
+
+	detail := f.detail("20261214-0001")
+	if strings.Contains(detail.PendingReason, "blocker") {
+		t.Fatalf("pending_reason = %q, want 无阻断措辞", detail.PendingReason)
+	}
+	if _, err := f.svc.Approve(context.Background(), "20261214-0001", detail.Plan.PlanDigest, "tester", ""); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if _, err := f.svc.Apply(context.Background(), "20261214-0001", "tester"); err != nil {
+		t.Fatalf("apply must accept a warning-only plan: %v", err)
+	}
+	applied := f.waitState("20261214-0001", StateApplied)
+	for _, step := range applied.Executions[0].Steps {
+		if !step.OK {
+			t.Fatalf("步骤 %s 记为失败: %s", step.Name, step.Detail)
+		}
+	}
+}
+
+// blocker 与未分级的失败维持原语义：进阻断项、应用被拒。
+func TestPlanStillBlocksOnPreflightBlocker(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		level orchestrator.CheckLevel
+	}{
+		{"显式 blocker", orchestrator.LevelBlocker},
+		{"未分级失败", ""},
+	} {
+		f := newFixture(t, approveRule(RulePreviewPendingApproval))
+		f.setPreflightResults(orchestrator.CheckResult{Project: "svc-a", Name: "env-file",
+			Level: tc.level, Detail: "/srv/svc-a/.env is missing", DetailCode: "preflight_env_file_missing"})
+		f.node.publish(t, testManifest("20261214-0001", 1))
+		if err := f.svc.Discover(context.Background()); err != nil {
+			t.Fatalf("%s: discover: %v", tc.name, err)
+		}
+		rec, err := f.svc.load("20261214-0001")
+		if err != nil {
+			t.Fatalf("%s: load: %v", tc.name, err)
+		}
+		pl, err := f.svc.derivePlan(context.Background(), rec)
+		if err != nil {
+			t.Fatalf("%s: derive: %v", tc.name, err)
+		}
+		found := false
+		for _, blocker := range pl.Blockers {
+			if strings.HasPrefix(blocker, "preflight-env-file: ") {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("%s: blockers = %v, want preflight-env-file", tc.name, pl.Blockers)
+		}
+		detail := f.detail("20261214-0001")
+		if _, err := f.svc.Approve(context.Background(), "20261214-0001", detail.Plan.PlanDigest, "tester", ""); err != nil {
+			t.Fatalf("%s: approve: %v", tc.name, err)
+		}
+		if _, err := f.svc.Apply(context.Background(), "20261214-0001", "tester"); err == nil {
+			t.Fatalf("%s: apply must refuse a blocked plan", tc.name)
+		}
+		if deploys, _ := f.engine.calls(); len(deploys) != 0 {
+			t.Fatalf("%s: 阻断计划不得产生变更, deploys = %v", tc.name, deploys)
+		}
+	}
+}
