@@ -461,6 +461,11 @@ func (o *Orchestrator) checkInstallPaths(ctx context.Context, m *manifest.Manife
 
 	if mode == "deploy" {
 		relDir := releaseDir(root, o.effectiveDeployVersion(ctx, m))
+		if !eff.isLegacyLayout() {
+			// 扁平 runtime-dir 没有版本目录：交付物以 <root>/<binary> 在位，
+			// 激活靠同目录 temp+rename，可写性判据落在承载目录本身。
+			relDir = filepath.Dir(flatExePath(m, eff))
+		}
 		detail, code, params, err := probeWritable(relDir)
 		if err != nil {
 			report.add(CheckResult{Project: m.Project, Name: "version-dir", Level: LevelBlocker,
@@ -486,7 +491,21 @@ func (o *Orchestrator) checkInstallPaths(ctx context.Context, m *manifest.Manife
 	}
 
 	link := currentLink(root)
-	if info, err := os.Lstat(link); err == nil {
+	if !eff.isLegacyLayout() {
+		// 扁平 runtime-dir 原地激活，不经 current 指针：同名的历史残留（例如迁移
+		// 后手工留下的文件）只提示，不得阻断部署——按历史布局判"原子切换不可能"
+		// 是误报。
+		if info, err := os.Lstat(link); err == nil && info.Mode()&os.ModeSymlink == 0 {
+			report.add(CheckResult{Project: m.Project, Name: "current-link", Level: LevelWarning,
+				Detail: fmt.Sprintf("%s exists but is not a symlink (%s); flat runtime dir activates %s in place, so it is ignored",
+					link, info.Mode(), filepath.Base(flatExePath(m, eff))),
+				DetailCode: "preflight_current_link_not_symlink", DetailParams: pvs("path", link, "mode", info.Mode().String())})
+		} else {
+			report.add(CheckResult{Project: m.Project, Name: "current-link", OK: true,
+				Detail:     "flat runtime dir: activates the in-place binary, no current pointer is used",
+				DetailCode: "preflight_current_link_absent", DetailParams: pvs("path", link)})
+		}
+	} else if info, err := os.Lstat(link); err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
 			report.add(CheckResult{Project: m.Project, Name: "current-link", Level: LevelBlocker,
 				Detail:     fmt.Sprintf("%s exists but is not a symlink (%s); atomic switch impossible", link, info.Mode()),
@@ -699,6 +718,11 @@ func (o *Orchestrator) checkPorts(ctx context.Context, m *manifest.Manifest, eff
 // 产物大小未知时降级为警告：落盘安全性仍由临时文件 + sha256 保证。
 func (o *Orchestrator) checkDiskSpace(ctx context.Context, m *manifest.Manifest, eff effective, report *PreflightReport) {
 	destDir := releaseDir(eff.root, o.effectiveDeployVersion(ctx, m))
+	if !eff.isLegacyLayout() {
+		// 扁平单元的产物字节落在 Cupbearer 存储的 release 目录，再原地安装进
+		// runtime-dir；按 releases/<version> 报路径会把预检指向不存在的目录。
+		destDir = o.storageReleaseDir(m.Project, o.effectiveDeployVersion(ctx, m))
+	}
 	checked, err := diskSpaceCheck(ctx, m, destDir, o.creds)
 	if err != nil {
 		report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelBlocker, Detail: err.Error(),

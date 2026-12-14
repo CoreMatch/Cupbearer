@@ -529,6 +529,11 @@ func TestPreflightSharedDataDirChecked(t *testing.T) {
 
 func TestPreflightCurrentNotSymlinkIsBlocker(t *testing.T) {
 	env := newPreflightEnv(t)
+	// 历史布局（盘上有 releases/）才由 current 软链承担原子切换，
+	// 此时 current 不是软链必须阻断。
+	if err := os.MkdirAll(filepath.Join(env.root, "releases"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(env.root, "current"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -540,6 +545,39 @@ func TestPreflightCurrentNotSymlinkIsBlocker(t *testing.T) {
 	}
 	if !strings.Contains(links[0].Detail, "not a symlink") {
 		t.Errorf("detail must explain the shape problem: %s", links[0].Detail)
+	}
+	if !strings.Contains(findResults(report, "version-dir")[0].Detail, filepath.Join("releases")) {
+		t.Errorf("legacy unit version-dir must probe the release directory: %+v", findResults(report, "version-dir"))
+	}
+}
+
+// 扁平 runtime-dir 原地激活，不经 current 指针：历史残留的同名文件只提示，
+// 且版本目录判据不得指向 releases/（否则按历史布局误判"原子切换不可能"）。
+func TestPreflightFlatLayoutIgnoresStrayCurrent(t *testing.T) {
+	env := newPreflightEnv(t)
+	if err := os.MkdirAll(env.root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// 既无 releases/ 也无 current 软链：detectLayout 判为扁平 runtime-dir。
+	if err := os.WriteFile(filepath.Join(env.root, "current"), []byte("leftover"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	report := runPreflight(t, env, "deploy")
+	links := findResults(report, "current-link")
+	if len(links) != 1 {
+		t.Fatalf("flat unit must still report the current-link surface, got %+v", links)
+	}
+	for _, b := range report.Blockers {
+		if b.Project == "svc-a" && (b.Name == "current-link" || b.Name == "version-dir") {
+			t.Fatalf("flat layout must not be blocked by legacy path shape: %+v", b)
+		}
+	}
+	if links[0].Level != LevelWarning || !strings.Contains(links[0].Detail, "flat runtime dir") {
+		t.Errorf("stray current file in a flat unit is a warning, got %+v", links[0])
+	}
+	if vd := findResults(report, "version-dir"); len(vd) != 1 || strings.Contains(vd[0].Detail, filepath.Join("releases")) {
+		t.Errorf("flat unit version-dir must not reference releases/: %+v", vd)
 	}
 }
 
