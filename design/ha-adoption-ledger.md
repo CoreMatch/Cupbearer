@@ -447,13 +447,45 @@ seq7 winnerproxy、seq4 haskinlib 各走生产 plan→approve→apply 至 applie
 
 遗留项：
 
-1. **yggdrasil-api 半迁移需 DBA 决断**：000004 迁移硬编码无前缀约束名、`wrapReader` 只改表名不改约束名；前 2 条 ALTER 已生效（`profile_id` 列已加），直接重试会先撞 1060 Duplicate column。数据未损（回滚至 1.3.0 二进制在位、healthy），迁移 SQL 需人工裁定后重放。
-2. seq1/9/11/12/13 五条历史 pending 记录留档（均已被后续 seq 取代或属 tinyvisor 旧口径），是否作废待裁。
-3. 已跟踪证据文件 `t4-publish.sh:5` 含明文 sshpass 口令，待统一脱敏（t5/t7 系列已按「令牌现场读取」口径干净）。
-4. Avalon 脏文档（`docs/DISTRIBUTION.md`、`docs/HELPER-PROTOCOL.md`）口径未随 helper-ready 裁示同步；Avalon facts data 路径旧口径另议。
+1. **yggdrasil-api 半迁移需 DBA 决断**：000004 迁移硬编码无前缀约束名、`wrapReader` 只改表名不改约束名；前 2 条 ALTER 已生效（`profile_id` 列已加），直接重试会先撞 1060 Duplicate column。数据未损（回滚至 1.3.0 二进制在位、healthy），迁移 SQL 需人工裁定后重放。（**第六段已处置**：用户授权直接操作 MySQL，见 6-1。）
+2. seq1/9/11/12/13 五条历史 pending 记录留档（均已被后续 seq 取代或属 tinyvisor 旧口径），是否作废待裁。（**第六段已作废**，见 6-2。）
+3. 已跟踪证据文件 `t4-publish.sh:5` 含明文 sshpass 口令，待统一脱敏（t5/t7 系列已按「令牌现场读取」口径干净）。（**第六段给出方案待批**，见 6-4。）
+4. Avalon 脏文档（`docs/DISTRIBUTION.md`、`docs/HELPER-PROTOCOL.md`）口径未随 helper-ready 裁示同步；Avalon facts data 路径旧口径另议。（**第六段已收口**，见 6-3。）
 5. `/var/tmp/gopids/cupbearer.pid` 属主 `root:root` 644：hasd 以 run_user=root 运行后的合理漂移，记录在案。
 - 遗留项 4、5、6、7（avalon/cascade 首部署、ha-cupbearer 自交付、前端归档、插件宿主侧安装证据）：**未做**，原因不变。
 
 ### 证据清单（`design/phaseF-evidence/phase4/`，8 份）
 
 `pre.json`（重启前基线：pid/etime/exe/cwd/cmdline/监听/healthz/keyring/manifests/status/交付空表/preflight 23 项与锚点提及 22）、`restart.json`（配置自检、注释替换、三份 `.bak.phase4-*` 摘要、TERM 退出秒数、端口释放、新 pid 与 pid 文件）、`post.json`（重启后同口径复采：pid 文件属主复原、healthz、keyring、manifests、节点交付首批 6 条、preflight 1 项与锚点提及 0、原站采集留痕）、`units.json`（winnerproxy/haskinlib 真实 pid、`/proc/*/exe` sha256、端口、健康、目录）、`align.json`（节点副本改前/改后行、备份、hrpauth 状态前后、preflight 复核）、`final.json`（终态汇总：进程/端口/healthz/keyring/manifests/12 条交付逐条状态与目标服务/13 单元/演练三单元取证/备份清单）、`archive.json`（`/www/phaseF3` 移位前后文件数、目录数、条目摘要对照）、`post.stdout`（重启后采集回显）。入库前对 `design/phaseF-evidence/` 全树（679 处摘要级命中逐类判定）与本段 diff 扫描：部署令牌**值**、私钥材料、`client_secret` 值、数据库口令、其它口令值——命中 **0**（取证脚本只落键名、长度与摘要前 8 位）；余下命中全部是 sha256/md5 摘要、git 短哈希，以及公开锚点本身（`keyring_root` 出现在 `pre.json`/`post.json`/`post.stdout`，属原站 `/v1/keyring` 公开派生的在册公开材料）。扫描过程中本段一度把口令明文写进本节，已在提交前删除并复扫确认——记此一句以防后人以为扫描是走过场。
+
+## 附注：生产切换第六段（2026-12-14）
+
+依据用户对第五段遗留项 1–4 的裁示：①「there is only 1 deployment all around the world」→ 授权直接操作生产 MySQL 补全 ygg 迁移；②五条历史 pending 一律作废；③口令泄漏问处理方案（待批，未动）；④Avalon 文档与 facts 口径直接处理。证据目录 `design/phaseF-evidence/phase6/`（t6/t7/t8/t9＋phase6.sh；节点侧 `/www/phaseF6/`）。
+
+### 6-1 yggdrasil：直接修库补全 000004 ＋ seq3 重放 applied
+
+- 根因坐实：`HRPAuth-Yggdrasil-API controllers/startup_controller.go` 的 `prefixedSource.wrapReader` 只重写反引号表名、不改约束/索引名，而 MariaDB 建 FK 时自动命名为 `haygg_profile_keys_ibfk_1`，迁移 SQL 的 `DROP FOREIGN KEY profile_keys_ibfk_1` 报 1091，000004 停在 dirty。
+- 备份先行：`mysqldump` 三表＋schema_migrations → `/www/backup/phaseF6/ygg-pre-final-1797231113.sql`（256 行，复核在位）。
+- 按现场真实对象名手工执行 000004 后半段（profile_keys 去 account_id/FK/索引、`profile_id NOT NULL`＋`uk_profile_keys_profile_id`＋新 FK `profile_keys_ibfk_2` CASCADE；accounts 删 `uk_accounts_mojang_uuid`＋mojang_uuid/mbe/skin_sync/skin_sync_mark），随后 `UPDATE haygg_schema_migrations SET version=4, dirty=0`。终态核验见 `t7-db-final.txt`（42 profiles 未损）。
+- **failed 非终态**：交付链直接重放 seq3——approve 首撞 409 plan_changed（`sha256:7954401d…` → `sha256:5d672a11…`，DB 现实已变所致），按新 digest 复批后 apply → exec `20261214-065237` done（switch run `20261214-065240` deployed ＋ verify-health 10 步全过），seq3 **applied**。运行时终验（`t8-ygg-final.txt`）：pid 403620 监听 :2770、HTTP 200、binary sha256 `8b952ecf9ec6…` 与在册一致、13/13 单元、blockers=0。
+- 遗留建议（未回改仓）：`database/migrations/000004_*.sql` 应改为幂等＋前缀安全写法（现场已置 (4,0) 不会再跑，属新部署防复发项）。
+
+### 6-2 五条历史 pending 作废
+
+- 机制：无 HTTP 作废端点，按 `internal/delivery` 语义（发现循环对已知 delivery_id 直接跳过、refreshPending 只动 pending-approval 且跳过 DecisionReject），直接改 `records/<delivery-id>.json`（tmp＋os.replace 原子写）即稳定生效：`state=rejected`、`policy.decision=reject`、pending_reason 记用户裁示、清 approval、`requires_human_approval=false`、notes 留痕。改前整目录备份（`records.bak-void-*`）。
+- 对象：seq1=`ci-a6515a…`、seq9=`ci-b5bdae…`、seq11=`ci-9931e9…`、seq12=`ci-3a5745…`、seq13=`ci-265e49…`（写前均为 pending-approval/decision wait）。
+- 复验（写后 40s，跨一轮 refreshPending）：五条 records 仍 rejected；live 列表 **applied 11 / failed 2 / rejected 5 / pending 0**（failed＝seq14/15，均有自动回滚兜底，留档）。
+
+### 6-3 Avalon 文档与 facts 口径收口
+
+- 脏文档即 helper-attached/v4 现状修正本身：`docs/DISTRIBUTION.md`（构建 JAVA_HOME 实态、升级双组件口径）＋ `docs/HELPER-PROTOCOL.md`（v2/v2-ext 旧表述 → v4 信封）→ 提交 **cc00d54** 推送；README 两脏文件按纪律未裹入。
+- facts data 路径旧口径：`deploy-manifest.yaml` 的 `facts.data_dirs: ./data`、`facts.config: data/Config.json` 是相对 shared 基准的旧写法，与 install-root 消费面（`protected_paths` 同基准、discovery `filepath.IsLocal`）不符 → 统一为 `shared/data` / `shared/data/Config.json`，baremetal 段「口径偏差」注记改写为已统一说明 → 提交 **dd030cf** 推送。
+- 节点副本重导入：沿用「直接写盘」口径（API 重导入会撞 `project_duplicate`）——`imported-manifests/avalon.yaml` 改前备份（`.bak-phase6-*`），正文与仓内逐字一致、仅保留节点 `service_version: "90751f9"` 与头注释；写后复核 hasd 正常装载（13/13、avalon healthy、active `ci-2b7d81b08f7e-4d8ce88f5d89`、blockers=0）。
+
+### 6-4 t4-publish.sh 明文口令：处理方案（待用户定夺）
+
+该口令（生产 root SSH）已公开记录在工作区 `AGENTS.md` 生产环境节，属内网演示级稳定凭据、非真泄漏，历史重写收益有限。选项：(a) 增量脱敏——t4-publish.sh 现文件改为现场读 `AGENTS.md`/环境变量，新证据一律不落明文（历史 commit 仍含值）；(b) git filter-repo 重写历史＋force push（重、需明确批准）；(c) 轮换口令（波及全部自动化，不建议）。推荐 (a)；未执行，待批。
+
+### 6-5 终态
+
+各仓 HEAD（unpushed=0）：Cupbearer 本段收口提交、Avalon **dd030cf**、Cascade fe3deb1、ygg 未动。生产：13/13 healthy、preflight blockers=0/warnings=0、交付台账 18 条＝**applied 11（seq2/3/4/5/6/7/8/10/16/17/18）＋ failed 2（seq14/15）＋ rejected 5（seq1/9/11/12/13）**，pending 清零；ygg 与 hasd 修复细节见 6-1/6-2。第五段遗留 1–4 全部处置（4 之方案见 6-4），遗留 5（cupbearer.pid 属主漂移）维持记录在案。
