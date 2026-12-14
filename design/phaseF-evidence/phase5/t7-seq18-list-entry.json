@@ -1,0 +1,15 @@
+{
+ "delivery_id": "ci-02b00d079ea71b47f5881273799696b7db5e9e24",
+ "seq": 18,
+ "environment": "production",
+ "issued_at": "2026-12-14T06:30:37Z",
+ "discovered_at": "2026-12-14T06:33:08.788988663Z",
+ "state": "pending-approval",
+ "policy_decision": "wait",
+ "matched_rule": "prod-ci-manual-approve",
+ "pending_reason": "plan sha256:baf70f690007 derived; waiting for an approval call that carries this plan_digest",
+ "pending_reason_code": "delivery_awaiting_approval",
+ "pending_reason_params": {
+  "plan_digest": "sha256:baf70f690007d2fafd3841666c0e920a8afe93731be8f635e44401b394fda2e7"
+ }
+}

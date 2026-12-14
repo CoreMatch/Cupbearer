@@ -1,0 +1,248 @@
+{
+ "data": {
+  "count": 18,
+  "deliveries": [
+   {
+    "delivery_id": "ci-02b00d079ea71b47f5881273799696b7db5e9e24",
+    "seq": 18,
+    "environment": "production",
+    "issued_at": "2026-12-14T06:30:37Z",
+    "discovered_at": "2026-12-14T06:33:08.788988663Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:baf70f690007 derived; waiting for an approval call that carries this plan_digest",
+    "pending_reason_code": "delivery_awaiting_approval",
+    "pending_reason_params": {
+     "plan_digest": "sha256:baf70f690007d2fafd3841666c0e920a8afe93731be8f635e44401b394fda2e7"
+    }
+   },
+   {
+    "delivery_id": "ci-7d678da77393d428790540735e1d4f31603b1f74",
+    "seq": 17,
+    "environment": "production",
+    "issued_at": "2026-12-14T06:17:49Z",
+    "discovered_at": "2026-12-14T06:18:08.78872044Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-40ad4f2511a28aeaf621feceecf49af5564901af",
+    "seq": 16,
+    "environment": "production",
+    "issued_at": "2026-12-14T06:04:48Z",
+    "discovered_at": "2026-12-14T06:04:56.150416997Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-ec93c5a1ade24a9a4cc86d687e1065666c40ed72",
+    "seq": 15,
+    "environment": "production",
+    "issued_at": "2026-12-14T05:35:32Z",
+    "discovered_at": "2026-12-14T05:39:56.157937533Z",
+    "state": "failed",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "step verify-health-cascade failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>[GIN] 2026/12/14 - 05:24:14 | 200 | 48.609µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:24:14 | 404 | 58.038µs |       127.0.0.1 | GET      \"/health\"<br>[GIN] 2026/12/14 - 05:26:55 | 200 | 50.076µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:27:21 | 200 | 57.689µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:30:49 | 200 | 47.212µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:31:18 | 200 | 59.924µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:36:15 | 200 | 47.422µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:36:47 | 200 |   70.4µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:46 | 200 |  43.93µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:52 | 200 | 46.235µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 05:55:52 | 404 | 100.221µs |       127.0.0.1 | GET      \"/health\"<br>[GIN] 2026/12/14 - 06:03:36 | 200 | 72.844µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:11:53 | 200 | 74.171µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:14:32 | 200 | 104.203µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:19:51 | 200 | 44.488µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:20:29 | 200 | 78.781µs |       127.0.0.1 | GET      \"/healthz\"<br>[GIN] 2026/12/14 - 06:21:03 | 200 | 76.755µs |       127.0.0.1 | GET      \"/healthz\"<br>[cascade] 2026/12/14 06:21:04.870979 [db] warning: golang-migrate failed: create migration driver: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub, falling back to GORM AutoMigrate<br>[cascade] 2026/12/14 06:21:04.871102 failed to open database: open database: Binary was compiled with 'CGO_ENABLED=0', go-sqlite3 requires cgo to work. This is a stub)",
+    "pending_reason_code": "delivery_apply_failed",
+    "pending_reason_params": {
+     "execution_id": "20261214-062057",
+     "manual_recovery": false,
+     "step": "verify-health-cascade"
+    }
+   },
+   {
+    "delivery_id": "ci-d8143b1e2c11bcddd873b8df1cb8cc9ccadaeef4",
+    "seq": 14,
+    "environment": "production",
+    "issued_at": "2026-12-14T05:34:47Z",
+    "discovered_at": "2026-12-14T05:34:56.149719848Z",
+    "state": "failed",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "step switch-avalon failed: orchestration run 20261214-053629 finished failed for project avalon: outcome failed (smoke verification failed after health; auto-rolled back to 90751f9; restored release failed verification); pipeline resolve=ok, artifact=ok, ensure-shared=ok, snapshot=ok, verify-unit=ok, activate=ok, ensure-script=ok, restart=ok, health=ok, smoke=failed, auto-rollback=ok, auto-rollback-verify=failed",
+    "pending_reason_code": "delivery_apply_failed",
+    "pending_reason_params": {
+     "execution_id": "20261214-053626",
+     "manual_recovery": false,
+     "step": "switch-avalon"
+    }
+   },
+   {
+    "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+    "seq": 13,
+    "environment": "production",
+    "issued_at": "2026-12-14T05:06:09Z",
+    "discovered_at": "2026-12-14T05:09:56.161920646Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:8eb7145a3b22 derived; waiting for an approval call that carries this plan_digest",
+    "pending_reason_code": "delivery_awaiting_approval",
+    "pending_reason_params": {
+     "plan_digest": "sha256:8eb7145a3b2256e8822f1528125fbc30db9d6583a19af5d78648202a19e6796a"
+    }
+   },
+   {
+    "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+    "seq": 12,
+    "environment": "production",
+    "issued_at": "2026-12-14T01:04:57Z",
+    "discovered_at": "2026-12-14T03:17:30.85275175Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:5ecb91859f4f has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+      "verify-topology-cascade: the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+     ],
+     "plan_digest": "sha256:5ecb91859f4f28122edecc9a1243864218c470ea5a8a3304835594b1a758fac7"
+    }
+   },
+   {
+    "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+    "seq": 11,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:06Z",
+    "discovered_at": "2026-12-14T03:17:40.393947107Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:77ad748ebf89 derived; waiting for an approval call that carries this plan_digest",
+    "pending_reason_code": "delivery_awaiting_approval",
+    "pending_reason_params": {
+     "plan_digest": "sha256:77ad748ebf890206f3269206331fc35dd58e28373cbf5c3321a344ee2b402833"
+    }
+   },
+   {
+    "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+    "seq": 10,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:06Z",
+    "discovered_at": "2026-12-14T03:17:49.945214897Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+    "seq": 9,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:17:59.578561838Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:b00d49c96264 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+      "verify-topology-avalon: the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+     ],
+     "plan_digest": "sha256:b00d49c9626455b50bd9dee9412a27f5b3c8b734c49b3d2d20aa712d5f49f14b"
+    }
+   },
+   {
+    "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+    "seq": 8,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:09.158727636Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+    "seq": 7,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:18.748554608Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+    "seq": 6,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:28.494217876Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+    "seq": 5,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:38.096894289Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+    "seq": 4,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:47.632811954Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+    "seq": 3,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:18:57.226760019Z",
+    "state": "failed",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "step verify-health-hrpauth-yggdrasil-api failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_keys`<br>  DROP FOREIGN KEY `profile_keys_ibfk_1`,<br>  DROP INDEX `uk_profile_keys_account_id`,<br>  DROP COLUMN `account_id`,<br>  MODIFY COLUMN `profile_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,<br>  ADD UNIQUE KEY `uk_profile_keys_profile_id` (`profile_id`),<br>  ADD CONSTRAINT `profile_keys_ibfk_2` FOREIGN KEY (`profile_id`) REFERENCES `haygg_profiles` (`id`) ON DELETE CASCADE;<br><br>-- Retire the account-level identity columns.<br>ALTER TABLE `haygg_accounts`<br>  DROP INDEX `uk_accounts_mojang_uuid`,<br>  DROP COLUMN `mojang_uuid`,<br>  DROP COLUMN `mbe`,<br>  DROP COLUMN `skin_sync`,<br>  DROP COLUMN `skin_sync_mark`;<br> (details: Error 1091 (42000): Can't DROP FOREIGN KEY `profile_keys_ibfk_1`; check that it exists))",
+    "pending_reason_code": "delivery_apply_failed",
+    "pending_reason_params": {
+     "execution_id": "20261214-045421",
+     "manual_recovery": false,
+     "step": "verify-health-hrpauth-yggdrasil-api"
+    }
+   },
+   {
+    "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+    "seq": 2,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "discovered_at": "2026-12-14T03:19:06.749900038Z",
+    "state": "applied",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve"
+   },
+   {
+    "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+    "seq": 1,
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:02Z",
+    "discovered_at": "2026-12-14T03:19:16.303577367Z",
+    "state": "pending-approval",
+    "policy_decision": "wait",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:9308b9b07430 derived; waiting for an approval call that carries this plan_digest",
+    "pending_reason_code": "delivery_awaiting_approval",
+    "pending_reason_params": {
+     "plan_digest": "sha256:9308b9b07430c8b8adb12aa1ea87975ea0608c347193ae33fc0ad53e913c3fd5"
+    }
+   }
+  ]
+ },
+ "message": "deliveries listed",
+ "success": true
+}

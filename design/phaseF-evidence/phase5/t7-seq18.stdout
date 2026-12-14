@@ -1,0 +1,8 @@
+discovered seq=18 state=pending-approval pending_reason=delivery_awaiting_approval pin=None
+detail_http=200 plan_digest=sha256:baf70f690007d2fafd3841666c0e920a8afe93731be8f635e44401b394fda2e7 blockers=null
+approve_http=200 msg=plan approved
+apply_http=202 msg=apply started
+apply_run_hint=None
+run=None status=None outcome=None active=None
+steps=[]
+DRIVER_RC=0

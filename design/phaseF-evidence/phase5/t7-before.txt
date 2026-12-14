@@ -1,0 +1,13 @@
+=== collect ts: 2026-12-14T06:31:14+00:00
+--- cascade procs ---
+ 397071       1 www      Mon Dec 14 06:21:08 2026 ./cascade
+PID=397071
+lrwxrwxrwx 1 www www 0 Dec 14 06:21 /proc/397071/exe -> /www/wwwroot/casc/cascade
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /proc/397071/exe
+--- disk binary ---
+183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c  /www/wwwroot/casc/cascade
+--- listen ---
+LISTEN 0      4096               *:8080             *:*    users:(("cascade",pid=397071,fd=11))                                                                                                          
+LISTEN 0      4096               *:5123             *:*    users:(("cascade",pid=397071,fd=13))                                                                                                          
+--- healthz ---
+healthz_http=200

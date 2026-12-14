@@ -1,0 +1,13 @@
+{
+ "data": {
+  "id": "20261214-063431",
+  "plan_digest": "sha256:baf70f690007d2fafd3841666c0e920a8afe93731be8f635e44401b394fda2e7",
+  "state": "running",
+  "started_at": "2026-12-14T06:34:31.731163155Z",
+  "notes": [
+   "preconditions re-validated before execution against plan sha256:baf70f690007d2fafd3841666c0e920a8afe93731be8f635e44401b394fda2e7"
+  ]
+ },
+ "message": "apply started",
+ "success": true
+}
