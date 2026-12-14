@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"HA-Cupbearer/internal/artifact"
 	"HA-Cupbearer/internal/config"
 	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/models"
@@ -695,6 +696,28 @@ func TestPreflightDiskUnknownSizeIsWarning(t *testing.T) {
 	disks := findResults(report, "disk-space")
 	if len(disks) != 1 || disks[0].OK || disks[0].Level != LevelWarning {
 		t.Fatalf("unknown artifact size must be a warning, got %+v", disks)
+	}
+}
+
+func TestPreflightGrailUnresolvedSizeIsDiskWarning(t *testing.T) {
+	// 同一根因不得双报：grail 解析失败由 artifact 项阻断，磁盘项只报"未预检"。
+	env := newPreflightEnv(t)
+	orig := diskSpaceCheck
+	diskSpaceCheck = func(ctx context.Context, m *manifest.Manifest, destDir string, creds *config.Credentials) (bool, error) {
+		return false, fmt.Errorf("%w: no grail root public key in credentials file", artifact.ErrGrailSizeUnresolved)
+	}
+	defer func() { diskSpaceCheck = orig }()
+
+	report := runPreflight(t, env, "deploy")
+	disks := findResults(report, "disk-space")
+	if len(disks) != 1 || disks[0].OK || disks[0].Level != LevelWarning {
+		t.Fatalf("unresolved grail size must be a warning, not a blocker: %+v", disks)
+	}
+	if disks[0].DetailCode != "preflight_disk_space_unknown" {
+		t.Errorf("detail code = %q, want preflight_disk_space_unknown", disks[0].DetailCode)
+	}
+	if !strings.Contains(disks[0].Detail, "grail root public key") {
+		t.Errorf("detail must still carry the real cause: %s", disks[0].Detail)
 	}
 }
 

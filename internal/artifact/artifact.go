@@ -16,6 +16,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -249,6 +250,13 @@ func verifyLocalArtifact(m *manifest.Manifest) (string, error) {
 	return got, nil
 }
 
+// ErrGrailSizeUnresolved 标记"grail 产物大小拿不到是因为解析/验签本身失败"。
+// 这类失败的真实原因归产物检查上报（preflight 的 artifact 项），磁盘预检只是
+// 复用了同一次解析；若原样冒泡，同一根因会被记成两条阻断、且 disk-space 码
+// 掩盖真因（生产实测：缺信任锚时 11 个单元各报 artifact + disk-space 双错）。
+// 调用方据此把磁盘项降级为警告，阻断仍由 artifact 项承担。
+var ErrGrailSizeUnresolved = errors.New("grail artifact unresolved")
+
 // EnsureDiskSpaceFor 是部署前置检查（preflight）复用的磁盘空间预检：
 // 能确定产物大小时校验 destDir 可用空间（含余量），不足返回带差额的错误。
 // 返回值 checked 表示空间是否实际得到校验——产物大小未知（如 ci_release
@@ -313,7 +321,7 @@ func artifactSize(ctx context.Context, m *manifest.Manifest, creds *config.Crede
 	case "grail":
 		art, err := ResolveGrailArtifact(ctx, m, creds)
 		if err != nil {
-			return 0, false, err
+			return 0, false, fmt.Errorf("%w: %v", ErrGrailSizeUnresolved, err)
 		}
 		if art.size <= 0 {
 			return 0, false, nil

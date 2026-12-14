@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -195,6 +196,19 @@ func TestEnsureDiskSpaceFor_UnknownSizeNotChecked(t *testing.T) {
 	}
 	if checked {
 		t.Error("unknown artifact size must not be reported as checked")
+	}
+}
+
+func TestEnsureDiskSpaceFor_GrailResolutionFailureIsTagged(t *testing.T) {
+	// 缺信任锚时 grail 解析失败：错误必须带 ErrGrailSizeUnresolved 标记，
+	// 让 preflight 把磁盘项降级为警告（真因归 artifact 项，不再双报阻断）。
+	m := grailManifest("http://127.0.0.1:1", "svc-g", "ci")
+	checked, err := EnsureDiskSpaceFor(context.Background(), m, t.TempDir(), nil)
+	if err == nil || checked {
+		t.Fatalf("expected resolution failure, got checked=%v err=%v", checked, err)
+	}
+	if !errors.Is(err, ErrGrailSizeUnresolved) {
+		t.Errorf("failure must be tagged for the caller: %v", err)
 	}
 }
 

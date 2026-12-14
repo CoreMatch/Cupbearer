@@ -725,6 +725,15 @@ func (o *Orchestrator) checkDiskSpace(ctx context.Context, m *manifest.Manifest,
 	}
 	checked, err := diskSpaceCheck(ctx, m, destDir, o.creds)
 	if err != nil {
+		if errors.Is(err, artifact.ErrGrailSizeUnresolved) {
+			// grail 解析失败已在 artifact 项阻断（同一根因）：磁盘项只报告"未预检"，
+			// 否则 disk-space_failed 会把真因（信任锚/上游不可达）挤到一边。
+			report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelWarning,
+				Detail:     "artifact size unresolved, disk space not prechecked: " + err.Error(),
+				DetailCode: "preflight_disk_space_unknown",
+				DetailParams: pvs("source", m.Baremetal.Artifact.Source, "error", err.Error())})
+			return
+		}
 		report.add(CheckResult{Project: m.Project, Name: "disk-space", Level: LevelBlocker, Detail: err.Error(),
 			DetailCode: "preflight_disk_space_failed", DetailParams: pvs("path", destDir, "error", err.Error())})
 		return
