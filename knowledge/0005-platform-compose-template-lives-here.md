@@ -72,8 +72,9 @@ Record the arrangement and its boundary:
 ## Evidence
 
 - `deploy/docker-compose.yml` — full orchestration; published-image pins
-  (`deploy/docker-compose.yml (field: services)`); external DB/Redis note
-  (`deploy/docker-compose.yml (field: MySQL / Redis)`).
+  (`deploy/docker-compose.yml (field: services)`); external database and Redis environment
+  (`deploy/docker-compose.yml (field: DB_HOST)`,
+  `deploy/docker-compose.yml (field: REDIS_HOST)`).
 - `deploy/docker-compose.build.yml` — opt-in local-build override
   (`deploy/docker-compose.build.yml (field: context: ../)`).
 - `deploy/.env.example` — deployment-scoped values.

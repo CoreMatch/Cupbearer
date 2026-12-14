@@ -39,6 +39,10 @@ Use `certificates` to import local full-chain and private-key PEM files after de
 
 For subsequent releases, the [reusable CI workflow](.github/workflows/panel-ci.yml) builds and publishes a signed release, then waits for Cupbearer to confirm that exact version is active. Configure the caller's `cupbearer-ci` environment with `GRAIL_URL` and `CUPBEARER_URL` variables and the corresponding `GRAIL_PUBLISH_TOKEN` and `CUPBEARER_DEPLOY_TOKEN` secrets. The deployment runner uses the `cupbearer-deploy` label and needs Grail, curl and jq.
 
+## Local build and tests
+
+Run `go test ./...` and `go build -o cupbearer .` from the repository root with the Go version in [go.mod](go.mod). The binary reads `config.yaml` from its working directory. Use the [bare-metal example](deploy/config/ha-cupbearer.baremetal.example.yaml) as a starting point for a separate test installation.
+
 ## Boundary
 
 Signed distribution and deploy-time staging verify artifact digests. The legacy `/api/v1/artifacts` endpoint serves local files directly. Container triggers require an explicit rollback. The current production path uses direct atomic swaps.

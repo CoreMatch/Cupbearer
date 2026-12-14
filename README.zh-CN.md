@@ -23,6 +23,10 @@ Armorial Cupbearer 通过以裸金属为先的控制路径交付和部署 Armori
 - [Armorial Cupbearer API 契约](https://github.com/CoreMatch/MC-Contract/blob/main/docs/api/openapi/ha-cupbearer.yaml) — 版本化交付接口
 - [Cupbearer WebUI](https://github.com/CoreMatch/Cupbearer-WebUI) — 运维控制台
 
+## 本地构建和测试
+
+按 [go.mod](go.mod) 选择 Go 版本，在仓库根目录执行 `go test ./...` 和 `go build -o cupbearer .`。二进制读取工作目录的 `config.yaml`。需要隔离试跑时，可用[裸机配置示例](deploy/config/ha-cupbearer.baremetal.example.yaml)准备测试配置。
+
 ## 边界
 
 签名分发与部署暂存会校验产物摘要。旧版 `/api/v1/artifacts` 接口直接提供本地文件。容器触发需要单独执行回滚。当前生产路径使用直接原子切换。
