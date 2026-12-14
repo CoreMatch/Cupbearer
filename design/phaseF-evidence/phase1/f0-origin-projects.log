@@ -1,0 +1,17 @@
+ADMIN=3e08b46d...
+pub name ci-publish channels ['ci']
+read name ci-read
+== meta dirs
+cupbearer-webui
+hasl
+hasmv
+hasp
+haygg
+hrpauth
+mca
+sdkhandler
+winnerproxy
+== admin projects
+404 page not found
+== health
+{"node":"root","role":"root","tier":0,"time":"2026-12-14T00:29:32Z"}

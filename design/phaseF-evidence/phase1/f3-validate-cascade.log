@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:5da7304819002f4d7c3856c1a20b285eee80af1af66c4a1dc0091794304f7a30
+[cascade] repo /home/lnb/Desktop/HA/rw/Cascade commit cf660e0d6348edd78caf597885701e4ace06bfd3 dirty=true git_repo CoreMatch/Cascade
+warning: dirty worktree: cascade (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+cascade          validated     commit cf660e0d6348edd78caf597885701e4ace06bfd3 identity cb98723f3fa4 version ci-cf660e0d6348-cb98723f3fa4-dirty

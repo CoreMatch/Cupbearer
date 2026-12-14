@@ -1,0 +1,143 @@
+*:2700 users:(("hasd",pid=322989,fd=8))
+*:2701 users:(("hasl",pid=331988,fd=7))
+*:2702 users:(("hasp",pid=338529,fd=7))
+*:2704 users:(("sdkhandler",pid=334065,fd=7))
+*:2705 users:(("sdkhandler",pid=334065,fd=8))
+*:2770 users:(("HAygg",pid=332141,fd=8))
+*:2771 users:(("cupbearer-webui",pid=338211,fd=4))
+*:2777 users:(("winnerproxy",pid=331280,fd=8))
+*:2778 users:(("Armorial",pid=331877,fd=9))
+*:2780 users:(("hasd",pid=322989,fd=7))
+*:2800 users:(("portal",pid=318115,fd=4))
+*:2801 users:(("pybot",pid=297973,fd=4))
+*:2802 users:(("vicar-bridge",pid=296262,fd=10))
+*:2803 users:(("vicar-mc",pid=296246,fd=10))
+*:2804 users:(("vicar-ha",pid=296227,fd=10))
+*:443 users:(("httpd",pid=335409,fd=6),("httpd",pid=331700,fd=6),("httpd",pid=331699,fd=6),("httpd",pid=331698,fd=6),("httpd",pid=237595,fd=6))
+*:5123 users:(("cascade",pid=336485,fd=12))
+*:5124 users:(("avalon",pid=336291,fd=7))
+*:80 users:(("httpd",pid=335409,fd=4),("httpd",pid=331700,fd=4),("httpd",pid=331699,fd=4),("httpd",pid=331698,fd=4),("httpd",pid=237595,fd=4))
+*:8080 users:(("cascade",pid=336485,fd=11))
+*:887 users:(("httpd",pid=335409,fd=10),("httpd",pid=331700,fd=10),("httpd",pid=331699,fd=10),("httpd",pid=331698,fd=10),("httpd",pid=237595,fd=10))
+*:888 users:(("httpd",pid=335409,fd=8),("httpd",pid=331700,fd=8),("httpd",pid=331699,fd=8),("httpd",pid=331698,fd=8),("httpd",pid=237595,fd=8))
+*:9178 users:(("mca",pid=334344,fd=8))
+0.0.0.0:11254 users:(("webserver",pid=237390,fd=7),("webserver",pid=237389,fd=7))
+0.0.0.0:22 users:(("sshd",pid=108469,fd=3),("systemd",pid=1,fd=155))
+0.0.0.0:3306 users:(("mariadbd",pid=237331,fd=88))
+127.0.0.1:5125 users:(("avalon",pid=336291,fd=4))
+127.0.0.1:6379 users:(("redis-server",pid=108614,fd=6))
+127.0.0.53%lo:53 users:(("systemd-resolve",pid=108505,fd=18))
+127.0.0.54:53 users:(("systemd-resolve",pid=108505,fd=20))
+Local Peer
+[::]:11254 users:(("webserver",pid=237390,fd=8),("webserver",pid=237389,fd=8))
+[::]:22 users:(("sshd",pid=108469,fd=4),("systemd",pid=1,fd=156))
+[::]:3306 users:(("mariadbd",pid=237331,fd=89))
+    PID     ELAPSED CMD
+ 322989       48:36 ./current/hasd
+lrwxrwxrwx 1 root root 0 Dec 14 00:46 /proc/322989/exe -> /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+total 44
+drwxr-xr-x 11 root root 4096 Dec 14 01:29 .
+drw-------  9 root root 4096 Dec 14 01:14 ..
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 grail-origin.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 ha-webui-sdkhandler.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 hasd-root.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 haskinlib.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 haskinproxy.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 hrpauth-yggdrasil-api.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 hrpauth.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:29 mca-server.20261214012916
+drwxr-xr-x  2 root root 4096 Dec 14 01:14 winnerproxy.20261214011441
+http_enabled= True allowlist_n= 0 restart_timeout= None
+{
+  "data": {
+    "http_enabled": true,
+    "panel": {
+      "allowlist": [
+        "hrpauth",
+        "haskinlib",
+        "haskinproxy",
+        "ha_webui_sdkhandler",
+        "hrpauth_yggdrasil_api",
+        "winnerproxy",
+        "cupbearer-webui",
+        "mca_server",
+        "avalon",
+        "cascade",
+        "cupbearer",
+        "vicar_go_ha",
+        "vicar_go_mc",
+        "vicar_go_bridge",
+        "samuel_portal_go",
+        "samuel_portal_pybot"
+      ],
+      "go_projects": 16,
+      "ok": true,
+      "sites": 19
+    },
+    "panel_error": null,
+    "panel_version": "8.0.8",
+    "plugin_version": "1.2.0",
+    "project_allowlist": [
+      "hrpauth",
+      "haskinlib",
+      "haskinproxy",
+      "ha_webui_sdkhandler",
+      "hrpauth_yggdrasil_api",
+      "winnerproxy",
+      "cupbearer-webui",
+      "mca_server",
+      "avalon",
+      "cascade",
+      "cupbearer",
+      "vicar_go_ha",
+      "vicar_go_mc",
+      "vicar_go_bridge",
+      "samuel_portal_go",
+      "samuel_portal_pybot"
+    ],
+    "secret_fingerprint": "5e2182238bf616ec"
+  },
+  "msg": "ok",
+  "status": true
+}
+=== F5–F8 收尾状态采集 2026-12-14 01:34:30
+project                  layout    declared/active          frozen  healthy active_version               rollbck  binary_path
+avalon                   flat_runtime_dir 90751f9                  None    True    90751f9                      True     /www/wwwroot/avl/avalon
+cascade                  flat_runtime_dir 74ac38d-cutover          None    True    74ac38d-cutover              True     /www/wwwroot/casc/cascade
+cupbearer-webui          flat_runtime_dir 2026.12.08-origin.1      None    True    2026.12.08-origin.1          True     /www/wwwroot/cupbearer-webui/cupbearer-webui
+ha-cupbearer             legacy_releases_current 2026.12.13-retention.fb60b9e None    True    ci-a8ad4a030efd-c12d838b9bbb False    /www/wwwroot/hasd/current/hasd
+ha-webui-sdkhandler      flat_runtime_dir 1.3.0                    None    True    1.3.0                        False    /www/wwwroot/sdkh/sdkhandler
+haskinlib                flat_runtime_dir 1.3.0                    None    True    1.3.0                        False    /www/wwwroot/sl/hasl
+haskinproxy              flat_runtime_dir 1.3.0-i18n.20261206      None    True    1.3.0-i18n.20261206          True     /www/wwwroot/hasp/hasp
+hrpauth                  flat_runtime_dir 62b6145f697a-1aadb9f3d928 None    True    0a569656a8fd-1aadb9f3d928    True     /www/wwwroot/ha/Armorial
+hrpauth-yggdrasil-api    flat_runtime_dir 1.3.0                    None    True    1.3.0                        False    /www/wwwroot/hay/HAygg
+mca-server               flat_runtime_dir 1.11.0                   None    True    1.11.0                       False    /www/wwwroot/mca/mca
+mysql                    None      -                        None    True    -                            False    None
+redis                    None      -                        None    True    -                            False    None
+winnerproxy              flat_runtime_dir 1.3.0-i18n.20261206      None    True    1.3.0-i18n.20261206          True     /www/wwwroot/wp/winnerproxy
+
+=== 运行态核对（pid / exe / sha256 / 监听）
+avalon.pid                 336291 /www/wwwroot/avl/avalon                        sha=fb395f4720b8fb1c
+cascade.pid                336485 /www/wwwroot/casc/cascade                      sha=183d664b70fc0143
+cupbearer-webui.pid        338211 /www/wwwroot/cupbearer-webui/cupbearer-webui   sha=8d7cbe20f3a08ec5
+cupbearer.pid              322989 /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd sha=c71f69b8e03e0552
+ha_webui_sdkhandler.pid    334065 /www/wwwroot/sdkh/sdkhandler                   sha=53d7f0c2c8857533
+haskinlib.pid              331988 /www/wwwroot/sl/hasl                           sha=dc605f40a6e320fc
+haskinproxy.pid            338529 /www/wwwroot/hasp/hasp                         sha=13cdb7572855ffe8
+hrpauth.pid                331877 /www/wwwroot/ha/Armorial                       sha=1aadb9f3d9288352
+hrpauth_yggdrasil_api.pid   332141 /www/wwwroot/hay/HAygg                         sha=8f0ada3b279251c9
+mca_server.pid             334344 /www/wwwroot/mca/mca                           sha=5f11c10ca9cd06ab
+samuel_portal_go.pid       318115 /srv/samuel-portal-go/releases/ci-20261213T103227Z-hOu8FN/app/portal sha=bc341a9dab0102d8
+samuel_portal_pybot.pid    297973 /srv/samuel-portal-go/releases/ci-20261213T103227Z-hOu8FN/pybot/pybot sha=a95ef7f35585285f
+vicar_go_bridge.pid        296262 /www/wwwroot/vicar/panel/bridge/vicar-bridge   sha=9c9b9ab7398c4912
+vicar_go_ha.pid            296227 /www/wwwroot/vicar/panel/ha/vicar-ha           sha=f4ef8c06a6f18920
+vicar_go_mc.pid            296246 /www/wwwroot/vicar/panel/mc/vicar-mc           sha=87b64bc04b61c778
+winnerproxy.pid            331280 /www/wwwroot/wp/winnerproxy                    sha=79999f9ed4d207ef
+
+=== 监听端口
+
+=== hasd 进程（红线：不得重启）
+
+=== 旧部署痕迹归档位
+
+=== 守卫版本与 http_enabled

@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:6f808698ee81765f4f08f8aef42b0547f345893e9f1fe1bb7c4e3bc0a7ad4a9d
+[hasp] repo /home/lnb/Desktop/HA/hrpauth/HASkinProxy commit 5cce859279bba15229b83a0787202604c12951f1 dirty=true git_repo CoreMatch/HASkinProxy
+warning: dirty worktree: hasp (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+hasp             validated     commit 5cce859279bba15229b83a0787202604c12951f1 identity 9608f93ddf27 version ci-5cce859279bb-9608f93ddf27-dirty

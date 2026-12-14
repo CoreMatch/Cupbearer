@@ -1,0 +1,89 @@
+captured_at_utc=2026-12-14T00:44:36Z
+== hasd process
+pid=268106
+./current/hasd 
+/www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e/hasd
+/www/wwwroot/hasd
+    PID    PPID USER         ELAPSED   RSS
+ 268106       1 root      1-06:51:00 20316
+== releases/current
+total 32
+drwxr-xr-x  5 root root 4096 Dec 12 17:52 .
+drwxr-xr-x 25 root root 4096 Dec 11 02:33 ..
+-rw-------  1 root root 1458 Dec  8 13:49 config.yaml
+-rw-------  1 root root 1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+lrwxrwxrwx  1 root root   37 Dec 12 17:52 current -> releases/2026.12.13-retention.fb60b9e
+drwxr-xr-x  7 root root 4096 Dec  8 13:49 data
+-rw-------  1 root root  210 Dec  8 13:49 grail-origin.yaml
+drwxr-xr-x  2 root root 4096 Dec 12 17:52 incoming
+drwxr-xr-x  4 root root 4096 Dec 12 17:54 releases
+--- current ->
+/www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e
+--- sha256
+774dac19dd3aa2809607b9a494a2474a1bc06d72f1403ddd913c44b061994882  current/hasd
+18021944 2026-12-12 17:52:53.636336688 +0000
+== keyring
+http=200
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json;d=json.load(open('/tmp/phaseF1/f4-pre/keyring.json'));p=d['payload'];print('projects',len(p['projects']),sorted(p['projects']));print('seq',p['seq']);print('root',p['root_public_key'])
+                                                                                                                                                                                   ~^^^^^^^^^^^^^^^^^^^
+KeyError: 'root_public_key'
+projects 16 ['avalon', 'bedwarsrel-mca', 'cascade', 'cupbearer-webui', 'grail', 'ha-cupbearer', 'ha-service-guard-plugin', 'hasl', 'hasmv', 'hasp', 'haygg', 'hrpauth', 'mca', 'sdkhandler', 'velocitygate', 'winnerproxy']
+seq 17
+== latest per project (read token)
+hrpauth ci-121ea5003102-3b93959590bf seq=3 res=hrpauth@linux-amd64:sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6
+haygg ci-23ebd484a8cb-280f227b1c04 seq=3 res=haygg@linux-amd64:sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1
+hasl ci-4211300bbdfa-461505bab223 seq=3 res=hasl@linux-amd64:sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7
+hasp ci-f7216bc47eb8-8fa0f54dc3b3 seq=5 res=hasp@linux-amd64:sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063
+sdkhandler ci-84263619f263-b94b14e5e432 seq=3 res=sdkhandler@linux-amd64:sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f
+winnerproxy ci-444187577af5-15b770908f33 seq=5 res=winnerproxy@linux-amd64:sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a
+mca ci-eb194eb33232-2d2e7ad20f46 seq=5 res=mca@linux-amd64:sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2
+avalon ci-19e4f54e4622-55add7b37139 seq=1 res=avalon@linux-amd64:sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d
+cascade NONE {"code": "dist_no_selectable_version", "error": "no selectable version in cascade/ci (all yanked/in 
+cupbearer-webui ci-a68403d5ad12-81e40002e01c seq=2 res=cupbearer-webui@linux-amd64:sha256:fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042,cupbearer-webui-frontend@static:sha256:cd05fbee01bf38125b959b21ec95ddbe6f16c4b42b4a627b90e5006664688123
+ha-cupbearer ci-a8ad4a030efd-c12d838b9bbb seq=1 res=ha-cupbearer@linux-amd64:sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda
+velocitygate ci-c14611bb0733-f358e5e40ddf seq=1 res=velocitygate@any:sha256:5a2ce3e9e39e1a0d18b19fd11d60e1a7899f79697882017a98d3c991264942b8
+bedwarsrel-mca ci-4dfed9d7a9df-ff7a6c8b2d88 seq=1 res=bedwarsrel-mca@any:sha256:04f56a5edcde090d716894b4bd9a9d4c5a25a073f8c5d5cedd2688b0afdf611c
+grail ci-93716e9c1607-20261214004009 seq=1 res=grail@linux-amd64:sha256:f6508e05bf1ab4f6dda75c00ca65feb667f073807ebd681e8655e059eabbeec5
+ha-service-guard-plugin release-1.2.0-20261214004010 seq=1 res=ha_service_guard@any:sha256:c3e28a4151239dd74fb00cda0e56a682bfe0e0809da0e0f1ff6cf756775f16c5
+== data dir (origin)
+578558932	/www/wwwroot/grail-origin/data
+89
+/www/wwwroot/grail-origin/data 4096
+/www/wwwroot/grail-origin/data/blobs 4096
+/www/wwwroot/grail-origin/data/journal.jsonl 4350
+/www/wwwroot/grail-origin/data/keyring.env.json 3667
+/www/wwwroot/grail-origin/data/meta 4096
+/www/wwwroot/grail-origin/data/node.json 75
+/www/wwwroot/grail-origin/data/nodes 4096
+/www/wwwroot/grail-origin/data/states.env.json 3235
+-- meta
+total 68
+drwxr-xr-x 17 root root 4096 Dec 14 00:42 .
+drwxr-xr-x  5 root root 4096 Dec 14 00:41 ..
+drwxr-xr-x  3 root root 4096 Dec 14 00:42 avalon
+drwxr-xr-x  3 root root 4096 Dec 14 00:42 bedwarsrel-mca
+drwx------  3 root root 4096 Dec 11 13:58 cupbearer-webui
+drwxr-xr-x  3 root root 4096 Dec 14 00:40 grail
+drwxr-xr-x  3 root root 4096 Dec 14 00:41 ha-cupbearer
+drwxr-xr-x  3 root root 4096 Dec 14 00:40 ha-service-guard-plugin
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 hasl
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 hasmv
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 hasp
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 haygg
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 hrpauth
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 mca
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 sdkhandler
+drwxr-xr-x  3 root root 4096 Dec 14 00:42 velocitygate
+drwxr-xr-x  3 root root 4096 Dec  7 13:13 winnerproxy
+-- blobs count
+1
+== deploy side (:2700)
+healthz2700=200
+deploy_status=200
+deliveries_2780=404
+units: 0
+== listeners
+LISTEN 0      4096               *:2780             *:*    users:(("hasd",pid=268106,fd=4))                                                                                                              
+LISTEN 0      4096               *:2700             *:*    users:(("hasd",pid=268106,fd=7))                                                                                                              

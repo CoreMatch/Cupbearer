@@ -1,0 +1,20 @@
+diff --git a/deploy-manifest.yaml b/deploy-manifest.yaml
+index a36984e..1fdfbc8 100644
+--- a/deploy-manifest.yaml
++++ b/deploy-manifest.yaml
+@@ -87,7 +87,14 @@ baremetal:
+     root: /www/wwwroot/hasd
+     binary_name: hasd
+   artifact:
+-    source: local_path
++    # F3 切源（2026-12-14）：产物源由本仓 local_path 切到 Grail 原点，版本取渠道 latest
++    # （不钉版本号）；信任锚（原站根公钥）在部署端凭据文件，不进本清单。
++    source: grail
++    grail:
++      base_url: http://www.lan:2780
++      project: ha-cupbearer
++      channel: ci
++      # version 留空 = 渠道 latest；platform 留空 = linux-amd64。
+     # 本机可复现产物：`go build -o build/hasd .`（build/ 已 gitignore），
+     # 同目录 hasd.sha256 旁路随产物一起交付（local_path 硬要求）。
+     # 历史遗留：build/hacb 为改名前的旧产物，不再作为部署源。

@@ -1,0 +1,600 @@
+delivery config delivery.yaml digest sha256:799136158112a8c71908bd49ba4a08febbb351b106ee76bce7c83a11044048e5
+[bedwarsrel-mca] repo /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA commit 4dfed9d7a9dfad0d21ea371f4b558225132028b2 dirty=false git_repo CoreMatch/BedwarsRel-MCA
+[bedwarsrel-mca] build identity ff7a6c8b2d88 version ci-4dfed9d7a9df-ff7a6c8b2d88
+[bedwarsrel-mca] check and build in /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA
+  build[1]: bash build/get-dependencies.sh
+craftbukkit-1.12.jar not present; extracting from git history...
+Extracted craftbukkit-1.12.jar (sha256 verified).
+craftbukkit-1.8-R0.1-SNAPSHOT.jar not present; extracting from git history...
+Extracted craftbukkit-1.8-R0.1-SNAPSHOT.jar (sha256 verified).
+craftbukkit-1.8.3.jar not present; extracting from git history...
+Extracted craftbukkit-1.8.3.jar (sha256 verified).
+craftbukkit-1.8.8.jar not present; extracting from git history...
+Extracted craftbukkit-1.8.8.jar (sha256 verified).
+Installing org.bukkit:craftbukkit:1.12-R0.1-SNAPSHOT from craftbukkit-1.12.jar...
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Parent >---------------
+[INFO] Building BedwarsRel 1.3.6
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- install:3.1.2:install-file (default-cli) @ BedwarsRel-Parent ---
+[INFO] Installing /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/craftbukkit-1.12.jar to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.12-R0.1-SNAPSHOT/craftbukkit-1.12-R0.1-SNAPSHOT.jar
+[INFO] Installing /tmp/tmp.hUbFLh26FI to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.12-R0.1-SNAPSHOT/craftbukkit-1.12-R0.1-SNAPSHOT.pom
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.283 s
+[INFO] Finished at: 2026-12-14T08:42:43+08:00
+[INFO] ------------------------------------------------------------------------
+Installing org.bukkit:craftbukkit:1.8-R0.1-SNAPSHOT from craftbukkit-1.8-R0.1-SNAPSHOT.jar...
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Parent >---------------
+[INFO] Building BedwarsRel 1.3.6
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- install:3.1.2:install-file (default-cli) @ BedwarsRel-Parent ---
+[INFO] Installing /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/craftbukkit-1.8-R0.1-SNAPSHOT.jar to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8-R0.1-SNAPSHOT/craftbukkit-1.8-R0.1-SNAPSHOT.jar
+[INFO] Installing /tmp/tmp.ocLv153xRf to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8-R0.1-SNAPSHOT/craftbukkit-1.8-R0.1-SNAPSHOT.pom
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.279 s
+[INFO] Finished at: 2026-12-14T08:42:44+08:00
+[INFO] ------------------------------------------------------------------------
+Installing org.bukkit:craftbukkit:1.8.3-R0.1-SNAPSHOT from craftbukkit-1.8.3.jar...
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Parent >---------------
+[INFO] Building BedwarsRel 1.3.6
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- install:3.1.2:install-file (default-cli) @ BedwarsRel-Parent ---
+[INFO] Installing /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/craftbukkit-1.8.3.jar to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8.3-R0.1-SNAPSHOT/craftbukkit-1.8.3-R0.1-SNAPSHOT.jar
+[INFO] Installing /tmp/tmp.gsBw5id7xC to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8.3-R0.1-SNAPSHOT/craftbukkit-1.8.3-R0.1-SNAPSHOT.pom
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.217 s
+[INFO] Finished at: 2026-12-14T08:42:45+08:00
+[INFO] ------------------------------------------------------------------------
+Installing org.bukkit:craftbukkit:1.8.8-R0.1-SNAPSHOT from craftbukkit-1.8.8.jar...
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Parent >---------------
+[INFO] Building BedwarsRel 1.3.6
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- install:3.1.2:install-file (default-cli) @ BedwarsRel-Parent ---
+[INFO] Installing /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/craftbukkit-1.8.8.jar to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8.8-R0.1-SNAPSHOT/craftbukkit-1.8.8-R0.1-SNAPSHOT.jar
+[INFO] Installing /tmp/tmp.IwRaJWDeCo to /home/lnb/.m2/repository/org/bukkit/craftbukkit/1.8.8-R0.1-SNAPSHOT/craftbukkit-1.8.8-R0.1-SNAPSHOT.pom
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.217 s
+[INFO] Finished at: 2026-12-14T08:42:46+08:00
+[INFO] ------------------------------------------------------------------------
+All CraftBukkit dependencies installed.
+  build[2]: mvn -B clean package --no-transfer-progress
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[WARNING] 
+[WARNING] Some problems were encountered while building the effective model for io.github.bedwarsrel:BedwarsRel:jar:1.3.6-SNAPSHOT
+[WARNING] 'version' contains an expression but should be a constant. @ io.github.bedwarsrel:BedwarsRel:${versionstring}, /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/pom.xml, line 12, column 12
+[WARNING] 
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING] 
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] BedwarsRel                                                         [pom]
+[INFO] BedwarsRel-Common                                                  [jar]
+[INFO] BedwarsRel-v1_8_r1                                                 [jar]
+[INFO] BedwarsRel-v1_8_r2                                                 [jar]
+[INFO] BedwarsRel-v1_8_r3                                                 [jar]
+[INFO] BedwarsRel-v1_12_r1                                                [jar]
+[INFO] BedwarsRel                                                         [jar]
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Parent >---------------
+[INFO] Building BedwarsRel 1.3.6                                          [1/7]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-Parent ---
+[INFO] 
+[INFO] ---------------< io.github.bedwarsrel:BedwarsRel-Common >---------------
+[INFO] Building BedwarsRel-Common 1.3.6                                   [2/7]
+[INFO]   from common/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The artifact org.slf4j:slf4j-log4j12:jar:1.7.36 has been relocated to org.slf4j:slf4j-reload4j:jar:1.7.36
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-Common ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel-Common ---
+[INFO] Copying 95 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel-Common ---
+[INFO] Changes detected - recompiling the module! :source
+[INFO] Compiling 147 source files with javac [debug target 1.8] to target/classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/src/main/java/io/github/bedwarsrel/listener/PlayerListener.java: Some input files use or override a deprecated API.
+[INFO] /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/src/main/java/io/github/bedwarsrel/listener/PlayerListener.java: Recompile with -Xlint:deprecation for details.
+[INFO] /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/src/main/java/io/github/bedwarsrel/villager/MerchantCategory.java: Some input files use unchecked or unsafe operations.
+[INFO] /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/src/main/java/io/github/bedwarsrel/villager/MerchantCategory.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel-Common ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel-Common ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 11 source files with javac [debug target 1.8] to target/test-classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel-Common ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running io.github.bedwarsrel.mca.ReportClassifierTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in io.github.bedwarsrel.mca.ReportClassifierTest
+[INFO] Running io.github.bedwarsrel.mca.GameIdGeneratorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in io.github.bedwarsrel.mca.GameIdGeneratorTest
+[INFO] Running io.github.bedwarsrel.mca.MatchReportConfigTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in io.github.bedwarsrel.mca.MatchReportConfigTest
+[INFO] Running io.github.bedwarsrel.mca.MatchReportServiceTest
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/2 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): java.io.IOException: connection refused
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+INFO: MCA match report accepted (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, attempt=2)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 2/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 3/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 3 attempts (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit13024363975724973239/dead-5.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report rejected by server, not retried (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 404 body={"error":{"code":"mca_user_not_found"}}
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+WARNING: MCA match report dropped: report queue is full (capacity=1, game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 401 body={"error":{"code":"oauth_token_expired"}}
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+INFO: MCA match report accepted (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, attempt=2)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report rejected by server, not retried (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 401 body={"error":{"code":"oauth_invalid_grant"}}
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 502 body={"error":{"code":"oauth_hrpauth_down"}}
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 2/3 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 503
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+INFO: MCA match report accepted (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, attempt=3)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+INFO: MCA match report accepted (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, attempt=1)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+INFO: MCA match report accepted (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, attempt=1)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report skipped: game already reported (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena, match_type=1v1, duration=60s)
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in io.github.bedwarsrel.mca.MatchReportServiceTest
+[INFO] Running io.github.bedwarsrel.mca.TokenProviderTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in io.github.bedwarsrel.mca.TokenProviderTest
+[INFO] Running io.github.bedwarsrel.mca.MatchReportPayloadTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in io.github.bedwarsrel.mca.MatchReportPayloadTest
+[INFO] Running io.github.bedwarsrel.mca.ReportLedgerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in io.github.bedwarsrel.mca.ReportLedgerTest
+[INFO] Running io.github.bedwarsrel.mca.DeadLetterReplayTest
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=4a121304-5f67-31fd-a11a-430a00c9efff, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService replayDeadLetters
+WARNING: MCA dead-letter replay skipped: malformed entry, will be removed
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit3590741893270395514/dead-4.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit3590741893270395514/dead-4.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=fc1cb184-c202-3324-ac73-60ddae7eaa60, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=de627ab4-fd83-35ed-a6ea-b51e39044597, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=81d0ca0f-f818-3379-bb4f-240ed50a8950, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=4453fcaa-45da-3b8e-86be-bbc917000f30, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=c6be331e-3c5f-3176-8aca-81d7064e04a8, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=937f47f5-23e2-37a7-9029-5a4af6d2b459, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=628c3309-f0f9-3fa2-a611-c0e1f6f77d19, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=62e13a93-3db5-3f48-9aa0-c037ebef8431, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=54b86913-a405-3367-999b-f8eebc5067b0, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=4f6e30f7-dd6d-3cf9-808f-3422a56700dc, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=50f45b07-6b13-3e7c-a430-6df6d709ac9f, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=06b7839b-13eb-350d-88e2-f8c60799172d, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=cdf59233-da2f-33ae-8381-345fc7c42c49, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=bf474f05-215a-3764-a9f3-6d78736009c7, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=0617e53c-08f9-3b53-a195-d3df47874b96, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=5e87c722-408f-31fd-81a8-0a2168f58041, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=83b73250-b88e-3f42-a24a-ebc37e4afb3c, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=e15156f5-7f60-3f4f-80cc-1160e680addf, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=bc5c472d-8470-3729-825c-fb99d1daf694, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=6dfc9494-5038-3c1a-acfc-442d2897b606, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=b6fe8741-e6b5-3f26-b3b7-2ac9b9ac5f94, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=ad0f6f20-3ecd-3caa-860f-32a5a5ee8016, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=fadb7999-09b8-37c1-b05b-add7c86d959b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=8c73b02a-133c-3abc-b58a-70979c350325, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=bcb20540-0105-3ded-8357-a04960cfc407, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=d65bddb7-2c61-3377-9925-e65c76834a8a, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=5703839c-38c9-30fc-92c5-f02c109362ff, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=cdcfbf8e-9857-3095-9d97-f7d5403af2e6, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=a9e2d0cc-07ab-3e3c-a1bc-333fda0df1b3, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=65f89748-d56c-3790-bb25-b0151d4df526, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=ba2508af-c0f8-3a72-9f47-34b9efe86cca, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=f089fe14-d2a9-36ac-905c-1cf0e4f75b42, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=b44941f1-7414-31eb-8177-7583c107b880, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=eb1ef573-7c57-3564-9fe9-43b4b2de82e7, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=6e857569-90ad-308b-a2c5-112d9003c61a, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=4a10c60e-895e-35cd-b281-2f2159dadb3c, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=6c9ffb17-4d33-30b6-a51b-d96710403b3d, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=3edb350e-67ad-3001-a92d-5d68623062d0, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=ab2ffb4c-e6f1-37bd-ae9f-3273ee1880c1, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=6c46d160-bb24-32ca-bf03-6a2fa4d8dc77, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=a4623c10-2c3c-39f3-ab0a-2710683c0ca3, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=38716fa8-6053-3a64-bfea-8b6ccdb56a4f, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=295df291-3d7c-31d2-8f99-39cf9af6011a, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=3791d7ef-1c47-3ee2-b68c-098c33c466b4, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=b934d9a6-f6b4-3e3d-83cc-71824bd9abb7, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=1bc874eb-79f2-39e1-a877-9cc616f79d88, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=f6f31f8b-5b8a-34dc-8934-8cdf63853ec9, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=da6926b4-5b08-39fd-8949-d87e5f15b448, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=d63d3c70-8347-3ed4-a00f-b7dcef72ceb0, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=6e9a6ccb-f880-31bb-8a5e-b16c73f34ded, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit6147264188468168967/dead-10.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit6147264188468168967/dead-10.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit12049757818059740129/dead-12.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit12049757818059740129/dead-12.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=547fd1a9-3fc8-349f-bc15-7f7ca5177f93): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=547fd1a9-3fc8-349f-bc15-7f7ca5177f93, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit12049757818059740129/dead-12.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+WARNING: MCA match report dropped: report queue is full (capacity=1, game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=18fa16ce-eea5-3139-9dcc-418e9a1ba97b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit1318188243123865150/dead-14.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit1318188243123865150/dead-14.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+WARNING: MCA match report attempt 1/1 failed (game_id=547fd1a9-3fc8-349f-bc15-7f7ca5177f93): HTTP 500
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService sendWithRetry
+SEVERE: MCA match report dropped after 1 attempts (game_id=547fd1a9-3fc8-349f-bc15-7f7ca5177f93, map=arena); the game and the failure reason were written to the dead-letter file /tmp/junit1318188243123865150/dead-14.log. The result was NOT settled by MatchCoreArena.
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=99f23fc1-279c-3deb-906f-2c3f3f99493b, map=arena, match_type=1v1, duration=60s)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.MatchReportService submit
+INFO: MCA match report queued (game_id=547fd1a9-3fc8-349f-bc15-7f7ca5177f93, map=arena, match_type=1v1, duration=60s)
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in io.github.bedwarsrel.mca.DeadLetterReplayTest
+[INFO] Running io.github.bedwarsrel.mca.DeadLetterStoreTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in io.github.bedwarsrel.mca.DeadLetterStoreTest
+[INFO] Running io.github.bedwarsrel.mca.RoomAssignmentServiceTest
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.RoomAssignmentService init
+WARNING: MCA room assignment self-check: NOT OPERATIONAL (no credentials; set match-reporting.credentials.service-token or the client_credentials triple)
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.RoomAssignmentService init
+INFO: MCA room assignment self-check: OPERATIONAL — endpoint=http://mca.local/api/matchmaking/assignment/<uuid>, credentials=service-token(set), timeout=1000ms
+Dec 14, 2026 8:42:50 AM io.github.bedwarsrel.mca.RoomAssignmentService init
+INFO: MCA room assignment self-check: OPERATIONAL — endpoint=http://mca.local/api/matchmaking/assignment/<uuid>, credentials=service-token(set), timeout=1000ms
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in io.github.bedwarsrel.mca.RoomAssignmentServiceTest
+[INFO] Running io.github.bedwarsrel.mca.MatchSummaryBuilderTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in io.github.bedwarsrel.mca.MatchSummaryBuilderTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 115, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ BedwarsRel-Common ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/common/target/BedwarsRel-Common-1.3.6.jar
+[INFO] 
+[INFO] ------------< io.github.bedwarsrel.com:BedwarsRel-v1_8_r1 >-------------
+[INFO] Building BedwarsRel-v1_8_r1 1.3.6                                  [3/7]
+[INFO]   from v1_8_r1/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-v1_8_r1 ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel-v1_8_r1 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r1/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel-v1_8_r1 ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 8 source files with javac [debug target 1.8] to target/classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel-v1_8_r1 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r1/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel-v1_8_r1 ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel-v1_8_r1 ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ BedwarsRel-v1_8_r1 ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r1/target/BedwarsRel-v1_8_r1-1.3.6.jar
+[INFO] 
+[INFO] ------------< io.github.bedwarsrel.com:BedwarsRel-v1_8_r2 >-------------
+[INFO] Building BedwarsRel-v1_8_r2 1.3.6                                  [4/7]
+[INFO]   from v1_8_r2/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-v1_8_r2 ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel-v1_8_r2 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r2/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel-v1_8_r2 ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 8 source files with javac [debug target 1.8] to target/classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel-v1_8_r2 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r2/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel-v1_8_r2 ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel-v1_8_r2 ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ BedwarsRel-v1_8_r2 ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r2/target/BedwarsRel-v1_8_r2-1.3.6.jar
+[INFO] 
+[INFO] ------------< io.github.bedwarsrel.com:BedwarsRel-v1_8_r3 >-------------
+[INFO] Building BedwarsRel-v1_8_r3 1.3.6                                  [5/7]
+[INFO]   from v1_8_r3/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-v1_8_r3 ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel-v1_8_r3 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r3/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel-v1_8_r3 ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 8 source files with javac [debug target 1.8] to target/classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel-v1_8_r3 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r3/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel-v1_8_r3 ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel-v1_8_r3 ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ BedwarsRel-v1_8_r3 ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_8_r3/target/BedwarsRel-v1_8_r3-1.3.6.jar
+[INFO] 
+[INFO] ------------< io.github.bedwarsrel.com:BedwarsRel-v1_12_r1 >------------
+[INFO] Building BedwarsRel-v1_12_r1 1.3.6                                 [6/7]
+[INFO]   from v1_12_r1/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel-v1_12_r1 ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel-v1_12_r1 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_12_r1/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel-v1_12_r1 ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 10 source files with javac [debug target 1.8] to target/classes
+[WARNING] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 1.8 because it sets the bootstrap class path automatically
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel-v1_12_r1 ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_12_r1/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel-v1_12_r1 ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel-v1_12_r1 ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ BedwarsRel-v1_12_r1 ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/v1_12_r1/target/BedwarsRel-v1_12_r1-1.3.6.jar
+[INFO] 
+[INFO] ------------------< io.github.bedwarsrel:BedwarsRel >-------------------
+[INFO] Building BedwarsRel 1.3.6-SNAPSHOT                                 [7/7]
+[INFO]   from plugin/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ BedwarsRel ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ BedwarsRel ---
+[INFO] Copying 95 resources from ../common/src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ BedwarsRel ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ BedwarsRel ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ BedwarsRel ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ BedwarsRel ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --- jar:2.6:jar (default-jar) @ BedwarsRel ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/target/BedwarsRel-1.3.6-SNAPSHOT.jar
+[INFO] 
+[INFO] --- shade:2.4.3:shade (default) @ BedwarsRel ---
+[INFO] Including io.github.bedwarsrel:BedwarsRel-Common:jar:1.3.6 in the shaded jar.
+[INFO] Including com.bugsnag:bugsnag:jar:3.0.2 in the shaded jar.
+[INFO] Including com.fasterxml.jackson.core:jackson-databind:jar:2.6.7 in the shaded jar.
+[INFO] Including com.fasterxml.jackson.core:jackson-annotations:jar:2.6.0 in the shaded jar.
+[INFO] Including com.fasterxml.jackson.core:jackson-core:jar:2.6.7 in the shaded jar.
+[INFO] Including org.slf4j:slf4j-api:jar:1.7.21 in the shaded jar.
+[INFO] Including org.slf4j:slf4j-reload4j:jar:1.7.36 in the shaded jar.
+[INFO] Including ch.qos.reload4j:reload4j:jar:1.2.19 in the shaded jar.
+[INFO] Including com.zaxxer:HikariCP-java7:jar:2.4.11 in the shaded jar.
+[INFO] Including io.github.bedwarsrel.com:BedwarsRel-v1_8_r1:jar:1.3.6 in the shaded jar.
+[INFO] Including io.github.bedwarsrel.com:BedwarsRel-v1_8_r2:jar:1.3.6 in the shaded jar.
+[INFO] Including io.github.bedwarsrel.com:BedwarsRel-v1_8_r3:jar:1.3.6 in the shaded jar.
+[INFO] Including io.github.bedwarsrel.com:BedwarsRel-v1_12_r1:jar:1.3.6 in the shaded jar.
+[INFO] Excluding com.google.guava:guava:jar:21.0 from the shaded jar.
+[INFO] Replacing original artifact with shaded artifact.
+[INFO] Replacing /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/target/BedwarsRel-1.3.6-SNAPSHOT.jar with /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/target/BedwarsRel-1.3.6-SNAPSHOT-shaded.jar
+[INFO] Dependency-reduced POM written at: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/dependency-reduced-pom.xml
+[INFO] Dependency-reduced POM written at: /tmp/phaseF1/clean/matchcore/BedwarsRel-MCA/plugin/dependency-reduced-pom.xml
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary:
+[INFO] 
+[INFO] BedwarsRel 1.3.6 ................................... SUCCESS [  0.085 s]
+[INFO] BedwarsRel-Common 1.3.6 ............................ SUCCESS [  3.265 s]
+[INFO] BedwarsRel-v1_8_r1 1.3.6 ........................... SUCCESS [  0.160 s]
+[INFO] BedwarsRel-v1_8_r2 1.3.6 ........................... SUCCESS [  0.149 s]
+[INFO] BedwarsRel-v1_8_r3 1.3.6 ........................... SUCCESS [  0.168 s]
+[INFO] BedwarsRel-v1_12_r1 1.3.6 .......................... SUCCESS [  0.165 s]
+[INFO] BedwarsRel 1.3.6-SNAPSHOT .......................... SUCCESS [  1.323 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.386 s
+[INFO] Finished at: 2026-12-14T08:42:52+08:00
+[INFO] ------------------------------------------------------------------------
+  upload bedwarsrel-mca (any) sha256:04f56a5edcde090d716894b4bd9a9d4c5a25a073f8c5d5cedd2688b0afdf611c
+  publish bedwarsrel-mca/ci/ci-4dfed9d7a9df-ff7a6c8b2d88
+
+===== summary =====
+project          status        detail
+bedwarsrel-mca   error         read back bedwarsrel-mca/ci/ci-4dfed9d7a9df-ff7a6c8b2d88: GET /v1/projects/bedwarsrel-mca/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: bedwarsrel-mca error: read back bedwarsrel-mca/ci/ci-4dfed9d7a9df-ff7a6c8b2d88: GET /v1/projects/bedwarsrel-mca/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

@@ -1,0 +1,27 @@
+diff --git a/deploy-manifest.yaml b/deploy-manifest.yaml
+index 3f1d073..e01f0af 100644
+--- a/deploy-manifest.yaml
++++ b/deploy-manifest.yaml
+@@ -93,10 +93,18 @@ baremetal:
+     root: /www/wwwroot/casc
+     binary_name: cascade
+   artifact:
+-    # 产物尚未构建：go build -o build/cascade ./cmd/cascade。
+-    # 缺失时 preflight/部署会如实报缺，不静默。
+-    source: local_path
+-    local_path: build/cascade
++    # F3 切源（2026-12-14）：产物源由本仓 local_path 切到 Grail 原点，版本取渠道 latest
++    # （不钉版本号）；信任锚（原站根公钥）在部署端凭据文件，不进本清单。
++    source: grail
++    grail:
++      base_url: http://www.lan:2780
++      project: cascade
++      channel: ci
++      # version 留空 = 渠道 latest；platform 留空 = linux-amd64。
++    # 切源前的本地产物口径，保留为注释供人工回切（grail 源下不得启用）。
++    ## 产物尚未构建：go build -o build/cascade ./cmd/cascade。
++    ## 缺失时 preflight/部署会如实报缺，不静默。
++    # local_path: build/cascade
+ 
+ container:
+   enabled: false

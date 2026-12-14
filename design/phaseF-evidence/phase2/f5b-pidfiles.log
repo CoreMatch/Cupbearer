@@ -1,0 +1,57 @@
+== gopids content vs actual
+avalon.pid: 157866
+cascade.pid: 157532
+cupbearer-webui.pid: 86273
+cupbearer.pid: 322989
+ha_webui_sdkhandler.pid: 237879
+haskinlib.pid: 237863
+haskinproxy.pid: 16686
+hrpauth.pid: 272068
+hrpauth_yggdrasil_api.pid: 237814
+mca_server.pid: 237913
+samuel_portal_go.pid: 318115
+samuel_portal_pybot.pid: 297973
+vicar_go_bridge.pid: 296262
+vicar_go_ha.pid: 296227
+vicar_go_mc.pid: 296246
+winnerproxy.pid: 16704
+
+== samuel layout
+total 116
+drwxr-x--- 26 root www  4096 Dec 13 10:34 .
+drwxr-xr-x  3 root root 4096 Dec 11 18:58 ..
+drwxr-x---  6 www  www  4096 Dec 13 02:42 cache
+lrwxrwxrwx  1 root root   35 Dec 13 10:34 current -> releases/ci-20261213T103227Z-hOu8FN
+drwx------  3 root root 4096 Dec 11 18:58 cutover-20261211T185505Z
+-rw-r-----  1 root www   614 Dec 13 10:16 env.sh
+-rw-r-----  1 root www   279 Dec 13 10:15 go.env
+drwx------  2 root root 4096 Dec 12 16:28 incoming
+drwx------  7 root root 4096 Dec 12 17:10 lan-bind-20261212T170946Z
+drwx------  6 root root 4096 Dec 12 17:11 lan-bind-20261212T171108Z
+drwx------  5 root root 4096 Dec 12 17:00 port-cutover-20261212T170048Z
+/srv/samuel-portal-go/releases/ci-20261213T103227Z-hOu8FN
+/srv/samuel-portal-go/pybot-panel
+-rwxr-x--- 1 root www 175 Dec 11 18:52 /srv/samuel-portal-go/start-portal
+#!/bin/sh
+set -eu
+base=/srv/samuel-portal-go
+. "$base/env.sh"
+exec "$base/current/app/portal" -listen 0.0.0.0:2800 -root "$base/current/app" -web "$base/current/app/web/dist"
+== vicar layout
+/www/wwwroot/vicar/panel/bridge/:
+total 10896
+drwxr-xr-x 2 botbridge botbridge     4096 Dec 13 10:09 .
+drwxr-xr-x 5 root      root          4096 Dec 11 02:59 ..
+-rwxr-xr-x 1 botbridge botbridge 11145440 Dec 13 10:09 vicar-bridge
+
+/www/wwwroot/vicar/panel/ha/:
+total 8964
+drwxr-xr-x 2 botbridge botbridge    4096 Dec 13 10:09 .
+drwxr-xr-x 5 root      root         4096 Dec 11 02:59 ..
+-rwxr-xr-x 1 botbridge botbridge 9168480 Dec 13 10:09 vicar-ha
+
+/www/wwwroot/vicar/panel/mc/:
+total 8968
+drwxr-xr-x 2 botbridge botbridge    4096 Dec 13 10:09 .
+drwxr-xr-x 5 root      root         4096 Dec 11 02:59 ..
+-rwxr-xr-x 1 botbridge botbridge 9172448 Dec 13 10:09 vicar-mc

@@ -1,0 +1,78 @@
+    def modify_project(self, get):
+        '''
+            @name 修改指定项目
+            @author hwliang<2021-08-09>
+            @param get<dict_obj>{
+            project_name: string<项目名称>
+            project_exe: string<项目可执行文件>  可以修改
+            project_ps: string<项目备注信息>  可以修改
+            is_power_on: int<是否开机启动> 1:是 0:否  可以修改
+            run_user: string<运行用户>   可以修改
+            project_cmd: string<项目执行的命令>  可以修改
+            port 端口号   可以修改端口
+            }
+            @return dict
+        '''
+        project_find = self.get_project_find(get.project_name)
+        if not project_find:
+            return self.return_result(get,-1,'The specified project does not exist: {}'.format(get.project_name))
+
+        if not os.path.exists(get.project_exe):
+            return self.return_result(get,-1,'The project directory does not exist: {}'.format(get.project_exe))
+
+        if hasattr(get, 'port'):
+            if int(project_find['project_config']['port']) != int(get.port):
+                if self.check_port_is_used(get.get('port/port'), True):
+                    return self.return_result(get,-1,'The specified port is already occupied by another application. Please modify your project configuration to use a different port: {}'.format(get.port))
+                project_find['project_config']['port'] = int(get.port)
+        # if hasattr(get,'project_cwd'): project_find['project_config']['project_cwd'] = get.project_cwd.strip()
+        if hasattr(get, 'project_exe'): project_find['project_config']['project_exe'] = get.project_exe.strip()
+        if hasattr(get, 'is_power_on'): project_find['project_config']['is_power_on'] = get.is_power_on
+        if hasattr(get, 'run_user'): project_find['project_config']['run_user'] = get.run_user.strip()
+        if hasattr(get, 'project_cmd'): project_find['project_config']['project_cmd'] = get.project_cmd.strip()
+        if hasattr(get, 'web_log'): project_find['project_config']['web_log'] = get.web_log
+        if hasattr(get, 'project_log'): project_find['project_config']['project_log'] = get.project_log
+
+        if hasattr(get, "env_file") and get.env_file.strip():
+            env_file = get.env_file.strip()
+            if not os.path.exists(get.env_file):
+                return self.return_result(get,-1,'The environment variable file does not exist: {}'.format(get.env_file))
+            project_find['project_config']['env_file'] = env_file
+
+        if hasattr(get, "env_list") and get.env_list:
+            if isinstance(get.env_list, str):
+                try:
+                    env_list = json.loads(get.env_list)
+                except:
+                    return self.return_result(get,-1,'Incorrect format of environment variables')
+            else:
+                env_list = get.env_list
+
+            if not isinstance(env_list, list):
+                return self.return_result(get,-1,'Incorrect format of environment variables')
+            project_find['project_config']['env_list'] = env_list
+        project_path = os.path.dirname(get.project_exe)
+        pdata = {
+            'path': project_path,
+            'ps': get.project_ps,
+            'project_config': json.dumps(project_find['project_config'])
+        }
+
+        public.M('sites').where('name=?', (get.project_name,)).update(pdata)
+        self.set_config(get.project_name)
+        try:
+            ps = panelSite.panelSite()
+            res = ps.GetLogsStatus(public.to_dict_obj({'name': get.project_name}))
+            # 如果日志状态与配置状态不一致，则修改日志状态
+            if res != bool(int(project_find['project_config']['web_log'])):
+                ps.logsOpen(public.to_dict_obj({'id': project_find['id']}))
+        except:
+            pass
+
+        public.WriteLog(self._log_name, 'Modify Go project [{}]'.format(get.project_name))
+        # 重启项目
+        self.stop_project(get)
+        self.start_project(get)
+        return self.return_result(get,0, 'Successfully modified the project and restarted')
+
+    def remove_project(self, get):

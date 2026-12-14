@@ -1,0 +1,237 @@
+=== unit cascade panel=cascade 2026-12-14 01:27:47
+---- status-before ----
+{
+ "project": "cascade",
+ "kind": "service",
+ "group": "edge",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "74ac38d-cutover",
+ "active_version": "74ac38d-cutover",
+ "runtime_dir": "/www/wwwroot/casc",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/casc/current/cascade",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/casc/current/cascade | ./current/cascade | path /www/wwwroot/casc | pid 157532
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-183d664b70fc",
+  "project": "cascade",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/casc",
+  "source_version": "74ac38d-cutover",
+  "source_executable": "/www/wwwroot/casc/releases/74ac38d-cutover/cascade",
+  "source_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "binary_path": "/www/wwwroot/casc/cascade",
+  "recorded_releases": [
+   "74ac38d-cutover",
+   "71aafe7-cutover",
+   "e1c7c60-cutover",
+   "8b66be6-cutover",
+   "99f25d9-cutover",
+   "69e2955-cutover",
+   "69e2955",
+   "unknown"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:27:53.024682737Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-85e0ff0ddf34b1b2",
+  "project": "cascade",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/casc",
+  "source_version": "74ac38d-cutover",
+  "source_executable": "/www/wwwroot/casc/releases/74ac38d-cutover/cascade",
+  "source_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "binary_path": "/www/wwwroot/casc/cascade",
+  "recorded_releases": [
+   "74ac38d-cutover",
+   "71aafe7-cutover",
+   "e1c7c60-cutover",
+   "8b66be6-cutover",
+   "99f25d9-cutover",
+   "69e2955-cutover",
+   "69e2955",
+   "unknown"
+  ],
+  "rollback_target": "71aafe7-cutover",
+  "tx_id": "tx-migration-85e0ff0ddf34b1b2",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 8 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/casc/cascade (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 74ac38d-cutover, rollback 71aafe7-cutover"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/casc",
+   "project": "cascade"
+  },
+  "started_at": "2026-12-14T01:27:53.642353232Z",
+  "updated_at": "2026-12-14T01:28:00.532069123Z",
+  "finished_at": "2026-12-14T01:28:00.532030291Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797211681,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 336464 exe: /www/wwwroot/casc/cascade
+---- migrate-C ----
+{
+ "data": {
+  "migration_id": "migration-6b3defc2be92cbe0",
+  "project": "cascade",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/casc",
+  "source_version": "74ac38d-cutover",
+  "source_executable": "/www/wwwroot/casc/releases/74ac38d-cutover/cascade",
+  "source_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "binary_path": "/www/wwwroot/casc/cascade",
+  "recorded_releases": [
+   "74ac38d-cutover",
+   "71aafe7-cutover",
+   "e1c7c60-cutover",
+   "8b66be6-cutover",
+   "99f25d9-cutover",
+   "69e2955-cutover",
+   "69e2955",
+   "unknown"
+  ],
+  "rollback_target": "71aafe7-cutover",
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-6b3defc2be92cbe0",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 8 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/casc/cascade (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 74ac38d-cutover, rollback 71aafe7-cutover"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest 183d664b70fc, rollback target 71aafe7-cutover"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:28:03.326598689Z",
+  "updated_at": "2026-12-14T01:28:12.034153074Z",
+  "finished_at": "2026-12-14T01:28:12.034118153Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT cascade VERIFIED frozen: False
+final pid 336485 exe /www/wwwroot/casc/cascade
+final exe sha256 183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c source sha 183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c
+status-after: {"project": "cascade", "kind": "service", "group": "edge", "manager": "aapanel", "foreign": false, "declared_version": "74ac38d-cutover", "active_version": "74ac38d-cutover", "runtime_dir": "/www/wwwroot/casc", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/casc/cascade", "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c", "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

@@ -1,0 +1,84 @@
+delivery config delivery.yaml digest sha256:5da7304819002f4d7c3856c1a20b285eee80af1af66c4a1dc0091794304f7a30
+[cascade] repo /tmp/phaseF1/clean/rw/Cascade commit 1b4b07245aac4893e46bd26960aa93a21878540a dirty=false git_repo CoreMatch/Cascade
+[cascade] build identity 2f9f6da8e45b version ci-1b4b07245aac-2f9f6da8e45b
+[cascade] check and build in /tmp/phaseF1/clean/rw/Cascade
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	cascade	[no test files]
+?   	cascade/cmd/cascade	[no test files]
+ok  	cascade/docs/plugins/template	0.014s
+ok  	cascade/internal/api	0.014s
+ok  	cascade/internal/app	0.380s
+ok  	cascade/internal/auth	0.510s
+ok  	cascade/internal/backend	0.626s
+ok  	cascade/internal/config	0.002s
+ok  	cascade/internal/database	0.132s
+?   	cascade/internal/i18n	[no test files]
+ok  	cascade/internal/paths	0.002s
+ok  	cascade/internal/plugin	7.892s
+ok  	cascade/internal/protocol	0.002s
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:39 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:40 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:41 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:41 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:43 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:43 [backend] sub-a: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:44 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:50 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:52 [backend] backend-a: transport=mtls (trust_mode "", tls_mode "")
+2026/12/14 08:41:53 [backend] backend-plain: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:54 [backend] lobby: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:54 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:55 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+2026/12/14 08:41:56 [backend] backend-stress: transport=plain (trust_mode "open", tls_mode "")
+[migrate] migrations completed successfully
+[db] connected to sqlite database
+--- FAIL: TestChatSignInRenewsExistingBinding (0.00s)
+    session_test.go:368: unexpected private reply: "\x00+Authentication failed: service unavailable.\x03\x01\x00\x06SERVER\xff\xff\xff\xff\xff\xff\xff\xff"
+[plugin] room ready: id=room version=1 events=[]
+2026/12/14 08:41:57 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+[plugin] room: shutdown summary delivered=0 dropped=0 denied=0 fail_open=0 queued=0
+[plugin] room ready: id=room version=1 events=[]
+2026/12/14 08:41:59 [backend] target: transport=plain (trust_mode "open", tls_mode "")
+[plugin] room: shutdown summary delivered=0 dropped=0 denied=0 fail_open=0 queued=0
+FAIL
+FAIL	cascade/internal/proxy	21.438s
+?   	cascade/internal/redis	[no test files]
+FAIL
+
+===== summary =====
+project          status        detail
+cascade          check-failed  check failed: check 2 (go test ./...): exit status 1
+grail: 1 project(s) failed; no delivery was submitted; failures: cascade check-failed: check failed: check 2 (go test ./...): exit status 1

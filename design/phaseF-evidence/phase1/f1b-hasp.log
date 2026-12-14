@@ -1,0 +1,10 @@
+delivery config delivery.yaml digest sha256:6f808698ee81765f4f08f8aef42b0547f345893e9f1fe1bb7c4e3bc0a7ad4a9d
+[hasp] repo /tmp/phaseF1/clean/hrpauth/HASkinProxy commit f7216bc47eb8f870ffd9bc7ee61a16c84cc5f39e dirty=false git_repo CoreMatch/HASkinProxy
+[production] env manifest ../../maintanance/Cupbearer/deploy/environments/production.yaml revision a8ad4a030efdede3236f06a0a824d9d32db39df5 digest sha256:57cb3f46fb5001c1c609285a16abb5a77cee2b3a986c4358fceb0bfb7bb129f7 dirty=false
+[hasp] build identity 8fa0f54dc3b3 version ci-f7216bc47eb8-8fa0f54dc3b3
+[hasp] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+hasp             skipped       ci-f7216bc47eb8-8fa0f54dc3b3 hasp sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063 (16400546 bytes)
+delivery ci-789175a23d08dc534af4d5979ad6cfb632363a11 submitted (created) seq 5 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5

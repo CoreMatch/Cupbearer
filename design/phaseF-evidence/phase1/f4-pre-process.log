@@ -1,0 +1,10 @@
+l-wx------ 1 root root 64 Dec 12 17:53 /proc/268106/fd/1 -> /www/wwwlogs/go/cupbearer.log
+l-wx------ 1 root root 64 Dec 12 17:53 /proc/268106/fd/2 -> /www/wwwlogs/go/cupbearer.log
+== exe
+lrwxrwxrwx 1 root root 0 Dec 12 17:53 /proc/268106/exe -> /www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e/hasd
+== open log files in hasd dir
+== systemd units referencing hasd
+(no hasd unit)
+== other listeners on 2780/2700
+LISTEN 0      4096               *:2780             *:*    users:(("hasd",pid=268106,fd=4))                                                                                                              
+LISTEN 0      4096               *:2700             *:*    users:(("hasd",pid=268106,fd=7))                                                                                                              

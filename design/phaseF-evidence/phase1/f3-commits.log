@@ -1,0 +1,127 @@
+########## hrpauth/Armorial-Core (main)
+6241efb Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 121ea5003102
+To https://github.com/CoreMatch/Armorial-Core.git
+   6241efb..121ea50  HEAD -> main
+post-push dirty:
+ M knowledge/0008-microservice-extension-layer.md
+########## hrpauth/HRPAuth-Yggdrasil-API (main)
+d006c13 Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 23ebd484a8cb
+To https://github.com/CoreMatch/HRPAuth-Yggdrasil-API.git
+   d006c13..23ebd48  HEAD -> main
+post-push dirty:
+ M knowledge/0011-feature-flags.md
+ M sdk/README.md
+########## hrpauth/HASkinLib (main)
+8e4aa5a Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 4211300bbdfa
+To https://github.com/CoreMatch/HASkinLib.git
+   8e4aa5a..4211300  HEAD -> main
+post-push dirty:
+########## hrpauth/HASkinProxy (10426)
+5cce859 Merge branch 'chore/delivery-yaml-20261214' into 10426
+
+staged: deploy-manifest.yaml 
+committed: f7216bc47eb8
+To https://github.com/CoreMatch/HASkinProxy.git
+   5cce859..f7216bc  HEAD -> 10426
+post-push dirty:
+########## hrpauth/HA-WebUI-SDKHandler (main)
+ed155db Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 84263619f263
+To https://github.com/CoreMatch/HA-WebUI-SDKHandler.git
+   ed155db..8426361  HEAD -> main
+post-push dirty:
+########## hrpauth/WinnerProxy (main)
+e18072d Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 444187577af5
+To https://github.com/CoreMatch/WinnerProxy.git
+   e18072d..4441875  HEAD -> main
+post-push dirty:
+ M knowledge/0002-three-stage-hasjoined.md
+########## matchcore/MatchCoreArena-Server (main)
+2c69a2f Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: eb194eb33232
+To https://github.com/CoreMatch/MatchCoreArena-Server.git
+   2c69a2f..eb194eb  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+########## rw/Avalon (main)
+beceac6 Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 19e4f54e4622
+To https://github.com/CoreMatch/Avalon.git
+   beceac6..19e4f54  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+ M docs/DISTRIBUTION.md
+ M docs/HELPER-PROTOCOL.md
+########## rw/Cascade (main)
+cf660e0 Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: 1b4b07245aac
+To https://github.com/CoreMatch/Cascade.git
+   cf660e0..1b4b072  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+ M internal/proxy/session_test.go
+########## maintanance/Cupbearer (main)
+fc87744 修复裸机扁平布局的预检路径误判
+internal/orchestrator/preflight.go
+internal/orchestrator/preflight_test.go
+staged: deploy-manifest.yaml 
+committed: a8ad4a030efd
+To https://github.com/CoreMatch/Cupbearer.git
+   fc87744..a8ad4a0  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+ M knowledge/0005-platform-compose-template-lives-here.md
+########## maintanance/Cupbearer-WebUI (main)
+cd45658 合并 feat/container-apply-enabled-20261214：容器编排「应用编排」按上游探测置位并接通触发
+
+staged: deploy-manifest.yaml 
+committed: c0411a80df90
+To https://github.com/CoreMatch/Cupbearer-WebUI.git
+   cd45658..c0411a8  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+########## matchcore/MatchCoreArena-VelocityGate (main)
+a0d33f2 Merge branch 'chore/delivery-yaml-20261214' into main
+
+staged: deploy-manifest.yaml 
+committed: c14611bb0733
+To https://github.com/CoreMatch/MatchCoreArena-VelocityGate.git
+   a0d33f2..c14611b  HEAD -> main
+post-push dirty:
+ M README.md
+ M README.zh-CN.md
+########## matchcore/BedwarsRel-MCA (master)
+5d6c4e3d docs: 补记 perf_tweak=1.0 开放项 8（2026-12-14 Phase G 裁量）
+PENDING-DECISIONS.md
+staged: deploy-manifest.yaml 
+committed: 4dfed9d7a9df
+To https://github.com/CoreMatch/BedwarsRel-MCA.git
+   5d6c4e3d..4dfed9d7  HEAD -> master
+post-push dirty:
+ M README.md
+ M README.zh-CN.md

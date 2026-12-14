@@ -1,0 +1,120 @@
+captured_at_utc=2026-12-14T00:48:11Z
+== 1) 进程与二进制身份
+322989 
+lrwxrwxrwx 1 root root 0 Dec 14 00:46 /proc/322989/cwd -> /www/wwwroot/hasd
+lrwxrwxrwx 1 root root 0 Dec 14 00:46 /proc/322989/exe -> /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+./current/hasd 
+ 322989       1 root           02:11 22668
+-- go version -m（vcs 修订）
+-- releases/current
+total 12
+drwxr-xr-x 2 root root 4096 Dec  8 13:49 2026.12.08-origin.1
+drwx------ 2 root root 4096 Dec 12 17:52 2026.12.13-retention.fb60b9e
+drwxr-xr-x 2 root root 4096 Dec 14 00:45 ci-a8ad4a030efd-c12d838b9bbb
+releases/ci-a8ad4a030efd-c12d838b9bbb
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/current/hasd
+-rwxr-xr-x 1 root root 18021944 Dec 12 17:52 /www/wwwroot/hasd.2026.12.13-retention.fb60b9e.old-20261214004556
+== 2) 监听端口
+LISTEN 0      4096               *:2780             *:*    users:(("hasd",pid=322989,fd=7))                                                                                                              
+LISTEN 0      4096               *:2771             *:*    users:(("cupbearer-webui",pid=86273,fd=4))                                                                                                    
+LISTEN 0      4096               *:2700             *:*    users:(("hasd",pid=322989,fd=8))                                                                                                              
+LISTEN 0      4096               *:2701             *:*    users:(("hasl",pid=237863,fd=7))                                                                                                              
+== 3) 原点面 :2780
+healthz2780=200
+{"node":"root","role":"root","tier":0,"time":"2026-12-14T00:48:13Z"}
+keyring=200
+projects 16 ['avalon', 'bedwarsrel-mca', 'cascade', 'cupbearer-webui', 'grail', 'ha-cupbearer', 'ha-service-guard-plugin', 'hasl', 'hasmv', 'hasp', 'haygg', 'hrpauth', 'mca', 'sdkhandler', 'velocitygate', 'winnerproxy']
+seq 17
+root Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=
+-- GET /v1/deliveries（旧版为 404，期望新版不再是 404）
+deliveries_2780=200
+{"cursor":"","deliveries":[]}
+== 4) 编排面 :2700
+healthz2700=200
+{"data":{"distribution":{"enabled":true,"role":"root","listen":"0.0.0.0:2780"},"service":"ha-cupbearer","time":"2026-12-14T00:48:13Z"},"message":"ok","success":true}
+deploy_status=200
+projects: 13 healthy: 13
+   avalon                 kind=service  mgr=aapanel  declared=90751f9 active=90751f9 healthy=True
+   cascade                kind=service  mgr=aapanel  declared=74ac38d-cutover active=74ac38d-cutover healthy=True
+   cupbearer-webui        kind=service  mgr=aapanel  declared=2026.12.08-origin.1 active=2026.12.08-origin.1 healthy=True
+   ha-cupbearer           kind=service  mgr=aapanel  declared=2026.12.13-retention.fb60b9e active=ci-a8ad4a030efd-c12d838b9bbb healthy=True
+   ha-webui-sdkhandler    kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   haskinlib              kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   haskinproxy            kind=service  mgr=aapanel  declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True
+   hrpauth                kind=service  mgr=aapanel  declared=62b6145f697a-1aadb9f3d928 active=0a569656a8fd-1aadb9f3d928 healthy=True
+   hrpauth-yggdrasil-api  kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   mca-server             kind=service  mgr=aapanel  declared=1.11.0 active=1.11.0 healthy=True
+   mysql                  kind=external mgr=external declared= active=None healthy=True
+   redis                  kind=external mgr=external declared= active=None healthy=True
+   winnerproxy            kind=service  mgr=aapanel  declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True
+extra keys: ['generated_at', 'tinyvisor_reachable', 'process_managers', 'backends', 'limits']
+manifest=200
+== 5) 原点存量数据（与 pre 对比）
+32
+578558932	/www/wwwroot/grail-origin/data
+15
+38
+75e7f01d6d376e3c432f4fcf86a90e67fbcce85fdf814e79b2527d3e8f6eab04  /www/wwwroot/grail-origin/data/states.env.json
+6caedefd984dc021a1ec8fb0029eb95e8f3361ffa009bcd2aa13b5ba3b4dd352  /www/wwwroot/grail-origin/data/keyring.env.json
+d278456c5f629587e6b8cfce761c00e2e79ec5b9bc48c542c1aef1ece6b9f710  /www/wwwroot/grail-origin/credentials.json
+06f4b06d4f48a9aa7a5931edcc3fee8ef4bf05f6da76525cee22f0369a4c2e63  /www/wwwroot/grail-origin/grail.yaml
+a14a10fca9b247bcf74f21b13484c9473e17f349af6e955a83b6382283605ed7  /www/wwwroot/hasd/config.yaml
+ce8b1eada7f87ea8a8d4827514f15712584c00b39043ef3590fa8fb8aa776d68  /www/wwwroot/hasd/grail-origin.yaml
+== 6) 发布面读取回归：各项目 ci latest 仍可签名解析 + 取件摘要一致
+hrpauth OK ci-121ea5003102-3b93959590bf hrpauth@linux-amd64:1aadb9f3d928
+ha-cupbearer OK ci-a8ad4a030efd-c12d838b9bbb ha-cupbearer@linux-amd64:c71f69b8e03e
+cupbearer-webui OK ci-a68403d5ad12-81e40002e01c cupbearer-webui@linux-amd64:fac61801cbbf;cupbearer-webui-frontend@static:cd05fbee01bf
+grail OK ci-93716e9c1607-20261214004009 grail@linux-amd64:f6508e05bf1a
+ha-service-guard-plugin OK release-1.2.0-20261214004010 ha_service_guard@any:c3e28a415123
+-- 取件 ha-cupbearer latest 头 1MB 校验（不落地整包）
+range_http=200 size=17219746
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /tmp/phaseF1/f4-post/part
+== 7) 服务侧日志（重启后新增行，含错误扫描）
+log_total_lines=1175 bytes=129319
+[GIN-debug] GET    /api/v1/deploy/validate   --> HA-Cupbearer/internal/server.(*Handler).GetDeployValidate-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/status     --> HA-Cupbearer/internal/server.(*Handler).GetDeployStatus-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/preflight  --> HA-Cupbearer/internal/server.(*Handler).GetDeployPreflight-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/runs       --> HA-Cupbearer/internal/server.(*Handler).GetDeployRuns-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/runs/:id   --> HA-Cupbearer/internal/server.(*Handler).GetDeployRun-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/discovery  --> HA-Cupbearer/internal/server.(*Handler).GetDeployDiscovery-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/release-channel --> HA-Cupbearer/internal/server.(*Handler).getDeployReleaseChannel-fm (3 handlers)
+[GIN-debug] POST   /api/v1/deploy/release-channel --> HA-Cupbearer/internal/server.(*Handler).postDeployReleaseChannel-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/discovery/import --> HA-Cupbearer/internal/server.(*Handler).PostDeployDiscoveryImport-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/run        --> HA-Cupbearer/internal/server.(*Handler).PostDeployRun-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/rollback   --> HA-Cupbearer/internal/server.(*Handler).PostDeployRollback-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/migrations --> HA-Cupbearer/internal/server.(*Handler).GetDeployMigrations-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/migrate    --> HA-Cupbearer/internal/server.(*Handler).PostDeployMigrate-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/panel/projects --> HA-Cupbearer/internal/server.(*Handler).PostPanelProject-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/container/trigger --> HA-Cupbearer/internal/server.(*Handler).PostDeployContainerTrigger-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/deliveries --> HA-Cupbearer/internal/server.(*Handler).GetDeployDeliveries-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/snapshots  --> HA-Cupbearer/internal/server.(*Handler).GetDeploySnapshots-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/snapshots/:snapshot --> HA-Cupbearer/internal/server.(*Handler).GetDeploySnapshot-fm (4 handlers)
+[GIN-debug] DELETE /api/v1/deploy/snapshots/:snapshot --> HA-Cupbearer/internal/server.(*Handler).DeleteDeploySnapshot-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/snapshots/:snapshot/download --> HA-Cupbearer/internal/server.(*Handler).DownloadDeploySnapshot-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/deliveries/:delivery --> HA-Cupbearer/internal/server.(*Handler).GetDeployDelivery-fm (3 handlers)
+[GIN-debug] POST   /api/v1/deploy/deliveries/:delivery/approve --> HA-Cupbearer/internal/server.(*Handler).PostDeployDeliveryApprove-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/deliveries/:delivery/apply --> HA-Cupbearer/internal/server.(*Handler).PostDeployDeliveryApply-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/bootstrap/status --> HA-Cupbearer/internal/server.(*Handler).GetBootstrapStatus-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/bootstrap/infra --> HA-Cupbearer/internal/server.(*Handler).GetBootstrapInfra-fm (3 handlers)
+[GIN-debug] POST   /api/v1/deploy/bootstrap/infra/mysql --> HA-Cupbearer/internal/server.(*Handler).PostBootstrapInfraMySQL-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/bootstrap/infra/redis --> HA-Cupbearer/internal/server.(*Handler).PostBootstrapInfraRedis-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/bootstrap/credential-hints --> HA-Cupbearer/internal/server.(*Handler).PostBootstrapCredentialHints-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/bootstrap/plan --> HA-Cupbearer/internal/server.(*Handler).PostBootstrapPlan-fm (4 handlers)
+[GIN-debug] POST   /api/v1/deploy/bootstrap/run --> HA-Cupbearer/internal/server.(*Handler).PostBootstrapRun-fm (4 handlers)
+[GIN-debug] GET    /api/v1/deploy/bootstrap/runs --> HA-Cupbearer/internal/server.(*Handler).GetBootstrapRuns-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/bootstrap/runs/:id --> HA-Cupbearer/internal/server.(*Handler).GetBootstrapRun-fm (3 handlers)
+[GIN-debug] GET    /api/v1/deploy/webui      --> HA-Cupbearer/internal/server.(*Handler).GetWebUIStatus-fm (3 handlers)
+2026/12/14 00:47:46 Armorial Cupbearer listening on :2700
+2026/12/14 00:47:46 run server: listen tcp :2700: bind: address already in use
+2026/12/14 00:47:46 distribution server: listen tcp 0.0.0.0:2780: bind: address already in use
+[GIN] 2026/12/14 - 00:48:13 | 200 |     159.376µs | fd42:9dc9:e117::2cb | GET      "/api/v1/healthz"
+[GIN] 2026/12/14 - 00:48:13 | 200 |      57.479µs |       127.0.0.1 | GET      "/healthz"
+[GIN] 2026/12/14 - 00:48:13 | 200 |  400.970424ms | fd42:9dc9:e117::2cb | GET      "/api/v1/deploy/status"
+[GIN] 2026/12/14 - 00:48:13 | 200 |     365.127µs | fd42:9dc9:e117::2cb | GET      "/api/v1/manifest"
+-- error/panic 计数（全文件）
+0
+0
+== 8) 其他在跑服务未被波及
+3
+port2771=200
+port2701=404

@@ -1,0 +1,32 @@
+avalon                   active=                             versions=['2cb31e8', '64e0d2d', '90751f9', '9292305', 'c7a05a0', 'dae325b', 'dae325b-cutover', 'ec14d00', 'fbe37c9', 'fbe37c9-cutover']
+     payloads: ['dir:avalon']
+cascade                  active=                             versions=['69e2955', '69e2955-cutover', '71aafe7-cutover', '74ac38d-cutover', '8b66be6-cutover', '99f25d9-cutover', 'e1c7c60-cutover', 'unknown']
+     payloads: ['dir:cascade']
+cupbearer-webui          active=                             versions=['2026.12.07-cupbearer.1', '2026.12.08-origin.1']
+     payloads: ['dir:cupbearer-webui']
+ha-webui-sdkhandler      active=                             versions=['1.3.0']
+     payloads: ['dir:sdkhandler']
+haskinlib                active=                             versions=['1.3.0']
+     payloads: ['dir:hasl']
+haskinproxy              active=                             versions=['1.3.0', '1.3.0-i18n.20261206']
+     payloads: ['dir:hasp']
+hrpauth                  active=                             versions=['0a569656a8fd-1aadb9f3d928', '1.3.0', '33c4d29', '62b6145f697a-1aadb9f3d928']
+     payloads: ['dir:Armorial']
+hrpauth-yggdrasil-api    active=                             versions=['1.3.0']
+     payloads: ['dir:HAygg']
+mca-server               active=                             versions=['1.11.0']
+     payloads: ['dir:mca']
+winnerproxy              active=                             versions=['1.3.0', '1.3.0-i18n.20261206']
+     payloads: ['dir:winnerproxy']
+
+=== migrations records (snapshot refs) ===
+avalon {"project": "avalon", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67", "tx_id": "tx-migration-e8680a0497e84281"}
+cascade {"project": "cascade", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c", "tx_id": "tx-migration-6b3defc2be92cbe0"}
+cupbearer-webui {"project": "cupbearer-webui", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e", "tx_id": "tx-migration-50af7b3e09c702b3"}
+ha-webui-sdkhandler {"project": "ha-webui-sdkhandler", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade", "tx_id": "tx-migration-765b67a15d2c9866"}
+haskinlib {"project": "haskinlib", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b", "tx_id": "tx-migration-6b4c420226fc01e7"}
+haskinproxy {"project": "haskinproxy", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d", "tx_id": "tx-migration-3c4f35f0d613e004"}
+hrpauth {"project": "hrpauth", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6", "tx_id": "tx-migration-884d5b3d53cd2573"}
+hrpauth-yggdrasil-api {"project": "hrpauth-yggdrasil-api", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73", "tx_id": "tx-migration-7974e0f3a3f5a433"}
+mca-server {"project": "mca-server", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "5f11c10ca9cd06ab5e7ae14f49ef755d2856d77d4ff28f5a61338e8bf1769068", "tx_id": "tx-migration-cb62492b95a93be2"}
+winnerproxy {"project": "winnerproxy", "state": "verified", "layout_before": "legacy_releases_current", "layout_after": "flat_runtime_dir", "source_sha256": "79999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d", "tx_id": "tx-migration-fd846e3ff7646b88"}

@@ -1,0 +1,8 @@
+delivery config delivery.yaml digest sha256:d16d03eff4277ea86eaf8f6a438b4e02291ea1f7a76b7f59260fad54c2b42a14
+[hasl] repo /tmp/phaseF1/clean/hrpauth/HASkinLib commit 4211300bbdfaa4a0bd44751dac5cca8ad33d5320 dirty=false git_repo CoreMatch/HASkinLib
+[hasl] build identity 461505bab223 version ci-4211300bbdfa-461505bab223
+[hasl] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+hasl             skipped       ci-4211300bbdfa-461505bab223 hasl sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (24150178 bytes)

@@ -1,0 +1,10 @@
+disabled
+inactive
+unit files: /etc/systemd/system/cupbearer-distribution.service
+-rw-r--r-- 1 root root 349 Dec  7 13:12 /etc/systemd/system/cupbearer-distribution.service
+after move:
+(no cupbearer units)
+total 12
+drwxr-xr-x 2 root root 4096 Dec 14 01:11 .
+drw------- 8 root root 4096 Dec 14 01:11 ..
+-rw-r--r-- 1 root root  349 Dec  7 13:12 cupbearer-distribution.service

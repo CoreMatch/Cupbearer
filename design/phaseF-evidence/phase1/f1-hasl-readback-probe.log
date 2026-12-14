@@ -1,0 +1,5 @@
+== resolve with read token
+200
+{"project":"hasl","channel":"ci","version":"ci-4211300bbdfa-461505bab223","seq":3,"yanked":false,"grace":null,"resolved_from":"latest","platforms":["linux-amd64"],"resources":[{"name":"hasl","platform":"linux-amd64","digest":"sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7","
+== versions list (published?)
+Extra data: line 1 column 5 (char 4)

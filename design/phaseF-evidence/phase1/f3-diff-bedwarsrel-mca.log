@@ -1,0 +1,24 @@
+diff --git a/deploy-manifest.yaml b/deploy-manifest.yaml
+index bb801a6f..388b7e26 100644
+--- a/deploy-manifest.yaml
++++ b/deploy-manifest.yaml
+@@ -31,6 +31,16 @@ plugin:
+   # Bukkit 系服务端的插件目录（相对服务端工作目录）。
+   plugins_dir: plugins
+   artifact:
+-    # ./build.sh 产物（NMS 模块构建需自备 CraftBukkit jar，见维基部署页）。
+-    source: local_path
+-    local_path: plugin/target/BedwarsRel-1.3.6-SNAPSHOT.jar
++    # F3 切源（2026-12-14）：产物源由本仓 local_path 切到 Grail 原点，版本取渠道 latest
++    # （不钉版本号）；信任锚（原站根公钥）在部署端凭据文件，不进本清单。
++    source: grail
++    grail:
++      base_url: http://www.lan:2780
++      project: bedwarsrel-mca
++      channel: ci
++      # version 留空 = 渠道 latest；platform 留空 = linux-amd64。
++      # 插件产物与宿主平台无关（delivery.yaml platforms: [any]）。
++      platform: any
++    # 切源前的本地产物口径，保留为注释供人工回切（grail 源下不得启用）。
++    ## ./build.sh 产物（NMS 模块构建需自备 CraftBukkit jar，见维基部署页）。
++    # local_path: plugin/target/BedwarsRel-1.3.6-SNAPSHOT.jar

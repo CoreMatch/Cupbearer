@@ -1,0 +1,28 @@
+delivery config delivery.yaml digest sha256:64d22f80e4d2dcdff9dbafd6fdc1742c3d808d136c6b6e634e056e4f1fa2596a
+[mca] repo /tmp/phaseF1/clean/matchcore/MatchCoreArena-Server commit eb194eb33232e5ac8ef25cb41de10af9e2ebfde9 dirty=false git_repo CoreMatch/MatchCoreArena-Server
+[mca] build identity 2d2e7ad20f46 version ci-eb194eb33232-2d2e7ad20f46
+[mca] check and build in /tmp/phaseF1/clean/matchcore/MatchCoreArena-Server
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	MatchCoreArena-Server	[no test files]
+ok  	MatchCoreArena-Server/api	0.005s
+ok  	MatchCoreArena-Server/api/handler	0.008s
+ok  	MatchCoreArena-Server/api/middleware	0.005s
+ok  	MatchCoreArena-Server/config	0.019s
+?   	MatchCoreArena-Server/internal/apperr	[no test files]
+ok  	MatchCoreArena-Server/internal/auth	0.009s
+?   	MatchCoreArena-Server/internal/metrics	[no test files]
+ok  	MatchCoreArena-Server/internal/rating	0.004s
+ok  	MatchCoreArena-Server/internal/reportlog	0.003s
+?   	MatchCoreArena-Server/internal/response	[no test files]
+ok  	MatchCoreArena-Server/internal/service	0.030s
+ok  	MatchCoreArena-Server/migrate	0.002s
+?   	MatchCoreArena-Server/redis	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/mca .
+  upload mca (linux-amd64) sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2
+  publish mca/ci/ci-eb194eb33232-2d2e7ad20f46
+
+===== summary =====
+project          status        detail
+mca              error         read back mca/ci/ci-eb194eb33232-2d2e7ad20f46: GET /v1/projects/mca/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: mca error: read back mca/ci/ci-eb194eb33232-2d2e7ad20f46: GET /v1/projects/mca/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

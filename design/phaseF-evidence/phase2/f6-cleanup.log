@@ -1,0 +1,22 @@
+live exes: 45
+MOVED /www/wwwroot/ha/HRPAuth -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth
+MOVED /www/wwwroot/ha/HRPAuth.bak-20261002-135550 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.bak-20261002-135550
+MOVED /www/wwwroot/ha/HRPAuth.bak-20261012-092152 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.bak-20261012-092152
+MOVED /www/wwwroot/ha/HRPAuth.bak-20261112 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.bak-20261112
+MOVED /www/wwwroot/ha/HRPAuth.old -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.old
+MOVED /www/wwwroot/ha/HRPAuth.pre-finish-fix-20261002-140238 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.pre-finish-fix-20261002-140238
+MOVED /www/wwwroot/ha/HRPAuth.pre-finish-fix2-20261002-140548 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.pre-finish-fix2-20261002-140548
+MOVED /www/wwwroot/ha/HRPAuth.pre-finish-fix3-20261002-140558 -> /www/backup/old-traces/hrpauth.20261214012916/HRPAuth.pre-finish-fix3-20261002-140558
+MOVED /www/wwwroot/ha/HAygg -> /www/backup/old-traces/hrpauth.20261214012916/HAygg
+MOVED /www/wwwroot/hay/HAygg.bak-20261012-092152 -> /www/backup/old-traces/hrpauth-yggdrasil-api.20261214012916/HAygg.bak-20261012-092152
+MOVED /www/wwwroot/hay/HAygg.bak-20261112 -> /www/backup/old-traces/hrpauth-yggdrasil-api.20261214012916/HAygg.bak-20261112
+MOVED /www/wwwroot/hay/HAygg.old -> /www/backup/old-traces/hrpauth-yggdrasil-api.20261214012916/HAygg.old
+MOVED /www/wwwroot/sl/hasl.bak-20261112 -> /www/backup/old-traces/haskinlib.20261214012916/hasl.bak-20261112
+MOVED /www/wwwroot/hasp/hasp.bak-20261012-092152 -> /www/backup/old-traces/haskinproxy.20261214012916/hasp.bak-20261012-092152
+MOVED /www/wwwroot/hasp/hasp.bak-20261112 -> /www/backup/old-traces/haskinproxy.20261214012916/hasp.bak-20261112
+MOVED /www/wwwroot/sdkh/sdkhandler.bak-20261112 -> /www/backup/old-traces/ha-webui-sdkhandler.20261214012916/sdkhandler.bak-20261112
+MOVED /www/wwwroot/sdkh/sdkhandler.old -> /www/backup/old-traces/ha-webui-sdkhandler.20261214012916/sdkhandler.old
+MOVED /www/wwwroot/mca/mca.bak-20261112 -> /www/backup/old-traces/mca-server.20261214012916/mca.bak-20261112
+MOVED /www/wwwroot/grail-origin/hacb -> /www/backup/old-traces/grail-origin.20261214012916/hacb
+MOVED /www/wwwroot/hasd.2026.12.13-retention.fb60b9e.old-20261214004556 -> /www/backup/old-traces/hasd-root.20261214012916/hasd.2026.12.13-retention.fb60b9e.old-20261214004556
+total moved: 20

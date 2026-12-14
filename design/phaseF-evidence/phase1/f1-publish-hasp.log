@@ -1,0 +1,22 @@
+delivery config delivery.yaml digest sha256:6f808698ee81765f4f08f8aef42b0547f345893e9f1fe1bb7c4e3bc0a7ad4a9d
+[hasp] repo /tmp/phaseF1/clean/hrpauth/HASkinProxy commit f7216bc47eb8f870ffd9bc7ee61a16c84cc5f39e dirty=false git_repo CoreMatch/HASkinProxy
+[hasp] build identity 8fa0f54dc3b3 version ci-f7216bc47eb8-8fa0f54dc3b3
+[hasp] check and build in /tmp/phaseF1/clean/hrpauth/HASkinProxy
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	haskinproxy	[no test files]
+ok  	haskinproxy/config	0.003s
+?   	haskinproxy/internal/cache	[no test files]
+ok  	haskinproxy/internal/handler	0.016s
+ok  	haskinproxy/internal/hrpauth	0.006s
+?   	haskinproxy/internal/model	[no test files]
+?   	haskinproxy/internal/router	[no test files]
+ok  	haskinproxy/internal/service	0.087s
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/hasp .
+  upload hasp (linux-amd64) sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063
+  publish hasp/ci/ci-f7216bc47eb8-8fa0f54dc3b3
+
+===== summary =====
+project          status        detail
+hasp             error         read back hasp/ci/ci-f7216bc47eb8-8fa0f54dc3b3: GET /v1/projects/hasp/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: hasp error: read back hasp/ci/ci-f7216bc47eb8-8fa0f54dc3b3: GET /v1/projects/hasp/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

@@ -1,0 +1,21 @@
+delivery config delivery.yaml digest sha256:7e7160eccee6635257463952c4076fde78a7fb268f8b98436a0b0f364ae6feb7
+[winnerproxy] repo /tmp/phaseF1/clean/hrpauth/WinnerProxy commit 444187577af54f9d9b9a14924dde7e6b2da362ac dirty=false git_repo CoreMatch/WinnerProxy
+[winnerproxy] build identity 15b770908f33 version ci-444187577af5-15b770908f33
+[winnerproxy] check and build in /tmp/phaseF1/clean/hrpauth/WinnerProxy
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	github.com/winnerproxy/winnerproxy	[no test files]
+ok  	github.com/winnerproxy/winnerproxy/config	0.003s
+ok  	github.com/winnerproxy/winnerproxy/internal/cache	0.003s
+ok  	github.com/winnerproxy/winnerproxy/internal/handler	0.026s
+ok  	github.com/winnerproxy/winnerproxy/internal/hrpauth	0.016s
+?   	github.com/winnerproxy/winnerproxy/internal/proxy	[no test files]
+?   	github.com/winnerproxy/winnerproxy/internal/router	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/winnerproxy .
+  upload winnerproxy (linux-amd64) sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a
+  publish winnerproxy/ci/ci-444187577af5-15b770908f33
+
+===== summary =====
+project          status        detail
+winnerproxy      error         read back winnerproxy/ci/ci-444187577af5-15b770908f33: GET /v1/projects/winnerproxy/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: winnerproxy error: read back winnerproxy/ci/ci-444187577af5-15b770908f33: GET /v1/projects/winnerproxy/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

@@ -1,0 +1,137 @@
+delivery config delivery.yaml digest sha256:9ec366bdb8a7f568e7f39735d2d17b1e57f4576e51825cb3ea1fb550a77e2bfb
+[cupbearer-webui] repo /tmp/phaseF1/clean/maintanance/Cupbearer-WebUI commit a68403d5ad122850bce0ebf8467a65182a2bef0c dirty=false git_repo CoreMatch/Cupbearer-WebUI
+[cupbearer-webui] build identity 81e40002e01c version ci-a68403d5ad12-81e40002e01c
+[cupbearer-webui] check and build in /tmp/phaseF1/clean/maintanance/Cupbearer-WebUI
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	Cupbearer-WebUI	[no test files]
+?   	Cupbearer-WebUI/internal/config	[no test files]
+ok  	Cupbearer-WebUI/internal/container	(cached)
+?   	Cupbearer-WebUI/internal/cupbearer	[no test files]
+ok  	Cupbearer-WebUI/internal/import	(cached)
+ok  	Cupbearer-WebUI/internal/manifests	(cached)
+?   	Cupbearer-WebUI/internal/models	[no test files]
+ok  	Cupbearer-WebUI/internal/server	(cached)
+ok  	Cupbearer-WebUI/internal/settings	(cached)
+ok  	Cupbearer-WebUI/internal/state	(cached)
+  build[1]: git submodule update --init ha-ui
+  build[2]: npm --prefix ha-ui ci
+
+added 53 packages, and audited 54 packages in 1s
+
+found 0 vulnerabilities
+  build[3]: npm --prefix frontend ci
+
+added 141 packages, and audited 149 packages in 2s
+
+18 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn allow-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn allow-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn allow-scripts
+npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+  build[4]: npm --prefix frontend run build
+
+> cupbearer-webui-frontend@0.2.0 build
+> tsc && vite build
+
+[36mvite v7.3.7 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 1963 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                                 [39m[1m[2m  0.41 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-400-normal-C190GLew.woff2      [39m[1m[2m  4.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-600-normal-H7WoG9Et.woff2      [39m[1m[2m  4.31 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-400-normal-DMkecbls.woff2          [39m[1m[2m  4.97 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-600-normal-Cc8MFFhd.woff2          [39m[1m[2m  5.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-700-normal-DlLaEgI2.woff2          [39m[1m[2m  5.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-500-normal-DOriooB6.woff2          [39m[1m[2m  5.11 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-400-normal-DGGRlc-M.woff2           [39m[1m[2m  5.26 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2   [39m[1m[2m  5.33 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-vietnamese-400-normal-CqNFfHCs.woff  [39m[1m[2m  5.37 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-600-normal-EVf6-Yzo.woff2   [39m[1m[2m  5.38 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-500-normal-C4iEst2y.woff2           [39m[1m[2m  5.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-600-normal-DRtmH8MT.woff2           [39m[1m[2m  5.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-700-normal-qfdV9bQt.woff2           [39m[1m[2m  5.44 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-vietnamese-600-normal-OWROknRo.woff  [39m[1m[2m  5.48 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-400-normal-B9oWc5Lo.woff       [39m[1m[2m  5.66 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-600-normal-mc2nkWzM.woff       [39m[1m[2m  5.70 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-400-normal-Bbgyi5SW.woff           [39m[1m[2m  6.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-500-normal-mJboJaSs.woff           [39m[1m[2m  6.60 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-700-normal-BZaoP0fm.woff           [39m[1m[2m  6.63 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-vietnamese-600-normal-BuLX-rYi.woff           [39m[1m[2m  6.64 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff    [39m[1m[2m  6.98 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-600-normal-8K4wrrwR.woff    [39m[1m[2m  7.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-400-normal-KugGGMne.woff            [39m[1m[2m  7.06 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-500-normal-2j5mBUwD.woff            [39m[1m[2m  7.19 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-600-normal-B8X0CLgF.woff            [39m[1m[2m  7.21 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-ext-700-normal-BoQ6DsYi.woff            [39m[1m[2m  7.22 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2  [39m[1m[2m  7.34 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-600-normal-BfB_LPfz.woff2  [39m[1m[2m  7.51 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-400-normal-obahsSVq.woff2            [39m[1m[2m  7.71 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-400-normal-B4URO6DV.woff2               [39m[1m[2m  7.78 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-500-normal-BasfLYem.woff2            [39m[1m[2m  7.90 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-700-normal-CjBOestx.woff2            [39m[1m[2m  7.90 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-500-normal-BIZE56-Y.woff2               [39m[1m[2m  7.92 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-700-normal-C3JjAnD8.woff2               [39m[1m[2m  7.92 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-600-normal-plRanbMR.woff2               [39m[1m[2m  7.94 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-600-normal-CWCymEST.woff2            [39m[1m[2m  7.97 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-400-normal-HOLc17fK.woff             [39m[1m[2m  9.78 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-700-normal-DrXBdSj3.woff             [39m[1m[2m  9.91 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-400-normal-q2sYcFCs.woff                [39m[1m[2m  9.92 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-600-normal-4D_pXhcN.woff             [39m[1m[2m  9.94 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-500-normal-CxZf_p3X.woff             [39m[1m[2m  9.94 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-500-normal-Xzm54t5V.woff                [39m[1m[2m  9.98 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-700-normal-BUv2fZ6O.woff                [39m[1m[2m  9.98 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-greek-600-normal-BZpKdvQh.woff                [39m[1m[2m 10.03 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-400-normal-fXTG6kC5.woff   [39m[1m[2m 10.13 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-400-normal-BQZuk6qB.woff2        [39m[1m[2m 10.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-600-normal-DObL3zCW.woff   [39m[1m[2m 10.32 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-500-normal-B0yAr1jD.woff2        [39m[1m[2m 10.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-600-normal-Dfes3d0z.woff2        [39m[1m[2m 10.48 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-700-normal-BjwYoWNd.woff2        [39m[1m[2m 10.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-400-normal-DQukG94-.woff         [39m[1m[2m 13.34 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-700-normal-LO58E6JB.woff         [39m[1m[2m 13.41 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-500-normal-BmqWE9Dz.woff         [39m[1m[2m 13.45 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-cyrillic-ext-600-normal-Bcila6Z-.woff         [39m[1m[2m 13.46 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-400-normal-V6pRDFza.woff2      [39m[1m[2m 21.17 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-600-normal-C8RAYTDA.woff2      [39m[1m[2m 21.86 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-400-normal-C38fXH4l.woff2               [39m[1m[2m 23.66 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-500-normal-Cerq10X2.woff2               [39m[1m[2m 24.27 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-700-normal-Yt3aPRUw.woff2               [39m[1m[2m 24.36 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-600-normal-LgqL8muc.woff2               [39m[1m[2m 24.45 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-400-normal-6-qcROiO.woff       [39m[1m[2m 27.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-600-normal-BfsvjouI.woff       [39m[1m[2m 28.18 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-400-normal-CyCys3Eg.woff                [39m[1m[2m 30.70 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-600-normal-CiBQ2DWP.woff                [39m[1m[2m 31.26 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-500-normal-BL9OpVg8.woff                [39m[1m[2m 31.28 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-700-normal-BLAVimhd.woff                [39m[1m[2m 31.32 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-400-normal-C1nco2VV.woff2           [39m[1m[2m 35.00 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-500-normal-CV4jyFjo.woff2           [39m[1m[2m 36.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-700-normal-Ca8adRJv.woff2           [39m[1m[2m 36.24 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-600-normal-D2bJ5OIk.woff2           [39m[1m[2m 36.26 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-400-normal-77YHD8bZ.woff            [39m[1m[2m 47.56 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-500-normal-BxGbmqWO.woff            [39m[1m[2m 48.49 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-700-normal-TidjK2hL.woff            [39m[1m[2m 48.63 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-ext-600-normal-CIVaiw4L.woff            [39m[1m[2m 48.67 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-D--DNqPM.css                                  [39m[1m[2m 57.67 kB[22m[1m[22m[2m │ gzip:  20.70 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-SB54lxA4.js                                   [39m[1m[33m948.95 kB[39m[22m[2m │ gzip: 286.14 kB[22m
+[33m
+(!) Some chunks are larger than 700 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 2.06s[39m
+  build[5]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/cupbearer-webui .
+  build[6]: tar -czf ./build/cupbearer-webui-frontend.tar.gz -C frontend/dist .
+  upload cupbearer-webui (linux-amd64) sha256:fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042
+  upload cupbearer-webui-frontend (static) sha256:cd05fbee01bf38125b959b21ec95ddbe6f16c4b42b4a627b90e5006664688123
+  publish cupbearer-webui/ci/ci-a68403d5ad12-81e40002e01c
+
+===== summary =====
+project          status        detail
+cupbearer-webui  error         read back cupbearer-webui/ci/ci-a68403d5ad12-81e40002e01c: GET /v1/projects/cupbearer-webui/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: cupbearer-webui error: read back cupbearer-webui/ci/ci-a68403d5ad12-81e40002e01c: GET /v1/projects/cupbearer-webui/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

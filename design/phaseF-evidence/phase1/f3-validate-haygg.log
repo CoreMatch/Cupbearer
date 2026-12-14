@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:bc5e946317e11714050a2352770e8aaf353553e971da10219672aab1bd47b1de
+[haygg] repo /home/lnb/Desktop/HA/hrpauth/HRPAuth-Yggdrasil-API commit d006c13fc22b6acefa0ccc3e1ff50b1faa9935c5 dirty=true git_repo CoreMatch/HRPAuth-Yggdrasil-API
+warning: dirty worktree: haygg (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+haygg            validated     commit d006c13fc22b6acefa0ccc3e1ff50b1faa9935c5 identity 19d3f245395a version ci-d006c13fc22b-19d3f245395a-dirty

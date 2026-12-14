@@ -1,0 +1,92 @@
+{
+    "data": {
+        "migration_id": "migration-fd846e3ff7646b88",
+        "project": "winnerproxy",
+        "target": "www",
+        "state": "verified",
+        "frozen": false,
+        "layout_before": "legacy_releases_current",
+        "layout_after": "flat_runtime_dir",
+        "runtime_dir": "/www/wwwroot/wp",
+        "source_version": "1.3.0-i18n.20261206",
+        "source_executable": "/www/wwwroot/wp/releases/1.3.0-i18n.20261206/winnerproxy",
+        "source_sha256": "79999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d",
+        "binary_path": "/www/wwwroot/wp/winnerproxy",
+        "recorded_releases": [
+            "1.3.0-i18n.20261206",
+            "1.3.0"
+        ],
+        "rollback_target": "1.3.0",
+        "removed_paths": [
+            "current",
+            "releases"
+        ],
+        "tx_id": "tx-migration-fd846e3ff7646b88",
+        "steps": [
+            {
+                "name": "journal",
+                "ok": true,
+                "detail": "open migration journal"
+            },
+            {
+                "name": "record-history",
+                "ok": true,
+                "detail": "record 2 release(s) into cupbearer storage history"
+            },
+            {
+                "name": "snapshot",
+                "ok": true,
+                "detail": "no protected paths declared \u2014 baseline stays on disk (snapshot skipped)"
+            },
+            {
+                "name": "flatten",
+                "ok": true,
+                "detail": "/www/wwwroot/wp/winnerproxy (same-volume rename, legacy link kept until verify)"
+            },
+            {
+                "name": "activate-pointer",
+                "ok": true,
+                "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+            },
+            {
+                "name": "ensure-panel",
+                "ok": true,
+                "detail": "skipped (panel guard owns the launcher)"
+            },
+            {
+                "name": "restart",
+                "ok": true,
+                "detail": "restart through the stable path"
+            },
+            {
+                "name": "health",
+                "ok": true,
+                "detail": "health probe after migration"
+            },
+            {
+                "name": "verify-bytes",
+                "ok": true,
+                "detail": "digest 79999f9ed4d2, rollback target 1.3.0"
+            },
+            {
+                "name": "clear-legacy",
+                "ok": true,
+                "detail": "removed 2 obsolete layout entr(ies)"
+            }
+        ],
+        "started_at": "2026-12-14T01:14:00.645299896Z",
+        "updated_at": "2026-12-14T01:14:04.231462856Z",
+        "finished_at": "2026-12-14T01:14:04.231432545Z"
+    },
+== proc & layout after C
+331280 ./winnerproxy
+331280
+total 30916
+drwxr-xr-x  2 www  www      4096 Dec 14 01:14 .
+drwxr-xr-x 25 root root     4096 Dec 14 00:45 ..
+-rw-r--r--  1 www  www        77 Aug 27 13:09 .htaccess
+-rwxrwxrwx  1 www  www       801 Nov  5 19:06 config.yml
+-rwxrwxrwx  1 www  www       812 Nov  5 19:06 config.yml.bak
+-rwxr-xr-x  1 www  www  15823010 Dec 14 01:14 winnerproxy
+-rwxrwxrwx  1 www  www  15806626 Nov  6 17:21 winnerproxy.bak-20261112
+LISTEN 0      4096               *:2777             *:*    users:(("winnerproxy",pid=331280,fd=8))                                                                            

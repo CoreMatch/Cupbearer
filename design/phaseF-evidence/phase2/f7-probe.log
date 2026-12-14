@@ -1,0 +1,50 @@
+===== winnerproxy
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+===== haskinproxy
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+===== cupbearer-webui
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+===== avalon
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+===== cascade
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+===== hrpauth
+ snapshots: 0
+   run {"id": "20261212-175429", "type": "deploy", "state": "done", "started_at": "2026-12-12T17:54:29.04296968Z", "finished_at": "2026-12-12T17:54:29.267718963Z", "outcomes": {"up-to-date": 1}}
+   run {"id": "20261212-175253", "type": "deploy", "state": "failed", "started_at": "2026-12-12T17:52:53.61443414Z", "finished_at": "2026-12-12T17:54:26.017742Z", "outcomes": {}}
+   run {"id": "20261209-224945", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:49:45.224276057Z", "finished_at": "2026-12-09T22:49:49.185663953Z", "outcomes": {"deployed": 1}}
+   run {"id": "20261209-224210", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:42:10.617144249Z", "finished_at": "2026-12-09T22:42:18.740194452Z", "outcomes": {"deployed": 2}}
+   run {"id": "20261209-224155", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:55.894160989Z", "finished_at": "2026-12-09T22:41:55.897620203Z", "outcomes": {"dry-run": 2}}
+   run {"id": "20261209-224136", "type": "deploy", "state": "done", "started_at": "2026-12-09T22:41:36.315357927Z", "finished_at": "2026-12-09T22:41:40.277556326Z", "outcomes": {"deployed": 1}}
+=== storage releases on disk ===
+/www/wwwroot/hasd/data ['artifacts', 'credentials.yaml', 'credentials.yaml.bak-yaml', 'deploy', 'hasd.log', 'manifest', 'rollbacks', 'staging']

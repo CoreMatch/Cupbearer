@@ -1,0 +1,9 @@
+== deliveries list (GET /v1/deliveries)
+code:404
+404 page not found
+== keyring
+{"payload":{"seq":10,"updated_at":"2026-12-07T14:17:18Z","root":{"key_id":"root-1","alg":"ed25519","public_key":"Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=","created":"2026-12-07T13:12:44Z"},"projects":{"cupbearer-webui":{"key_id":"cupbearer-webui-1","alg":"ed25519","public_key":"zlkDg4luYcWmIkyd1qqPCtDb5wxI71bzh5yr7zpQLM0=","created":"2026-12-07T14:17:18Z"},"hasl":{"key_id":"hasl-1","alg":"ed25519","public_key":"8Z38cXAumtzq/Li4VcsPnmvpWvCm2rgLbMlX7OFNHjg=","created":"2026-12-07T13:13:03Z"},"hasmv":{"key_id":"hasmv-1","alg":"ed25519","public_key":"fsk/RdK09hCdg+NhICvan7orNhH92j91tKwyszJUbXI
+== versions of hrpauth ci
+{"next_cursor":"","versions":[{"version":"ci-62b6145f697a-20261211135818","seq":2,"yanked":false,"grace":null,"published_at":"2026-12-11T13:58:18Z"},{"version":"ci-4e40f756f6e1-20261207131324","seq":1,"yanked":false,"grace":null,"published_at":"2026-12-07T13:13:25Z"}]}
+== deploy api 2700 healthz
+code:200

@@ -1,0 +1,74 @@
+===== hrpauth (hrpauth/Armorial-Core) 00:53:05
+project          status        detail
+hrpauth          skipped       ci-121ea5003102-3b93959590bf hrpauth sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 (36429986 bytes)
+delivery ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6 submitted (created) seq 2 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== haygg (hrpauth/HRPAuth-Yggdrasil-API) 00:53:05
+project          status        detail
+haygg            skipped       ci-23ebd484a8cb-280f227b1c04 haygg sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1 (31039650 bytes)
+delivery ci-c1716899c28469ec65b6cf4193ea03e49e97b93d submitted (created) seq 3 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== hasl (hrpauth/HASkinLib) 00:53:05
+project          status        detail
+hasl             skipped       ci-4211300bbdfa-461505bab223 hasl sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (24150178 bytes)
+delivery ci-b8b96f696e382b3b73aca43a53959c9e28709b0e submitted (created) seq 4 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== hasp (hrpauth/HASkinProxy) 00:53:05
+project          status        detail
+hasp             skipped       ci-f7216bc47eb8-8fa0f54dc3b3 hasp sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063 (16400546 bytes)
+delivery ci-789175a23d08dc534af4d5979ad6cfb632363a11 submitted (created) seq 5 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== sdkhandler (hrpauth/HA-WebUI-SDKHandler) 00:53:05
+project          status        detail
+sdkhandler       skipped       ci-84263619f263-b94b14e5e432 sdkhandler sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f (15700130 bytes)
+delivery ci-84457f3521f15cfcd00f8828dcd7277598cd8db7 submitted (created) seq 6 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== winnerproxy (hrpauth/WinnerProxy) 00:53:05
+project          status        detail
+winnerproxy      skipped       ci-444187577af5-15b770908f33 winnerproxy sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (15814818 bytes)
+delivery ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6 submitted (created) seq 7 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== mca (matchcore/MatchCoreArena-Server) 00:53:05
+project          status        detail
+mca              skipped       ci-eb194eb33232-2d2e7ad20f46 mca sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2 (29560994 bytes)
+delivery ci-6c882065b2145339ff98a617952dd9079247026d submitted (created) seq 8 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== avalon (rw/Avalon) 00:53:05
+project          status        detail
+avalon           skipped       ci-19e4f54e4622-55add7b37139 avalon sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d (9109666 bytes)
+delivery ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee submitted (created) seq 9 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== cupbearer-webui (maintanance/Cupbearer-WebUI) 00:53:06
+project          status        detail
+cupbearer-webui  skipped       ci-a68403d5ad12-81e40002e01c cupbearer-webui sha256:fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042 (11436194 bytes), ci-a68403d5ad12-81e40002e01c cupbearer-webui-frontend sha256:cd05fbee01bf38125b959b21ec95ddbe6f16c4b42b4a627b90e5006664688123 (1376155 bytes)
+delivery ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab submitted (created) seq 10 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== ha-cupbearer (maintanance/Cupbearer) 00:53:06
+project          status        detail
+ha-cupbearer     skipped       ci-a8ad4a030efd-c12d838b9bbb ha-cupbearer sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda (17219746 bytes)
+delivery ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75 submitted (created) seq 11 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5
+===== 原点交付记录
+count 11 cursor '11'
+   ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75 seq 11 2026-12-14T00:53:06Z ['ha-cupbearer']
+   ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab seq 10 2026-12-14T00:53:06Z ['cupbearer-webui']
+   ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee seq 9 2026-12-14T00:53:05Z ['avalon']
+   ci-6c882065b2145339ff98a617952dd9079247026d seq 8 2026-12-14T00:53:05Z ['mca-server']
+   ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6 seq 7 2026-12-14T00:53:05Z ['winnerproxy']
+   ci-84457f3521f15cfcd00f8828dcd7277598cd8db7 seq 6 2026-12-14T00:53:05Z ['ha-webui-sdkhandler']
+   ci-789175a23d08dc534af4d5979ad6cfb632363a11 seq 5 2026-12-14T00:53:05Z ['haskinproxy']
+   ci-b8b96f696e382b3b73aca43a53959c9e28709b0e seq 4 2026-12-14T00:53:05Z ['haskinlib']
+   ci-c1716899c28469ec65b6cf4193ea03e49e97b93d seq 3 2026-12-14T00:53:05Z ['hrpauth-yggdrasil-api']
+   ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6 seq 2 2026-12-14T00:53:05Z ['hrpauth']
+   ci-a6515a75518c256a769897f19dcc65a9b867a7f9 seq 1 2026-12-14T00:53:02Z ['hrpauth']
+===== 节点侧交付与状态（策略处置应为 register_only）
+{"data":{"count":0,"deliveries":[]},"message":"deliveries listed","success":true}
+===== 进程未被波及
+322989 
+Mon Dec 14 00:46:00 2026       07:05
+15
+deploy_status=200
+healthy: 13 / 13
+   avalon                 declared=90751f9 active=90751f9 healthy=True
+   cascade                declared=74ac38d-cutover active=74ac38d-cutover healthy=True
+   cupbearer-webui        declared=2026.12.08-origin.1 active=2026.12.08-origin.1 healthy=True
+   ha-cupbearer           declared=2026.12.13-retention.fb60b9e active=ci-a8ad4a030efd-c12d838b9bbb healthy=True
+   ha-webui-sdkhandler    declared=1.3.0 active=1.3.0 healthy=True
+   haskinlib              declared=1.3.0 active=1.3.0 healthy=True
+   haskinproxy            declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True
+   hrpauth                declared=62b6145f697a-1aadb9f3d928 active=0a569656a8fd-1aadb9f3d928 healthy=True
+   hrpauth-yggdrasil-api  declared=1.3.0 active=1.3.0 healthy=True
+   mca-server             declared=1.11.0 active=1.11.0 healthy=True
+   mysql                  declared= active=None healthy=True
+   redis                  declared= active=None healthy=True
+   winnerproxy            declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True

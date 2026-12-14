@@ -1,0 +1,9 @@
+ha-cupbearer -> 200 {"key_id":"ha-cupbearer-1","project":"ha-cupbearer","public_key":"J5WgqMDB+pBRg4rTeIgGkqvY5C3BjKZ3g4lAnEqnlnc="}
+avalon -> 200 {"key_id":"avalon-1","project":"avalon","public_key":"crTM6gGek1QADJ5LfxBNtAdvRHit2u0ZyHM9H5nRQP4="}
+cascade -> 200 {"key_id":"cascade-1","project":"cascade","public_key":"JQqp5nm+Tx3Buu/Q27JjQg0BSZB4y0kAy9pXdNyp/CE="}
+velocitygate -> 200 {"key_id":"velocitygate-1","project":"velocitygate","public_key":"8vwhmVbvDCOe3wCK7chDQTiZnPd1OC9YnnzAHKPa1PI="}
+bedwarsrel-mca -> 200 {"key_id":"bedwarsrel-mca-1","project":"bedwarsrel-mca","public_key":"VLUjlfvKvaDEmwT6ZvxRnI2iyvhuzE8Fwy92VmRZ56M="}
+grail -> 200 {"key_id":"grail-1","project":"grail","public_key":"QjBXxO25cZ1ylZME4Otfk7WZ0qCR5dRMjOZLAOs0FlI="}
+ha-service-guard-plugin -> 200 {"key_id":"ha-service-guard-plugin-1","project":"ha-service-guard-plugin","public_key":"02P8Vhtapgu18cha3vbOSj/gwvy/VHnsj2UU6LNoP7w="}
+['avalon', 'bedwarsrel-mca', 'cascade', 'cupbearer-webui', 'grail', 'ha-cupbearer', 'ha-service-guard-plugin', 'hasl', 'hasmv', 'hasp', 'haygg', 'hrpauth', 'mca', 'sdkhandler', 'velocitygate', 'winnerproxy']
+seq 17

@@ -19,31 +19,31 @@
 ## 状态口径
 
 - **仓库侧接入**：该仓已提交 `delivery.yaml`，通过 `grail ci` 的严格校验（含按提交交付口径的必填项校验），且构建配方在本机实跑产出声明的产物。
-- **生产验收**：目标侧的实际应用结果与回滚验证。本轮全部未做。
-- 按规格 8.4，任何生产待切换的项目都必须显示为未完成。**因此下表 13 个项目的整体状态全部是「未完成」**，仓库侧接入只是其中一步。
+- **生产验收**：目标侧的实际应用结果与回滚验证，逐项写「已做（证据）/未做（原因）」。第一段（F1–F4）只做发布、切源与编排器自身升级；**第二段（F5–F8，同日）逐服务做实迁移、守卫重启验收与回滚演练**，见「附注：生产切换第二段」。证据已入库到 `design/phaseF-evidence/`（下表以 `phase2/…`、`phase1/…` 引用）。
+- 按规格 8.4，任何生产待切换的项目都必须显示为未完成。**第二段之后整体仍是「未完成」**：`ha-cupbearer` 自迁未做、`avalon`/`cascade` 的首次交付部署未做、交付发现与策略在节点侧仍未启用（见「第三段待办」）。
 
 ## 已接入仓库侧的 13 个项目
 
 | 项目 | 仓（分支） | service_id | 交付形态 | 接入提交 | 仓库侧 | 生产验收 | 剩余工作与阻断 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Armorial-Core | `CoreMatch/Armorial-Core`（main） | `hrpauth` | 可提交交付 | ddad34a | 已接入 | 未做 | 见「共同剩余工作」 |
-| HRPAuth-Yggdrasil-API | `CoreMatch/HRPAuth-Yggdrasil-API`（main） | `hrpauth-yggdrasil-api` | 可提交交付 | 04ce135 | 已接入 | 未做 | 同上 |
-| HASkinLib | `CoreMatch/HASkinLib`（main） | `haskinlib` | 可提交交付 | 153d206 | 已接入 | 未做 | 同上；本仓 CI 目前只有构建步骤，未声明检查命令 |
-| HASkinProxy | `CoreMatch/HASkinProxy`（10426） | `haskinproxy` | 可提交交付 | 1d4c4bf | 已接入 | 未做 | 见「共同剩余工作」 |
-| HA-WebUI-SDKHandler | `CoreMatch/HA-WebUI-SDKHandler`（main） | `ha-webui-sdkhandler` | 可提交交付 | ff480b0 | 已接入 | 未做 | 同上 |
-| WinnerProxy | `CoreMatch/WinnerProxy`（main） | `winnerproxy` | 可提交交付 | ba0666d | 已接入 | 未做 | 同上 |
-| MatchCoreArena-Server | `CoreMatch/MatchCoreArena-Server`（main） | `mca-server` | 可提交交付 | 2f8f8d1 | 已接入 | 未做 | 同上 |
-| Avalon | `CoreMatch/Avalon`（main） | `avalon` | 可提交交付 | 1d41639 | 已接入 | 未做 | 生产尚未部署：安装根为计划值；清单为 Tinyvisor 通道，项目索引记载生产经 overrides 切到守卫纳管，两处不一致；首次部署是新建动作，不可回滚，`approval_required` 为真 |
-| Cascade | `CoreMatch/Cascade`（main） | `cascade` | 可提交交付 | cde80f8 | 已接入 | 未做 | 同 Avalon；另依赖 Avalon 的控制面与游戏口 |
-| Cupbearer | `CoreMatch/Cupbearer`（main） | `ha-cupbearer` | 可提交交付（自交付） | 0c8a9f0 | 已接入 | 未做 | 自交付须单独确认：被升级对象就是接收交付的部署端；清单声明经守卫通道重启（面板项目 `cupbearer`），项目索引记载本服务只读、编排器从不重启自己，两处不一致 |
-| Cupbearer-WebUI | `CoreMatch/Cupbearer-WebUI`（main） | `cupbearer-webui` | 可提交交付 | 46bfbec | 已接入 | 未做 | 前端静态资产由本服务从磁盘托管、不内嵌；交付版本每个服务只能引用一个产物，交付记录引用的是二进制，前端归档的交付未闭合（已随二进制一同发布签名，尚未被任何交付引用）；README 的本地构建流程缺 ha-ui 依赖安装一步，全新检出上会失败（已在 `delivery.yaml` 注明） |
-| MatchCoreArena-VelocityGate | `CoreMatch/MatchCoreArena-VelocityGate`（main） | `velocitygate` | 仅发布（`--no-submit-delivery`） | e953f2e | 已接入 | 未做 | `kind: plugin`：生态内没有可编排的 Velocity 实例，无进程、端口与健康面，不能声明期望配置；宿主侧安装与重载仍由已授权的宿主集成承担 |
-| BedwarsRel-MCA | `CoreMatch/BedwarsRel-MCA`（master） | `bedwarsrel-mca` | 仅发布（`--no-submit-delivery`） | b9094101 | 已接入 | 未做 | `kind: plugin`：子服不在编排体系内；构建依赖带外 CraftBukkit jar（仓库根目录已有则直接用，否则从 git 历史按 SHA-256 提取），必须在完整克隆上执行 |
+| Armorial-Core | `CoreMatch/Armorial-Core`（main） | `hrpauth` | 可提交交付 | ddad34a | 已接入 | **已做**（迁移落平 `tx-migration-884d5b3d53cd2573`；守卫重启 pid 331877、exe sha `1aadb9f3d9288352…`；healthy；痕迹清理已做） | 交付应用（`apply`）未做：生产导入副本仍是 `local_path`。`phase2/mig-hrpauth.log` |
+| HRPAuth-Yggdrasil-API | `CoreMatch/HRPAuth-Yggdrasil-API`（main） | `hrpauth-yggdrasil-api` | 可提交交付 | 04ce135 | 已接入 | **已做**（`tx-migration-7974e0f3a3f5a433`；pid 332141、sha `8f0ada3b279251c9…`；healthy；清理已做） | 交付应用未做；无回滚候选（`run_rollback_no_retained_release`），回滚演练未做。`phase2/mig-hrpauth-yggdrasil-api.log` |
+| HASkinLib | `CoreMatch/HASkinLib`（main） | `haskinlib` | 可提交交付 | 153d206 | 已接入 | **已做**（`tx-migration-6b4c420226fc01e7`；pid 331988、sha `dc605f40a6e320fc…`；healthy；清理已做） | 交付应用未做；无回滚候选，回滚演练未做；本仓 CI 目前只有构建步骤，未声明检查命令。`phase2/mig-haskinlib.log` |
+| HASkinProxy | `CoreMatch/HASkinProxy`（10426） | `haskinproxy` | 可提交交付 | 1d4c4bf | 已接入 | **已做**（`tx-migration-3c4f35f0d613e004`；pid 338529、sha `13cdb7572855ffe8…`）**＋回滚演练双向成立**（338501/`ce485490463e982d…` ↔ 338529/`13cdb757…`，健康保持） | 交付应用未做。`phase2/f7-rollback-haskinproxy.log` |
+| HA-WebUI-SDKHandler | `CoreMatch/HA-WebUI-SDKHandler`（main） | `ha-webui-sdkhandler` | 可提交交付 | ff480b0 | 已接入 | **已做**（`tx-migration-765b67a15d2c9866`；pid 334065、sha `53d7f0c2c8857533…`；清理已做） | 首跑判 `start_failed`，根因是生产导入清单 `health.http.timeout_seconds: 5` 使守卫 wait 预算为负，改 30 后通过；交付应用与回滚候选未做。`phase2/sdkh-retry.log` |
+| WinnerProxy | `CoreMatch/WinnerProxy`（main） | `winnerproxy` | 可提交交付 | ba0666d | 已接入 | **已做**（`tx-migration-fd846e3ff7646b88`；pid 331280、sha `79999f9ed4d207ef…`）：本段首个走通三段式迁移法的单元 | 交付应用未做。`phase2/f6-winnerproxy-*.log` |
+| MatchCoreArena-Server | `CoreMatch/MatchCoreArena-Server`（main） | `mca-server` | 可提交交付 | 2f8f8d1 | 已接入 | **已做**（`tx-migration-cb62492b95a93be2`；pid 334344、sha `5f11c10ca9cd06ab…`；清理已做） | 交付应用未做；无回滚候选。`phase2/mig-mca-server.log` |
+| Avalon | `CoreMatch/Avalon`（main） | `avalon` | 可提交交付 | 1d41639 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-e8680a0497e84281`；pid 336291、sha `fb395f4720b8fb1c…`；:5124/:5125 监听正常）；**首次交付部署未做** | 首部署是新建动作、不可回滚、`approval_required` 为真，本段按裁示只落平不强推。Tinyvisor/overrides 的两处不一致已消除（本仓提交 06aff9b ＋ 生产 overrides `manager: aapanel`、`panel_managed: true`）。`phase2/once-avalon.log` |
+| Cascade | `CoreMatch/Cascade`（main） | `cascade` | 可提交交付 | cde80f8 | 已接入 | **部分已做**：迁移落平已做（`tx-migration-6b3defc2be92cbe0`；pid 336485、sha `183d664b70fc0143…`；:5123/:8080 监听正常）；**首次交付部署未做** | 检查阻断已解除（`rw/Cascade` 0f3f3d1 入库，产物 `ci-0f3f3d1eafe8-2936142cc844`、交付 seq 12），但在位版本仍是 `74ac38d-cutover`，新产物未经生产应用；另依赖 Avalon 的控制面与游戏口。`phase2/mig-cascade.log` |
+| Cupbearer | `CoreMatch/Cupbearer`（main） | `ha-cupbearer` | 可提交交付（自交付） | 0c8a9f0 | 已接入 | **未做（有意跳过）**：单元仍是 `legacy_releases_current`，未冻结、仍 healthy | 迁移必经面板 stop/start，而被重启对象就是编排器自身（:2700 与 :2780 同进程），触碰红线。第二段实测坐实索引口径「编排器从不重启自己」：pid 322989 全程未变（`phase2/final-capture.log`）。清单仍声明经守卫通道重启（面板项目 `cupbearer`），自交付路径须另设外部编排或人工执行 |
+| Cupbearer-WebUI | `CoreMatch/Cupbearer-WebUI`（main） | `cupbearer-webui` | 可提交交付 | 46bfbec | 已接入 | **已做**（`tx-migration-50af7b3e09c702b3`；pid 338211、sha `8d7cbe20f3a08ec5…`）**＋回滚演练双向成立**（338192/`8b6d5cf8c0eb48f1…` ↔ 338211/`8d7cbe20…`） | 交付应用未做；前端静态资产由本服务从磁盘托管、不内嵌；交付版本每个服务只能引用一个产物，交付记录引用的是二进制，前端归档的交付未闭合（已随二进制一同发布签名，尚未被任何交付引用）；README 的本地构建流程缺 ha-ui 依赖安装一步，全新检出上会失败（已在 `delivery.yaml` 注明） |
+| MatchCoreArena-VelocityGate | `CoreMatch/MatchCoreArena-VelocityGate`（main） | `velocitygate` | 仅发布（`--no-submit-delivery`） | e953f2e | 已接入 | 未做（不适用） | `kind: plugin`：生态内没有可编排的 Velocity 实例，无进程、端口与健康面，不能声明期望配置；宿主侧安装与重载仍由已授权的宿主集成承担 |
+| BedwarsRel-MCA | `CoreMatch/BedwarsRel-MCA`（master） | `bedwarsrel-mca` | 仅发布（`--no-submit-delivery`） | b9094101 | 已接入 | 未做（不适用） | `kind: plugin`：子服不在编排体系内；构建依赖带外 CraftBukkit jar（仓库根目录已有则直接用，否则从 git 历史按 SHA-256 提取），必须在完整克隆上执行 |
 
 ### 共同剩余工作（适用于上表全部项目）
 
 1. **原站项目注册。** 工作区发布脚本注明目前只确认 `hrpauth` 已在原站注册；其余 `grail_project`（`haygg`、`hasl`、`hasp`、`sdkhandler`、`winnerproxy`、`mca`、`cupbearer-webui`）沿用脚本既有名字，`avalon`、`cascade`、`ha-cupbearer`、`velocitygate`、`bedwarsrel-mca` 按清单 `project` 取名。发布到未注册项目会显式报错，注册前无法发布。
-2. **目标侧产物来源仍是 `local_path`。** 13 个项目的 `deploy-manifest.yaml` 全部声明 `baremetal.artifact.source: local_path`。部署端在计划期会核对交付钉住的产物与本地清单的 Grail 声明，本地清单不是 `grail` 源时该服务记为阻断项。改成 `grail` 源属目标侧（生产）变更，本轮未做。
+2. **产物来源：仓侧已切、生产副本未切。** 第一段 F3 已把 13 个项目的 `deploy-manifest.yaml` 改为 `baremetal.artifact.source: grail` 并提交推送；但生产 `data/deploy/imported-manifests/*.yaml` 仍是导入时的 `local_path` 副本（复核见 `phase2/avalon-imported.yaml` 与收尾采集），部署端在计划期核对交付钉住的产物与本地清单的 Grail 声明时仍会把这些服务记为阻断项。重导入生产副本属目标侧变更，第二段只做布局迁移，未做。
 3. **渠道。** 全部声明为 `ci`，与既有发布路径一致；提升到 `candidate` / `release` 需要原站登记与目标侧策略，另议。
 4. **单仓 CI 下的环境清单。** 各服务仓的 `delivery.yaml` 以相对路径指向本仓的环境清单（按 HA 工作区分组目录布局）。单仓 CI 必须把 `CoreMatch/Cupbearer` 检出到同一相对位置，否则提交交付时固定环境清单会失败。
 5. **跨服务依赖顺序。** 各仓 `delivery.yaml` 只交付自身（`depends_on` 为空），运行期依赖登记在环境清单。原因：把依赖项目写进 `depends_on` 会把依赖一并拉进本次交付并一并切换，超出单服务交付的意图；环境清单目前不被 `grail ci` 解析为组合来源。
@@ -86,7 +86,7 @@
 
 ## 结论
 
-HA 全量适配**未完成**：13 个项目只完成仓库侧接入；第一段（F1–F4）已动生产但只做发布、切源与编排器自身升级，**业务服务的生产切换仍未做**；其余 23 个项目尚未接入。
+HA 全量适配**未完成**。进展分三段：仓库侧 13 个项目全部接入；第一段（F1–F4）完成发布、切源与编排器自身升级；第二段（F5–F8）把 **10 个可动单元做实了旧布局迁移与守卫重启验收**（含 2 个单元的双向回滚演练），`ha-cupbearer` 依红线有意跳过，插件类 2 项无单元可迁。仍未闭合的是**交付面**：生产导入副本没切 `grail` 源、节点侧没启用交付发现与策略、没有任何服务经 `apply` 走过一条真实交付，`avalon`/`cascade` 的首次部署也未做；其余 23 个项目尚未接入。
 
 ## 附注：生产切换第一段（F1–F4，2026-12-14）
 
@@ -155,6 +155,8 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 5. 前端归档（`cupbearer-webui-frontend@static`）仍未被任何交付引用；插件类（`velocitygate`、`bedwarsrel-mca`、`ha-service-guard-plugin`）的宿主侧安装/重载路径未闭合。
 6. 收尾清理：`/tmp/phaseF1/clean` 下 14 个 git worktree（`git worktree remove`，不要手删）；各仓既有脏文件归其 owner。
 
+第 2、3、6 条已在第二段处理：`cascade` 检查修复入库并发布产物与交付（seq 12）、10 个单元逐项目做实迁移与守卫重启验收（不批量）、14 个 worktree 全部清理；第 1、4、5 条仍未做（见「第三段待办」）。
+
 ### 证据索引（/tmp/phaseF1/）
 
 | 主题 | 文件 |
@@ -165,3 +167,74 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 | F1 发布 | `f1-publish.sh`、`f1-publish-<项目>.log`、`f1-extra-publish.sh`（Grail 旗标模式 + 面板插件 ZIP）、`f1-published-verify.jsonl`、`final-verify.log`（收尾复核） |
 | F4 前后验收 | `f4-pre/`（切换前快照：进程、keyring、13 项目健康、blobs/meta/journal 计数、`states.env.json` 摘要、日志偏移）、`f4-apply.log`、`f4-post/snapshot.log`（同口径后置快照与逐项 OK/DIFF 对照） |
 | F1b 交付 | `f1b-delivery.sh`、`f1b-<项目>.log`、`f1b-summary.log`、`f1b-origin-deliveries.json`（11 条，seq 1–11）、`f1b-node-deliveries.json`（节点侧空 = 未启用发现）、`f1b-status.json` |
+
+## 附注：生产切换第二段（F5–F8，2026-12-14）
+
+证据已入库到本仓 `design/phaseF-evidence/`：`phase1/` 是第一段 `/tmp/phaseF1` 的采集，`phase2/` 是第二段生产侧 `/tmp/phaseF2` 的采集与脚本；下文以 `phase2/…` 引用。含口令的两份采集（`f0-cred-structure.log`、`f0-credentials-structure.log`）与 `/tmp/phaseF2/creds.txt` **未入库**；入库后按 deploy_token 明文与管理口令做全树扫描，201 个文件零命中。
+
+### F5：面板纳管与守卫升级
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 守卫插件 1.0.1 → 1.2.0 | 经面板官方 ZIP 机制升级：ZIP sha256 `c3e28a41…f16c5` 与 GitHub Release v1.2.0 资产逐字节一致；旧插件目录整体备份 `/www/backup/panel-plugins/ha_service_guard.v1.0.1.20261214010445`；装后 `self_test` 报 `plugin_version: 1.2.0`，本机 ZIP 与安装目录逐文件摘要都留了档 | `phase2/f5a-upgrade.log`、`phase2/guard-local.sha`、`phase2/guard-installed.sha` |
+| `http_enabled` | 升级当时为 `false`，随后置 `true`，`config.json` 读回 `http_enabled: true`。但 HTTP 面在面板 nginx 下没有对外路由：`/plugin/ha_service_guard/{get_status,status,ping,self_test}` 实测全 404 → 编排器实际仍走 `python_bin + cli.py` 本地调用链，`http_enabled` 只作能力开关留痕 | `phase2/f5a-config.log`、`phase2/f5a-http-proof.log`、`phase2/final-capture.log` |
+| allowlist | 16 项，覆盖全部面板 Go 项目（面板自报 `go_projects: 16`）：11 个编排单元（含面板项目 `cupbearer`）＋ `vicar_go_{ha,mc,bridge}` ＋ `samuel_portal_{go,pybot}` | `phase2/f5a-config.log`、`phase2/panel-sites.txt` |
+| hasd / vicar 三件 / samuel 两件核对 | **全部已在册，无需补建或改指**：站点 id 1 `cupbearer` = `/www/wwwroot/hasd`（编排器本体，`project_exe` 仍指 `current/hasd`，与它未落平一致）；id 20–22 `vicar_go_*` 指扁平目录、run_user `botbridge`；id 23–24 `samuel_portal_*` 经 `current` 软链与 `start-portal` 包装。逐个与 `/proc/<pid>/exe`、命令行、监听端口对齐 | `phase2/panel-sites.txt`、`phase2/f5b-procs.log`、`phase2/f5b-pidfiles.log` |
+| avalon/cascade 环境清单 | 本仓 `deploy/environments/production.yaml` 目标通道 `tinyvisor → aapanel` 原子提交 **06aff9b** 推送（留痕）；生产 `config.yaml` 的 `orchestration.overrides.{avalon,cascade}` 同步为 `manager: aapanel`、`panel_managed: true` | `phase2/hasd-config.txt`、本仓 git 历史 |
+| 已死单元 | `cupbearer-distribution.service`（disabled、inactive，Dec 7 遗留）单元文件**移位**留证到 `/www/backup/dead-units.20261214011150/`，`systemctl is-enabled` 现报 `not-found`；**未新建任何 systemd 服务** | `phase2/f5d-unitfile.log`、`phase2/recon0.txt` |
+
+### F6：逐服务迁移与验收
+
+**三段式面板单元迁移法**（本段固化，10 个单元复用）：
+
+1. **Phase A 实迁** `POST /deploy/migrate`：流水线走完 `flatten` / `activate-pointer`，在位字节落成扁平 `<install_root>/<binary>`，保留版字节进 Cupbearer 存储。因面板 `project_exe` 还写着 `current/…`，收尾 `restart` 必停 `restart exe_mismatch`——此时**服务未被重启、零停机**，单元被冻结。
+2. **Phase B 面板官方机制改指**：`goModel.modify_project` 把 `project_exe` / `project_cmd` 去掉 `/current/` 改指平铺路径。该接口要求目标文件已存在，且结尾无条件 stop＋start——这是全程唯一的短暂停机窗口。
+3. **Phase C 重跑 migrate**：守卫走 stable path 重启 → `verified` → 自动解除冻结。
+
+任一环节失败即停在该步并保持冻结，不改手工 `kill`＋`nohup` 兜底。
+
+| 单元 | 迁移（`verified`） | 守卫重启（新 pid） | 健康/端口 | 痕迹清理 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| `winnerproxy` | ✅ `tx-…fd846e3ff7646b88` | ✅ 331280 | ✅ :2777 | ✅ | 首单元，逐段留档 |
+| `hrpauth` | ✅ `tx-…884d5b3d53cd2573` | ✅ 331877 | ✅ :2778 | ✅ 8 件 | 声明版与在位版不同名但同摘要段（`…-1aadb9f3d928`） |
+| `hrpauth-yggdrasil-api` | ✅ `tx-…7974e0f3a3f5a433` | ✅ 332141 | ✅ :2770 | ✅ 3 件 | 无回滚候选 |
+| `haskinlib` | ✅ `tx-…6b4c420226fc01e7` | ✅ 331988 | ✅ :2701 | ✅ 1 件 | 无回滚候选 |
+| `haskinproxy` | ✅ `tx-…3c4f35f0d613e004` | ✅ 338529 | ✅ :2702 | ✅ 2 件 | 回滚演练对象 |
+| `ha-webui-sdkhandler` | ✅ `tx-…765b67a15d2c9866` | ✅ 334065 | ✅ :2704/:2705 | ✅ 2 件 | 首跑 `start_failed` |
+| `mca-server` | ✅ `tx-…cb62492b95a93be2` | ✅ 334344 | ✅ :9178 | ✅ 1 件 | 无回滚候选 |
+| `cupbearer-webui` | ✅ `tx-…50af7b3e09c702b3` | ✅ 338211 | ✅ :2771 | ✅ | 回滚演练对象 |
+| `avalon` | ✅ `tx-…e8680a0497e84281` | ✅ 336291 | ✅ :5124/:5125 | ✅ | 首跑 `launch_reconfig_failed` |
+| `cascade` | ✅ `tx-…6b3defc2be92cbe0` | ✅ 336485 | ✅ :5123/:8080 | ✅ | 在位仍是 `74ac38d-cutover` |
+| `ha-cupbearer` | **跳过** | — | ✅ :2700/:2780 | ✅ 旧根移位 | 红线：面板 stop＋start 会杀掉编排器自身 |
+
+收尾状态：`/api/v1/deploy/status` **13/13 healthy、无一冻结**，10 个业务单元 `layout = flat_runtime_dir`，`/var/tmp/gopids/` 16 份 pid 文件逐个与 `/proc` 的 exe 与 sha256 对齐（`phase2/final-capture.log`、`phase2/f6-verify-all.log`）。
+
+**清理口径：只移不删。** 20 件旧裸二进制/旧根目录移入 `/www/backup/old-traces/<unit>.20261214012916/`（`winnerproxy` 另有一批 `.20261214011441`），含 `/www/wwwroot/grail-origin/hacb`（死二进制，:2780 现由 hasd 进程内承担）与 F4 遗留的 `hasd.2026.12.13-retention.fb60b9e.old-20261214004556` 旧根；移位器先从 `/proc` 取在跑 exe 白名单，符号链接与在跑文件一律不动。所有 `*.bak-*` 配置与数据目录一律未动，全程无 `rm`。见 `phase2/f6-cleanup.log`。
+
+两处实测偏差（都停在失败步骤，改完再走）：
+
+1. `ha-webui-sdkhandler` → `restart start_failed`。根因不在面板也不在插件 `config.json`：编排器按导入清单的 `facts.health.http.timeout_seconds`（当时 5 秒）算 start-timeout 并 clamp 到 `timeout_seconds − 20`，`cli.py` 的 wait 预算 = 截止时刻 − 面板 start 实际耗时（5373 ms）→ 负值 → 确定性失败。把该项改 30 秒（备份 `ha-webui-sdkhandler.yaml.bak-20261214T0210`）；编排器每个请求都从磁盘重读导入清单，**无需重启 hasd**，单发一次 migrate 即 `verified`。见 `phase2/f6-sdkhandler-debug*.log`、`phase2/sdkh-retry.log`。
+2. `avalon` 首跑 → `launch_reconfig_failed`：`Get "/api/scripts/by-name/avalon": unsupported protocol scheme ""`。migrate 走的是 Tinyvisor 脚本通道（`ensure-script`）而不是守卫通道（`ensure-panel`），因为**生产导入清单副本**既无 `panel:` 段、`manager` 仍是 `tinyvisor`——仓侧 overrides 只影响 overrides 注入那条路径，不改导入副本。给 `avalon`/`cascade` 的导入清单补 `manager: aapanel` ＋ `panel: {project_name: …}`（备份 `*.bak-20261214T0226`）后即走 `ensure-panel` 并 `verified`。仓内清单未同步，属第三段回写项。见 `phase2/avalon-imported.yaml`。
+3. 工具口径：`modify_project` 是改 exe 指向的唯一官方入口（面板 UI 同一条路径）；`stop_project`/`start_project` 的参数必须是 `public.dict_obj()` 实例，传普通 dict 报 `'dict' object has no attribute 'project_name'`。`avalon` 在 Phase B 后出现过「进程在跑但未监听」的过渡态（启动慢 ＋ 指针未就绪），面板 stop＋start 一次后恢复，收尾核对正常。
+
+### F7：回滚演练
+
+- 选 `haskinproxy`、`cupbearer-webui`（两个都有保留版），各做**双向**演练：`POST /deploy/rollback` 到真旧版 → 全步 `rolled_back`、守卫重启换 pid、在位 exe sha 精确回切 → 再滚回声明版 → sha 复原、健康全程 `true`。`phase2/f7-rollback-haskinproxy.log`（332020/`13cdb757…` → 338501/`ce485490…` → 338529/`13cdb757…`）、`phase2/f7-rollback-cupbearer-webui.log`（334528/`8d7cbe20…` → 338192/`8b6d5cf8…` → 338211/`8d7cbe20…`）。
+- 踩坑：第一次对 `haskinproxy` 演练空转——把现行版 `1.3.0-i18n.20261206` 当旧版传入，`candidatesOf` 已排除现行版，候选只剩它自己，于是 `rolled_back` 但 pid/sha 完全未变。回滚目标必须取真旧版（`1.3.0`）。
+- **快照目录下载无从做实**：13 份导入清单都没声明 protected paths，migrate 的 `snapshot` 步骤一律 `skipped (no protected paths)`，`GET /deploy/snapshots` 恒为空目录（`total: 0`、HTTP 200）。这是清单口径，不是编排器缺陷。以等价证据覆盖「可校验、可解包、可回滚」的意图：4 个保留版归档（回滚载荷真源）的 `<version>.json` 声明 sha 与实算逐字节 match 且载荷目录可枚举；hasd 自回滚 bundle（`data/rollbacks/2026.12.08-origin.1/`）六个文件哈希留档；非法快照 id 的下载请求 400。见 `phase2/f7-snapshot-verify.log`、`phase2/f7-probe{,2,3}.log`。
+- 演练残骸：只新增 4 条 `-rb` run 审计记录（属台账留痕，保留），未产生快照或临时目录。
+
+### F8：台账与留痕
+
+- 本台账逐项翻状态（见上表「生产验收」列）；新增本节与「第三段待办」。
+- 第一段与第二段的全部验收日志从 `/tmp` 归档到 `design/phaseF-evidence/`，与台账同批提交推送。
+- `/tmp/phaseF1/clean` 下 14 个发布用 worktree 清理完毕：13 个经 `git worktree remove`；`maintanance/Cupbearer-WebUI` 因含子模块 `ha-ui` 被 git 拒绝（`working trees containing submodules cannot be moved or removed`），已整体移到 `/tmp/phaseF1/clean-retired/Cupbearer-WebUI` 后在主仓 `git worktree prune`，未手删任何目录。各仓既有脏文件未裹入提交。
+
+### 第三段待办
+
+1. **交付面一条都没走**：生产导入副本仍是 `local_path`，需重导入切 `grail` 源，再经 `POST /deploy/deliveries/:id/apply` 做实首条交付（当前 12 条交付记录仍只在原点，节点侧未启用发现）。
+2. `avalon`、`cascade` 的首次交付部署：新建动作、不可回滚、`approval_required` 为真，需单独授权。
+3. 4 个无回滚候选的单元（`haskinlib`、`hrpauth-yggdrasil-api`、`mca-server`、`ha-webui-sdkhandler`）先补一份保留版字节，才能演练回滚。
+4. 生产导入清单与仓内清单的偏差回写：`ha-webui-sdkhandler` 的 `health.http.timeout_seconds`、`avalon`/`cascade` 的 `manager` ＋ `panel` 段。
+5. 快照面要成立必须在清单声明 protected paths（业务状态目录），否则契约 §9 的快照目录面恒空、迁移期无数据基线。
+6. 节点侧启用交付发现与策略规则（第一段第 1 条遗留）；`cupbearer-webui` 前端归档仍未被任何交付引用；插件类宿主侧安装/重载路径未闭合。

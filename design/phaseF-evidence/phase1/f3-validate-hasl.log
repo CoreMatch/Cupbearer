@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:d16d03eff4277ea86eaf8f6a438b4e02291ea1f7a76b7f59260fad54c2b42a14
+[hasl] repo /home/lnb/Desktop/HA/hrpauth/HASkinLib commit 8e4aa5a35081161132ad1690b5a9903d255144a6 dirty=true git_repo CoreMatch/HASkinLib
+warning: dirty worktree: hasl (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+hasl             validated     commit 8e4aa5a35081161132ad1690b5a9903d255144a6 identity ad384d37ae48 version ci-8e4aa5a35081-ad384d37ae48-dirty

@@ -1,0 +1,19 @@
+== tools
+go     flag provided but not defined: -version
+git    git version 2.56.1
+mvn    Apache Maven 3.9.11 (Red Hat 3.9.11-16)
+java   openjdk 25.0.5 2026-10-20
+node   v24.18.0
+npm    11.16.0
+gh     gh version 2.104.0 (2026-11-16)
+== git version
+git version 2.56.1
+== gh release check
+gh version 2.104.0 (2026-11-16)
+https://github.com/cli/cli/releases/tag/v2.104.0
+== module cache
+/home/lnb/go/pkg/mod
+/home/lnb/go
+
+== disk
+tmpfs           7.8G  249M  7.5G   4% /tmp

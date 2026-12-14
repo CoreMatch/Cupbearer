@@ -1,0 +1,64 @@
+manifest_version: 1
+kind: service
+project: avalon
+display_name: Armorial Avalon
+group: game
+service_version: 90751f9
+facts:
+  ports:
+  - name: game
+    port: 5124
+    exposure: loopback
+  - name: control
+    port: 5125
+    exposure: loopback
+  health:
+    http:
+      port_name: control
+      path: /v1/rooms
+      expect_status: 200
+      timeout_seconds: 5
+      interval_seconds: 30
+      retries: 3
+  smoke:
+  - name: helper-ready
+    method: GET
+    path: /v1/health
+    expect_status: 200
+    timeout_seconds: 10
+    assert:
+      contains: ready
+  - name: control-rooms
+    method: GET
+    path: /v1/rooms
+    expect_status: 200
+    timeout_seconds: 10
+    assert:
+      json_not_empty: rooms
+      contains: backendId
+  depends_on: []
+  migration:
+    mode: none
+  data_dirs:
+  - ./data
+  config:
+  - path: data/Config.json
+    template_version: unknown
+  static_assets: ''
+baremetal:
+  process:
+    manager: tinyvisor
+    tinyvisor:
+      restart_policy: unless-stopped
+      auto_start: true
+  install:
+    root: /www/wwwroot/avl
+    binary_name: avalon
+    shared_data: shared
+  artifact:
+    source: local_path
+    local_path: /www/wwwroot/hasd/data/deploy/retained-local-sources/avalon/90751f9/avalon
+    local_versions:
+      c7a05a0: /www/wwwroot/hasd/data/deploy/retained-local-sources/avalon/c7a05a0/avalon
+container:
+  enabled: false

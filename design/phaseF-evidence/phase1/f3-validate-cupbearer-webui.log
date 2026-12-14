@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:daaede4fcba268db5b1a0b41ab91360e2f99bc2bd4f15f8c6104443c3530d57d
+[cupbearer-webui] repo /home/lnb/Desktop/HA/maintanance/Cupbearer-WebUI commit cd456584b6618ed3d14e570cfc2e18b570d2f148 dirty=true git_repo CoreMatch/Cupbearer-WebUI
+warning: dirty worktree: cupbearer-webui (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+cupbearer-webui  validated     commit cd456584b6618ed3d14e570cfc2e18b570d2f148 identity d4ea74c9f528 version ci-cd456584b661-d4ea74c9f528-dirty

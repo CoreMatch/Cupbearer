@@ -1,0 +1,85 @@
+== phase A: real migrate (expect restart-step failure, no downtime)
+{
+    "code": "restart_failed",
+    "data": {
+        "migration_id": "migration-407200cf30d9320b",
+        "project": "winnerproxy",
+        "target": "www",
+        "state": "failed",
+        "frozen": true,
+        "layout_before": "legacy_releases_current",
+        "runtime_dir": "/www/wwwroot/wp",
+        "source_version": "1.3.0-i18n.20261206",
+        "source_executable": "/www/wwwroot/wp/releases/1.3.0-i18n.20261206/winnerproxy",
+        "source_sha256": "79999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d",
+        "binary_path": "/www/wwwroot/wp/winnerproxy",
+        "recorded_releases": [
+            "1.3.0-i18n.20261206",
+            "1.3.0"
+        ],
+        "rollback_target": "1.3.0",
+        "tx_id": "tx-migration-407200cf30d9320b",
+        "steps": [
+            {
+                "name": "journal",
+                "ok": true,
+                "detail": "open migration journal"
+            },
+            {
+                "name": "record-history",
+                "ok": true,
+                "detail": "record 2 release(s) into cupbearer storage history"
+            },
+            {
+                "name": "snapshot",
+                "ok": true,
+                "detail": "no protected paths declared \u2014 baseline stays on disk (snapshot skipped)"
+            },
+            {
+                "name": "flatten",
+                "ok": true,
+                "detail": "/www/wwwroot/wp/winnerproxy (same-volume rename, legacy link kept until verify)"
+            },
+            {
+                "name": "activate-pointer",
+                "ok": true,
+                "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+            },
+            {
+                "name": "ensure-panel",
+                "ok": true,
+                "detail": "skipped (panel guard owns the launcher)"
+            },
+            {
+                "name": "restart",
+                "ok": false,
+                "detail": "restart: panelguard: exe_mismatch (expected_exe \u4e0e\u9762\u677f\u9879\u76ee project_exe \u4e0d\u4e00\u81f4)"
+            }
+        ],
+        "reason": "the service did not start from the stable path",
+        "reason_code": "restart_failed",
+        "reason_params": {
+            "path": "/www/wwwroot/wp",
+            "project": "winnerproxy"
+        },
+        "started_at": "2026-12-14T01:13:31.742405948Z",
+        "updated_at": "2026-12-14T01:13:32.732667494Z",
+        "finished_at": "2026-12-14T01:13:32.732632225Z"
+    },
+    "message": "panelguard: exe_mismatch (expected_exe \u4e0e\u9762\u677f\u9879\u76ee project_exe \u4e0d\u4e00\u81f4)",
+    "success": false
+}
+== proc after A
+16704 ./current/winnerproxy
+total 30920
+drwxr-xr-x  3 www  www      4096 Dec 14 01:13 .
+drwxr-xr-x 25 root root     4096 Dec 14 00:45 ..
+-rw-r--r--  1 www  www        77 Aug 27 13:09 .htaccess
+-rwxrwxrwx  1 www  www       801 Nov  5 19:06 config.yml
+-rwxrwxrwx  1 www  www       812 Nov  5 19:06 config.yml.bak
+lrwxrwxrwx  1 www  www        28 Dec  6 14:56 current -> releases/1.3.0-i18n.20261206
+drwxr-xr-x  4 www  www      4096 Dec  6 14:54 releases
+-rwxr-xr-x  1 root root 15823010 Dec 14 01:13 winnerproxy
+-rwxrwxrwx  1 www  www  15806626 Nov  6 17:21 winnerproxy.bak-20261112
+79999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d  /www/wwwroot/wp/winnerproxy
+16704

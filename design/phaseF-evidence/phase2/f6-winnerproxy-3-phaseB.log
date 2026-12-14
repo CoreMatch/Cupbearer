@@ -1,0 +1,9 @@
+BEFORE: {"project_exe": "/www/wwwroot/wp/current/winnerproxy", "project_cmd": "./current/winnerproxy", "project_path": "/www/wwwroot/wp", "port": 2777, "run_user": "www", "is_power_on": 1, "project_log": null, "web_log": 1}
+modify ret: {"status": 0, "timestamp": 1797210829, "message": {"result": "Successfully modified the project and restarted"}}
+AFTER: {"project_exe": "/www/wwwroot/wp/winnerproxy", "project_cmd": "./winnerproxy", "project_path": "/www/wwwroot/wp"}
+== proc after B
+331172 ./winnerproxy
+331172
+lrwxrwxrwx 1 www www 0 Dec 14 01:13 /proc/331172/exe -> /www/wwwroot/wp/winnerproxy
+LISTEN 0      4096               *:2777             *:*    users:(("winnerproxy",pid=331172,fd=7))                                                                            
+winner http 000

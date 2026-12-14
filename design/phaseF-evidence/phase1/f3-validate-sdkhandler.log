@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:c19ddc7353b726c51abfafb1fe56ab41d58ef688cd0532d58a25df45cfe12147
+[sdkhandler] repo /home/lnb/Desktop/HA/hrpauth/HA-WebUI-SDKHandler commit ed155dbeb9961b13363a65c255b7647e8d45f194 dirty=true git_repo CoreMatch/HA-WebUI-SDKHandler
+warning: dirty worktree: sdkhandler (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+sdkhandler       validated     commit ed155dbeb9961b13363a65c255b7647e8d45f194 identity 19d6046039f6 version ci-ed155dbeb996-19d6046039f6-dirty

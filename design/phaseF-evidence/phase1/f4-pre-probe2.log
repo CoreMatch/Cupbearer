@@ -1,0 +1,47 @@
+== origin dir tree
+total 12008
+drwxr-xr-x  3 root root     4096 Dec 14 00:32 .
+drwxr-xr-x 25 root root     4096 Dec 11 02:33 ..
+-rw-------  1 root root     2352 Dec 14 00:32 credentials.json
+drwxr-xr-x  5 root root     4096 Dec 14 00:41 data
+-rw-r--r--  1 root root      186 Dec  7 13:12 grail.yaml
+-rwxr-xr-x  1 root root 12271778 Dec  7 13:12 hacb
+-- data tree
+/www/wwwroot/grail-origin/data
+/www/wwwroot/grail-origin/data/blobs
+/www/wwwroot/grail-origin/data/blobs/sha256
+/www/wwwroot/grail-origin/data/blobs/sha256/79
+/www/wwwroot/grail-origin/data/blobs/sha256/fa
+/www/wwwroot/grail-origin/data/blobs/sha256/04
+/www/wwwroot/grail-origin/data/blobs/sha256/53
+/www/wwwroot/grail-origin/data/blobs/sha256/27
+/www/wwwroot/grail-origin/data/blobs/sha256/86
+/www/wwwroot/grail-origin/data/blobs/sha256/48
+/www/wwwroot/grail-origin/data/blobs/sha256/c3
+/www/wwwroot/grail-origin/data/blobs/sha256/5d
+/www/wwwroot/grail-origin/data/blobs/sha256/32
+/www/wwwroot/grail-origin/data/blobs/sha256/c0
+/www/wwwroot/grail-origin/data/blobs/sha256/de
+/www/wwwroot/grail-origin/data/blobs/sha256/cd
+/www/wwwroot/grail-origin/data/blobs/sha256/06
+/www/wwwroot/grail-origin/data/blobs/sha256/6a
+/www/wwwroot/grail-origin/data/blobs/sha256/87
+/www/wwwroot/grail-origin/data/blobs/sha256/aa
+-- blobs tree
+/www/wwwroot/grail-origin/data/blobs/sha256/79/999f9ed4d207efe2115e385d0877efd93e2950b3b4986914b253f628887d2d
+/www/wwwroot/grail-origin/data/blobs/sha256/fa/c61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042
+/www/wwwroot/grail-origin/data/blobs/sha256/04/f56a5edcde090d716894b4bd9a9d4c5a25a073f8c5d5cedd2688b0afdf611c
+/www/wwwroot/grail-origin/data/blobs/sha256/53/d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade
+/www/wwwroot/grail-origin/data/blobs/sha256/53/d26024ab2a4c2494e3a80981b66b4b2b7a2896a77055661fc4124c7e2c419e
+32
+-- du
+578558932	/www/wwwroot/grail-origin/data
+12271778	/www/wwwroot/grail-origin/hacb
+2352	/www/wwwroot/grail-origin/credentials.json
+186	/www/wwwroot/grail-origin/grail.yaml
+== fetch endpoint variants
+/v1/fetch?project=ha-cupbearer&channel=ci&version=ci-a8ad4a030efd-c12d838b9bbb&platform=linux-amd64 -> 404 18
+/ha-cupbearer/ci/ci-a8ad4a030efd-c12d838b9bbb/linux-amd64 -> 200 17219746
+/v1/projects/ha-cupbearer/channels/ci/versions/ci-a8ad4a030efd-c12d838b9bbb/artifacts -> 404 18
+== status json shape
+{"data":{"generated_at":"2026-12-14T00:44:38.619551872Z","tinyvisor_reachable":false,"process_managers":[{"manager":"aapanel","reachable":true}],"projects":[{"project":"avalon","kind":"service","group":"game","manager":"aapanel","foreign":false,"declared_version":"90751f9","active_version":"90751f9","healthy":true},{"project":"cascade","kind":"service","group":"edge","manager":"aapanel","foreign":false,"declared_version":"74ac38d-cutover","active_version":"74ac38d-cutover","healthy":true},{"project":"cupbearer-webui","kind":"service","group":"ops","manager":"aapanel","foreign":false,"declared_

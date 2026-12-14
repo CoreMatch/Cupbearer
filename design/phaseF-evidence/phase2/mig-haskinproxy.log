@@ -1,0 +1,219 @@
+=== unit haskinproxy panel=haskinproxy 2026-12-14 01:15:47
+---- status-before ----
+{
+ "project": "haskinproxy",
+ "kind": "service",
+ "group": "satellite",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "1.3.0-i18n.20261206",
+ "active_version": "1.3.0-i18n.20261206",
+ "runtime_dir": "/www/wwwroot/hasp",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/hasp/current/hasp",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/hasp/current/hasp | ./current/hasp | path /www/wwwroot/hasp | pid 16686
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-13cdb7572855",
+  "project": "haskinproxy",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/hasp",
+  "source_version": "1.3.0-i18n.20261206",
+  "source_executable": "/www/wwwroot/hasp/releases/1.3.0-i18n.20261206/hasp",
+  "source_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+  "binary_path": "/www/wwwroot/hasp/hasp",
+  "recorded_releases": [
+   "1.3.0-i18n.20261206",
+   "1.3.0"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:15:51.164308051Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-645abd7e4d0176d1",
+  "project": "haskinproxy",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/hasp",
+  "source_version": "1.3.0-i18n.20261206",
+  "source_executable": "/www/wwwroot/hasp/releases/1.3.0-i18n.20261206/hasp",
+  "source_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+  "binary_path": "/www/wwwroot/hasp/hasp",
+  "recorded_releases": [
+   "1.3.0-i18n.20261206",
+   "1.3.0"
+  ],
+  "rollback_target": "1.3.0",
+  "tx_id": "tx-migration-645abd7e4d0176d1",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 2 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/hasp/hasp (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/hasp",
+   "project": "haskinproxy"
+  },
+  "started_at": "2026-12-14T01:15:51.452410162Z",
+  "updated_at": "2026-12-14T01:15:52.548204717Z",
+  "finished_at": "2026-12-14T01:15:52.548183346Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797210953,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 332001 exe: /www/wwwroot/hasp/hasp
+---- migrate-C ----
+{
+ "data": {
+  "migration_id": "migration-3c4f35f0d613e004",
+  "project": "haskinproxy",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/hasp",
+  "source_version": "1.3.0-i18n.20261206",
+  "source_executable": "/www/wwwroot/hasp/releases/1.3.0-i18n.20261206/hasp",
+  "source_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+  "binary_path": "/www/wwwroot/hasp/hasp",
+  "recorded_releases": [
+   "1.3.0-i18n.20261206",
+   "1.3.0"
+  ],
+  "rollback_target": "1.3.0",
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-3c4f35f0d613e004",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 2 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/hasp/hasp (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0-i18n.20261206, rollback 1.3.0"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest 13cdb7572855, rollback target 1.3.0"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:15:54.939535513Z",
+  "updated_at": "2026-12-14T01:15:58.699083937Z",
+  "finished_at": "2026-12-14T01:15:58.699053766Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT haskinproxy VERIFIED frozen: False
+final pid 332020 exe /www/wwwroot/hasp/hasp
+final exe sha256 13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d source sha 13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d
+status-after: {"project": "haskinproxy", "kind": "service", "group": "satellite", "manager": "aapanel", "foreign": false, "declared_version": "1.3.0-i18n.20261206", "active_version": "1.3.0-i18n.20261206", "runtime_dir": "/www/wwwroot/hasp", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/hasp/hasp", "binary_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d", "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

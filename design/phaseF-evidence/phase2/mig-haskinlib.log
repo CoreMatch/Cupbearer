@@ -1,0 +1,219 @@
+=== unit haskinlib panel=haskinlib 2026-12-14 01:15:34
+---- status-before ----
+{
+ "project": "haskinlib",
+ "kind": "service",
+ "group": "satellite",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "1.3.0",
+ "active_version": "1.3.0",
+ "runtime_dir": "/www/wwwroot/sl",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/sl/current/hasl",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/sl/current/hasl | ./current/hasl | path /www/wwwroot/sl | pid 237863
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-dc605f40a6e3",
+  "project": "haskinlib",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/sl",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sl/releases/1.3.0/hasl",
+  "source_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b",
+  "binary_path": "/www/wwwroot/sl/hasl",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:15:37.879708155Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-3a7bb9f6233fe32a",
+  "project": "haskinlib",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/sl",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sl/releases/1.3.0/hasl",
+  "source_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b",
+  "binary_path": "/www/wwwroot/sl/hasl",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "tx_id": "tx-migration-3a7bb9f6233fe32a",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 1 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/sl/hasl (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0, rollback (none)"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/sl",
+   "project": "haskinlib"
+  },
+  "started_at": "2026-12-14T01:15:38.201656003Z",
+  "updated_at": "2026-12-14T01:15:39.265718412Z",
+  "finished_at": "2026-12-14T01:15:39.265685587Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797210940,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 331976 exe: /www/wwwroot/sl/hasl
+---- migrate-C ----
+{
+ "data": {
+  "migration_id": "migration-6b4c420226fc01e7",
+  "project": "haskinlib",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/sl",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sl/releases/1.3.0/hasl",
+  "source_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b",
+  "binary_path": "/www/wwwroot/sl/hasl",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-6b4c420226fc01e7",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 1 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/sl/hasl (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0, rollback (none)"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest dc605f40a6e3, rollback target (none)"
+   },
+   {
+    "name": "rollback-target",
+    "ok": false,
+    "detail": "no previous version retained; rollback needs a fresh deploy"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:15:41.688906858Z",
+  "updated_at": "2026-12-14T01:15:45.408288329Z",
+  "finished_at": "2026-12-14T01:15:45.408259275Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT haskinlib VERIFIED frozen: False
+final pid 331988 exe /www/wwwroot/sl/hasl
+final exe sha256 dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b source sha dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b
+status-after: {"project": "haskinlib", "kind": "service", "group": "satellite", "manager": "aapanel", "foreign": false, "declared_version": "1.3.0", "active_version": "1.3.0", "runtime_dir": "/www/wwwroot/sl", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/sl/hasl", "binary_sha256": "dc605f40a6e320fcae1025bcfd23bb923e05e1f3edae53ea1062f6a1c2ae8d9b", "rollback_available": false, "rollback_reason_code": "run_rollback_no_retained_release", "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

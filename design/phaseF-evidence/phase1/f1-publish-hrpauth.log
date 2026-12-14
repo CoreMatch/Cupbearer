@@ -1,0 +1,24 @@
+delivery config delivery.yaml digest sha256:5c65a7940ee00099553bab44383e87a089229ebca9955cb4e251bd9c9706563e
+[hrpauth] repo /tmp/phaseF1/clean/hrpauth/Armorial-Core commit 121ea5003102b8a59799e4111785311aeb9ad535 dirty=false git_repo CoreMatch/Armorial-Core
+[hrpauth] build identity 3b93959590bf version ci-121ea5003102-3b93959590bf
+[hrpauth] check and build in /tmp/phaseF1/clean/hrpauth/Armorial-Core
+  check[1]: CGO_ENABLED=1 go vet ./...
+  check[2]: CGO_ENABLED=1 go test ./...
+?   	github.com/lnb/HRPAuth-Backend-Go	[no test files]
+ok  	github.com/lnb/HRPAuth-Backend-Go/config	0.004s
+ok  	github.com/lnb/HRPAuth-Backend-Go/controllers	1.280s
+?   	github.com/lnb/HRPAuth-Backend-Go/database	[no test files]
+?   	github.com/lnb/HRPAuth-Backend-Go/database/migrations	[no test files]
+?   	github.com/lnb/HRPAuth-Backend-Go/models	[no test files]
+?   	github.com/lnb/HRPAuth-Backend-Go/redis	[no test files]
+?   	github.com/lnb/HRPAuth-Backend-Go/registry	[no test files]
+ok  	github.com/lnb/HRPAuth-Backend-Go/services	0.010s
+?   	github.com/lnb/HRPAuth-Backend-Go/utils	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/Armorial .
+  upload hrpauth (linux-amd64) sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6
+  publish hrpauth/ci/ci-121ea5003102-3b93959590bf
+
+===== summary =====
+project          status        detail
+hrpauth          error         read back hrpauth/ci/ci-121ea5003102-3b93959590bf: GET /v1/projects/hrpauth/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: hrpauth error: read back hrpauth/ci/ci-121ea5003102-3b93959590bf: GET /v1/projects/hrpauth/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

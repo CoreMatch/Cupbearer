@@ -1,0 +1,21 @@
+delivery config delivery.yaml digest sha256:c19ddc7353b726c51abfafb1fe56ab41d58ef688cd0532d58a25df45cfe12147
+[sdkhandler] repo /tmp/phaseF1/clean/hrpauth/HA-WebUI-SDKHandler commit 84263619f2632eb9118173aa22d046e673b734ab dirty=false git_repo CoreMatch/HA-WebUI-SDKHandler
+[sdkhandler] build identity b94b14e5e432 version ci-84263619f263-b94b14e5e432
+[sdkhandler] check and build in /tmp/phaseF1/clean/hrpauth/HA-WebUI-SDKHandler
+  check[1]: go vet ./...
+  check[2]: go test ./...
+ok  	ha-webui-sdkhandler	0.006s
+ok  	ha-webui-sdkhandler/internal/broker	0.004s
+?   	ha-webui-sdkhandler/internal/build	[no test files]
+ok  	ha-webui-sdkhandler/internal/config	0.002s
+ok  	ha-webui-sdkhandler/internal/inject	0.003s
+?   	ha-webui-sdkhandler/internal/publish	[no test files]
+?   	ha-webui-sdkhandler/internal/state	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/sdkhandler .
+  upload sdkhandler (linux-amd64) sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f
+  publish sdkhandler/ci/ci-84263619f263-b94b14e5e432
+
+===== summary =====
+project          status        detail
+sdkhandler       error         read back sdkhandler/ci/ci-84263619f263-b94b14e5e432: GET /v1/projects/sdkhandler/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: sdkhandler error: read back sdkhandler/ci/ci-84263619f263-b94b14e5e432: GET /v1/projects/sdkhandler/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

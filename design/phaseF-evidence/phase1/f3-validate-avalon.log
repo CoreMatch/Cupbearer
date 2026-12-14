@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:dd8ba73ba60c710a2c117f91ceaaac6a8bffa55dd27c55156412633ebff45f98
+[avalon] repo /home/lnb/Desktop/HA/rw/Avalon commit beceac688885e1e936ff91c7accb93877e47682e dirty=true git_repo CoreMatch/Avalon
+warning: dirty worktree: avalon (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+avalon           validated     commit beceac688885e1e936ff91c7accb93877e47682e identity f1d28b9b926d version ci-beceac688885-f1d28b9b926d-dirty

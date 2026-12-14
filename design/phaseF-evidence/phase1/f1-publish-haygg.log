@@ -1,0 +1,25 @@
+delivery config delivery.yaml digest sha256:bc5e946317e11714050a2352770e8aaf353553e971da10219672aab1bd47b1de
+[haygg] repo /tmp/phaseF1/clean/hrpauth/HRPAuth-Yggdrasil-API commit 23ebd484a8cb76c5873ec3d4e19f9b438b2eafc1 dirty=false git_repo CoreMatch/HRPAuth-Yggdrasil-API
+[haygg] build identity 280f227b1c04 version ci-23ebd484a8cb-280f227b1c04
+[haygg] check and build in /tmp/phaseF1/clean/hrpauth/HRPAuth-Yggdrasil-API
+  check[1]: CGO_ENABLED=1 go vet ./...
+  check[2]: CGO_ENABLED=1 go test ./...
+?   	github.com/lnb/HRPAuth-Yggdrasil-API	[no test files]
+ok  	github.com/lnb/HRPAuth-Yggdrasil-API/clients	0.037s
+ok  	github.com/lnb/HRPAuth-Yggdrasil-API/config	0.017s
+ok  	github.com/lnb/HRPAuth-Yggdrasil-API/controllers	14.849s
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/database	[no test files]
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/database/migrations	[no test files]
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/models	[no test files]
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/redis	[no test files]
+ok  	github.com/lnb/HRPAuth-Yggdrasil-API/services	0.907s
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/tools/mcmock	[no test files]
+?   	github.com/lnb/HRPAuth-Yggdrasil-API/utils	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/HAygg .
+  upload haygg (linux-amd64) sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1
+  publish haygg/ci/ci-23ebd484a8cb-280f227b1c04
+
+===== summary =====
+project          status        detail
+haygg            error         read back haygg/ci/ci-23ebd484a8cb-280f227b1c04: GET /v1/projects/haygg/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: haygg error: read back haygg/ci/ci-23ebd484a8cb-280f227b1c04: GET /v1/projects/haygg/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

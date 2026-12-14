@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:a631a4c5c1677f19a62d1f878b3c0e7bcac5000b32e59c6b3624f0127b6f4b45
+[ha-cupbearer] repo /home/lnb/Desktop/HA/maintanance/Cupbearer commit fc8774446f84b2d79ecb13b06c53402404a6b3ea dirty=true git_repo CoreMatch/Cupbearer
+warning: dirty worktree: ha-cupbearer (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+ha-cupbearer     validated     commit fc8774446f84b2d79ecb13b06c53402404a6b3ea identity aa6bac05552e version ci-fc8774446f84-aa6bac05552e-dirty

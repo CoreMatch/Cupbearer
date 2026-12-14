@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:799136158112a8c71908bd49ba4a08febbb351b106ee76bce7c83a11044048e5
+[bedwarsrel-mca] repo /home/lnb/Desktop/HA/matchcore/BedwarsRel-MCA commit 5d6c4e3df6e66b291b79f8eaedce7072ea4857cb dirty=true git_repo CoreMatch/BedwarsRel-MCA
+warning: dirty worktree: bedwarsrel-mca (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+bedwarsrel-mca   validated     commit 5d6c4e3df6e66b291b79f8eaedce7072ea4857cb identity 2a950ffe3b57 version ci-5d6c4e3df6e6-2a950ffe3b57-dirty

@@ -1,0 +1,28 @@
+===== F4 apply start utc=2026-12-14T00:45:47Z
+-- 1) 上传到 releases/ci-a8ad4a030efd-c12d838b9bbb/
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+-- 2) 备份在跑二进制（不删原文件）
+cp: -r not specified; omitting directory '/www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e'
+===== F4 apply start utc=2026-12-14T00:45:56Z
+-- 1) 上传到 releases/ci-a8ad4a030efd-c12d838b9bbb/
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+-- 2) 备份在跑二进制（不删原文件）
+old binary: /www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e/hasd
+-rwxr-xr-x 1 root root 18021944 Dec 12 17:52 /www/wwwroot/hasd.2026.12.13-retention.fb60b9e.old-20261214004556
+774dac19dd3aa2809607b9a494a2474a1bc06d72f1403ddd913c44b061994882  /www/wwwroot/hasd.2026.12.13-retention.fb60b9e.old-20261214004556
+-- 3) 优雅停止旧 hasd
+hasd_procs=1
+pid=268106
+./current/hasd 
+/www/wwwroot/hasd
+exited after 1s
+(ports released)
+-- 4) 切 current 并以同参数重启
+releases/ci-a8ad4a030efd-c12d838b9bbb
+new pid=322989
+lrwxrwxrwx 1 root root 0 Dec 14 00:46 /proc/322989/exe -> /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+/www/wwwroot/hasd
+./current/hasd 
+LISTEN 0      4096               *:2780             *:*    users:(("hasd",pid=322989,fd=7))                                                                                                              
+LISTEN 0      4096               *:2700             *:*    users:(("hasd",pid=322989,fd=8))                                                                                                              
+===== F4 apply done utc=2026-12-14T00:46:04Z

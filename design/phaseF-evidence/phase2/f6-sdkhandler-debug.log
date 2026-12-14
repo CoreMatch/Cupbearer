@@ -1,0 +1,30 @@
+avalon.pid
+cascade.pid
+cupbearer-webui.pid
+cupbearer.pid
+ha_webui_sdkhandler.pid
+haskinlib.pid
+haskinproxy.pid
+hrpauth.pid
+hrpauth_yggdrasil_api.pid
+mca_server.pid
+samuel_portal_go.pid
+samuel_portal_pybot.pid
+vicar_go_bridge.pid
+vicar_go_ha.pid
+vicar_go_mc.pid
+winnerproxy.pid
+pidfile ha_webui_sdkhandler: 332209
+332209 ./sdkhandler
+== guard selftest/status via CLI
+usage: cli.py [-h] [--config CONFIG]
+              {init-config,ping,self-test,list-projects,dry-run,restart,ensure,ensure-project,remove-project,apply-web}
+              ...
+cli.py: error: argument command: invalid choice: 'status' (choose from 'init-config', 'ping', 'self-test', 'list-projects', 'dry-run', 'restart', 'ensure', 'ensure-project', 'remove-project', 'apply-web')
+Expecting value: line 1 column 1 (char 0)
+== sdkhandler start log tail
+2026/10/13 16:00:44 发现 2 个 SDK 包:
+2026/10/13 16:00:44   - haskinproxy          1.0.0      [Hash: d026a6ce, Scripts: false]
+2026/10/13 16:00:44   - yggdrasil-api        1.0.2      [Hash: d3e154f3, Scripts: false]
+2026/10/13 16:00:48 [build:20261013-160044-6a5b9f09] [build] 开始 npm run build: npm run build
+2026/10/13 16:01:05 收到退出信号，优雅关闭...

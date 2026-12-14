@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:64d22f80e4d2dcdff9dbafd6fdc1742c3d808d136c6b6e634e056e4f1fa2596a
+[mca] repo /home/lnb/Desktop/HA/matchcore/MatchCoreArena-Server commit 2c69a2f5771645f29b233a93b4152e04b0d21326 dirty=true git_repo CoreMatch/MatchCoreArena-Server
+warning: dirty worktree: mca (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+mca              validated     commit 2c69a2f5771645f29b233a93b4152e04b0d21326 identity 56ee2d0b08dd version ci-2c69a2f57716-56ee2d0b08dd-dirty

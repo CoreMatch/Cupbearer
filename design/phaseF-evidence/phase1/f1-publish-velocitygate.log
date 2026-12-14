@@ -1,0 +1,101 @@
+delivery config delivery.yaml digest sha256:2b8482dfd4547e0e287e9b55315ad772aff1090fb2207dc326a137ad948e01f6
+[velocitygate] repo /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate commit c14611bb0733ebe7043362217a12e23bb4aee837 dirty=false git_repo CoreMatch/MatchCoreArena-VelocityGate
+[velocitygate] build identity f358e5e40ddf version ci-c14611bb0733-f358e5e40ddf
+[velocitygate] check and build in /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate
+  check[1]: mvn -B -ntp test
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------< io.github.corematch:velocitygate >------------------
+[INFO] Building MatchCoreArena VelocityGate 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ velocitygate ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ velocitygate ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 7 source files with javac [debug release 17] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ velocitygate ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ velocitygate ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 3 source files with javac [debug release 17] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ velocitygate ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running io.github.corematch.velocitygate.HttpMcaClientTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.102 s -- in io.github.corematch.velocitygate.HttpMcaClientTest
+[INFO] Running io.github.corematch.velocitygate.GateRouterTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/home/lnb/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.905 s -- in io.github.corematch.velocitygate.GateRouterTest
+[INFO] Running io.github.corematch.velocitygate.GateConfigTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in io.github.corematch.velocitygate.GateConfigTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  4.132 s
+[INFO] Finished at: 2026-12-14T08:42:40+08:00
+[INFO] ------------------------------------------------------------------------
+  build[1]: mvn -B -ntp package -DskipTests
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/usr/share/maven/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------< io.github.corematch:velocitygate >------------------
+[INFO] Building MatchCoreArena VelocityGate 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ velocitygate ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ velocitygate ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ velocitygate ---
+[INFO] skip non existing resourceDirectory /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ velocitygate ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ velocitygate ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ velocitygate ---
+[INFO] Building jar: /tmp/phaseF1/clean/matchcore/MatchCoreArena-VelocityGate/target/velocitygate-1.0.0.jar
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.723 s
+[INFO] Finished at: 2026-12-14T08:42:41+08:00
+[INFO] ------------------------------------------------------------------------
+  upload velocitygate (any) sha256:5a2ce3e9e39e1a0d18b19fd11d60e1a7899f79697882017a98d3c991264942b8
+  publish velocitygate/ci/ci-c14611bb0733-f358e5e40ddf
+
+===== summary =====
+project          status        detail
+velocitygate     error         read back velocitygate/ci/ci-c14611bb0733-f358e5e40ddf: GET /v1/projects/velocitygate/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: velocitygate error: read back velocitygate/ci/ci-c14611bb0733-f358e5e40ddf: GET /v1/projects/velocitygate/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

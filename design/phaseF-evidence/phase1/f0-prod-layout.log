@@ -1,0 +1,30 @@
+== hasd dir
+total 32
+drwxr-xr-x  5 root root 4096 Dec 12 17:52 .
+drwxr-xr-x 25 root root 4096 Dec 11 02:33 ..
+-rw-------  1 root root 1458 Dec  8 13:49 config.yaml
+-rw-------  1 root root 1317 Dec  5 18:35 config.yaml.bak-20261206-055827
+lrwxrwxrwx  1 root root   37 Dec 12 17:52 current -> releases/2026.12.13-retention.fb60b9e
+drwxr-xr-x  7 root root 4096 Dec  8 13:49 data
+-rw-------  1 root root  210 Dec  8 13:49 grail-origin.yaml
+drwxr-xr-x  2 root root 4096 Dec 12 17:52 incoming
+drwxr-xr-x  4 root root 4096 Dec 12 17:54 releases
+== current
+/www/wwwroot/hasd/releases/2026.12.13-retention.fb60b9e
+flag provided but not defined: -version
+Usage of /www/wwwroot/hasd/current/hasd:
+  -distribution-config string
+    	artifact distribution node configuration
+  -distribution-credentials string
+== cwd of proc
+lrwxrwxrwx 1 root root 0 Dec 12 17:53 /proc/268106/cwd -> /www/wwwroot/hasd
+./current/hasd 
+== grail-origin
+total 12008
+drwxr-xr-x  3 root root     4096 Dec  7 14:17 .
+drwxr-xr-x 25 root root     4096 Dec 11 02:33 ..
+-rw-------  1 root root     1573 Dec  7 14:17 credentials.json
+drwxr-xr-x  5 root root     4096 Dec 12 17:54 data
+-rw-r--r--  1 root root      186 Dec  7 13:12 grail.yaml
+-rwxr-xr-x  1 root root 12271778 Dec  7 13:12 hacb
+== origin cfg

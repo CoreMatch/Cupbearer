@@ -1,0 +1,39 @@
+sites cols: ['id', 'name', 'path', 'status', 'index', 'ps', 'addtime', 'type_id', 'edate', 'service_type', 'project_type', 'project_config', 'parent_id', 'rname']
+{'id': 1, 'name': 'cupbearer', 'path': '/www/wwwroot/hasd', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'cupbearer', 'project_path': '/www/wwwroot/hasd', 'project_exe': '/www/wwwroot/hasd/current/hasd', 'project_cmd': './current/hasd', 'port': 2700, 'pids': None, 'logs': None, 'run_user': 'root', 'is_power_on': True}
+{'id': 2, 'name': 'hrpauth', 'path': '/www/wwwroot/ha', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'hrpauth', 'project_path': '/www/wwwroot/ha', 'project_exe': '/www/wwwroot/ha/current/Armorial', 'project_cmd': './current/Armorial', 'port': 2778, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 3, 'name': 'hrpauth_yggdrasil_api', 'path': '/www/wwwroot/hay', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'hrpauth_yggdrasil_api', 'project_path': '/www/wwwroot/hay', 'project_exe': '/www/wwwroot/hay/current/HAygg', 'project_cmd': './current/HAygg', 'port': 2770, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 4, 'name': 'haskinlib', 'path': '/www/wwwroot/sl', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'haskinlib', 'project_path': '/www/wwwroot/sl', 'project_exe': '/www/wwwroot/sl/current/hasl', 'project_cmd': './current/hasl', 'port': 2701, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 5, 'name': 'haskinproxy', 'path': '/www/wwwroot/hasp', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'haskinproxy', 'project_path': '/www/wwwroot/hasp', 'project_exe': '/www/wwwroot/hasp/current/hasp', 'project_cmd': './current/hasp', 'port': 2702, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 6, 'name': 'ha_webui_sdkhandler', 'path': '/www/wwwroot/sdkh', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'ha_webui_sdkhandler', 'project_path': '/www/wwwroot/sdkh', 'project_exe': '/www/wwwroot/sdkh/current/sdkhandler', 'project_cmd': './current/sdkhandler', 'port': 2704, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 7, 'name': 'winnerproxy', 'path': '/www/wwwroot/wp', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'winnerproxy', 'project_path': '/www/wwwroot/wp', 'project_exe': '/www/wwwroot/wp/current/winnerproxy', 'project_cmd': './current/winnerproxy', 'port': 2777, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 8, 'name': 'cupbearer-webui', 'path': '/www/wwwroot/cupbearer-webui', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'cupbearer-webui', 'project_path': '/www/wwwroot/cupbearer-webui', 'project_exe': '/www/wwwroot/cupbearer-webui/current/cupbearer-webui', 'project_cmd': './current/cupbearer-webui', 'port': 2771, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 9, 'name': 'mca_server', 'path': '/www/wwwroot/mca', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'mca_server', 'project_path': '/www/wwwroot/mca', 'project_exe': '/www/wwwroot/mca/current/mca', 'project_cmd': './current/mca', 'port': 9178, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 10, 'name': 'avalon', 'path': '/www/wwwroot/avl', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'avalon', 'project_path': '/www/wwwroot/avl', 'project_exe': '/www/wwwroot/avl/current/avalon', 'project_cmd': 'env avalonhelper.basePath=/www/wwwroot/avl/shared ./current/avalon -noPrint', 'port': 5124, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 11, 'name': 'cascade', 'path': '/www/wwwroot/casc', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'cascade', 'project_path': '/www/wwwroot/casc', 'project_exe': '/www/wwwroot/casc/current/cascade', 'project_cmd': './current/cascade', 'port': 5123, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}
+{'id': 13, 'name': 'auth.mcnb.dev', 'path': '/www/wwwroot/sdkh/dist', 'status': '1', 'project_type': 'PHP', 'type_id': 0}
+   cfg: {'project_name': None, 'project_path': None, 'project_exe': None, 'project_cmd': None, 'port': None, 'pids': None, 'logs': None, 'run_user': None, 'is_power_on': None}
+{'id': 14, 'name': 'classic.samuelcheston.com', 'path': '/www/wwwroot/classic.samuelcheston.com', 'status': '1', 'project_type': 'PHP', 'type_id': 0}
+   cfg: {'project_name': None, 'project_path': None, 'project_exe': None, 'project_cmd': None, 'port': None, 'pids': None, 'logs': None, 'run_user': None, 'is_power_on': None}
+{'id': 16, 'name': 'samuel_portal_chat', 'path': '/srv/samuel-portal/panel', 'status': '1', 'project_type': 'Node', 'type_id': 0}
+   cfg: {'project_name': 'samuel_portal_chat', 'project_path': None, 'project_exe': None, 'project_cmd': None, 'port': 3001, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': False}
+{'id': 20, 'name': 'vicar_go_ha', 'path': '/www/wwwroot/vicar/panel/ha', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'vicar_go_ha', 'project_path': '/www/wwwroot/vicar/panel/ha', 'project_exe': '/www/wwwroot/vicar/panel/ha/vicar-ha', 'project_cmd': '/www/wwwroot/vicar/panel/ha/vicar-ha /etc/vicar/ha.json', 'port': 2804, 'pids': None, 'logs': None, 'run_user': 'botbridge', 'is_power_on': 1}
+{'id': 21, 'name': 'vicar_go_mc', 'path': '/www/wwwroot/vicar/panel/mc', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'vicar_go_mc', 'project_path': '/www/wwwroot/vicar/panel/mc', 'project_exe': '/www/wwwroot/vicar/panel/mc/vicar-mc', 'project_cmd': '/www/wwwroot/vicar/panel/mc/vicar-mc /etc/vicar/mc.json', 'port': 2803, 'pids': None, 'logs': None, 'run_user': 'botbridge', 'is_power_on': 1}
+{'id': 22, 'name': 'vicar_go_bridge', 'path': '/www/wwwroot/vicar/panel/bridge', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'vicar_go_bridge', 'project_path': '/www/wwwroot/vicar/panel/bridge', 'project_exe': '/www/wwwroot/vicar/panel/bridge/vicar-bridge', 'project_cmd': '/www/wwwroot/vicar/panel/bridge/vicar-bridge /etc/vicar/bridge.json', 'port': 2802, 'pids': None, 'logs': None, 'run_user': 'botbridge', 'is_power_on': 1}
+{'id': 23, 'name': 'samuel_portal_go', 'path': '/srv/samuel-portal-go/current/app', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'samuel_portal_go', 'project_path': '/srv/samuel-portal-go/current/app', 'project_exe': '/srv/samuel-portal-go/current/app/portal', 'project_cmd': '/srv/samuel-portal-go/start-portal', 'port': 2800, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': True}
+{'id': 24, 'name': 'samuel_portal_pybot', 'path': '/srv/samuel-portal-go/pybot-panel', 'status': '1', 'project_type': 'Go', 'type_id': 0}
+   cfg: {'project_name': 'samuel_portal_pybot', 'project_path': '/srv/samuel-portal-go/pybot-panel', 'project_exe': '/srv/samuel-portal-go/pybot-panel/pybot', 'project_cmd': '/srv/samuel-portal-go/pybot-panel/pybot -port 2801 -host 0.0.0.0 -allow-host www.lan -allow-host 192.168.2.183', 'port': 2801, 'pids': None, 'logs': None, 'run_user': 'www', 'is_power_on': 1}

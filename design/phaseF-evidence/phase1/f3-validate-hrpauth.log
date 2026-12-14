@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:5c65a7940ee00099553bab44383e87a089229ebca9955cb4e251bd9c9706563e
+[hrpauth] repo /home/lnb/Desktop/HA/hrpauth/Armorial-Core commit 6241efb0a6bd598765877d3c012755876dbc9db9 dirty=true git_repo CoreMatch/Armorial-Core
+warning: dirty worktree: hrpauth (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+hrpauth          validated     commit 6241efb0a6bd598765877d3c012755876dbc9db9 identity b400d0f64288 version ci-6241efb0a6bd-b400d0f64288-dirty

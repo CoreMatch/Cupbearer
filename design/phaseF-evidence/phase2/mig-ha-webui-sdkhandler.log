@@ -1,0 +1,201 @@
+=== unit ha-webui-sdkhandler panel=ha_webui_sdkhandler 2026-12-14 01:16:21
+---- status-before ----
+{
+ "project": "ha-webui-sdkhandler",
+ "kind": "service",
+ "group": "build",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "1.3.0",
+ "active_version": "1.3.0",
+ "runtime_dir": "/www/wwwroot/sdkh",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/sdkh/current/sdkhandler",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/sdkh/current/sdkhandler | ./current/sdkhandler | path /www/wwwroot/sdkh | pid 237879
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-53d7f0c2c885",
+  "project": "ha-webui-sdkhandler",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sdkh/releases/1.3.0/sdkhandler",
+  "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:16:25.917488927Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-d64cf863a635a51f",
+  "project": "ha-webui-sdkhandler",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sdkh/releases/1.3.0/sdkhandler",
+  "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "tx_id": "tx-migration-d64cf863a635a51f",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 1 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/sdkh/sdkhandler (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0, rollback (none)"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/sdkh",
+   "project": "ha-webui-sdkhandler"
+  },
+  "started_at": "2026-12-14T01:16:26.142623385Z",
+  "updated_at": "2026-12-14T01:16:26.847743788Z",
+  "finished_at": "2026-12-14T01:16:26.847724792Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797210994,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 332164 exe: /www/wwwroot/sdkh/sdkhandler
+---- migrate-C ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-5b4055c001b4e476",
+  "project": "ha-webui-sdkhandler",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sdkh/releases/1.3.0/sdkhandler",
+  "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "tx_id": "tx-migration-5b4055c001b4e476",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 1 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/sdkh/sdkhandler (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0, rollback (none)"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: start_failed (启动后未发现新进程)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/sdkh",
+   "project": "ha-webui-sdkhandler"
+  },
+  "started_at": "2026-12-14T01:16:35.344938367Z",
+  "updated_at": "2026-12-14T01:16:43.077918396Z",
+  "finished_at": "2026-12-14T01:16:43.077877121Z"
+ },
+ "message": "panelguard: start_failed (启动后未发现新进程)",
+ "success": false
+}
+=== RESULT ha-webui-sdkhandler FAILED frozen: True
+final pid 332209 exe /www/wwwroot/sdkh/sdkhandler
+final exe sha256 53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade source sha 53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade
+status-after: {"project": "ha-webui-sdkhandler", "kind": "service", "group": "build", "manager": "aapanel", "foreign": false, "declared_version": "1.3.0", "active_version": "1.3.0", "runtime_dir": "/www/wwwroot/sdkh", "layout": "legacy_releases_current", "binary_path": "/www/wwwroot/sdkh/current/sdkhandler", "binary_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade", "migration_required": true, "rollback_available": false, "rollback_reason_code": "run_rollback_no_retained_release", "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

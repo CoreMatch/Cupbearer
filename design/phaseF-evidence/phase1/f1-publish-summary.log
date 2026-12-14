@@ -1,0 +1,3 @@
+00:43:44 ---- cupbearer-webui (maintanance/Cupbearer-WebUI)
+cupbearer-webui rc=1 cupbearer-webui  error         read back cupbearer-webui/ci/ci-a68403d5ad12-81e40002e01c: GET /v1/projects/cupbearer-webui/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+ALL DONE

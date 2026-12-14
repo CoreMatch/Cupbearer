@@ -1,0 +1,10 @@
+delivery config delivery.yaml digest sha256:dd8ba73ba60c710a2c117f91ceaaac6a8bffa55dd27c55156412633ebff45f98
+[avalon] repo /tmp/phaseF1/clean/rw/Avalon commit 19e4f54e46226fe8f8157fedb231d3469d3c5b77 dirty=false git_repo CoreMatch/Avalon
+[production] env manifest ../../maintanance/Cupbearer/deploy/environments/production.yaml revision a8ad4a030efdede3236f06a0a824d9d32db39df5 digest sha256:57cb3f46fb5001c1c609285a16abb5a77cee2b3a986c4358fceb0bfb7bb129f7 dirty=false
+[avalon] build identity 55add7b37139 version ci-19e4f54e4622-55add7b37139
+[avalon] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+avalon           skipped       ci-19e4f54e4622-55add7b37139 avalon sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d (9109666 bytes)
+delivery ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee submitted (created) seq 9 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5

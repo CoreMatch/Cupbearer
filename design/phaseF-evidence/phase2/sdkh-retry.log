@@ -1,0 +1,92 @@
+=== sdkhandler retry 2026-12-14 01:22:07
+status-before: {"project": "ha-webui-sdkhandler", "kind": "service", "group": "build", "manager": "aapanel", "foreign": false, "declared_version": "1.3.0", "active_version": "1.3.0", "runtime_dir": "/www/wwwroot/sdkh", "layout": "legacy_releases_current", "binary_path": "/www/wwwroot/sdkh/current/sdkhandler", "binary_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade", "migration_required": true, "rollback_available": false, "rollback_reason_code": "run_rollback_no_retained_release", "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}
+pid 332209 exe /www/wwwroot/sdkh/sdkhandler
+---- migrate ----
+{
+ "data": {
+  "migration_id": "migration-765b67a15d2c9866",
+  "project": "ha-webui-sdkhandler",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "source_version": "1.3.0",
+  "source_executable": "/www/wwwroot/sdkh/releases/1.3.0/sdkhandler",
+  "source_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "recorded_releases": [
+   "1.3.0"
+  ],
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-765b67a15d2c9866",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 1 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/sdkh/sdkhandler (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 1.3.0, rollback (none)"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest 53d7f0c2c885, rollback target (none)"
+   },
+   {
+    "name": "rollback-target",
+    "ok": false,
+    "detail": "no previous version retained; rollback needs a fresh deploy"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:22:10.831223305Z",
+  "updated_at": "2026-12-14T01:22:19.087895622Z",
+  "finished_at": "2026-12-14T01:22:19.087862029Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT VERIFIED frozen: False layout: None pid 332209 -> 334065 exe /www/wwwroot/sdkh/sdkhandler sha 53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade
+status-after: {"project": "ha-webui-sdkhandler", "kind": "service", "group": "build", "manager": "aapanel", "foreign": false, "declared_version": "1.3.0", "active_version": "1.3.0", "runtime_dir": "/www/wwwroot/sdkh", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/sdkh/sdkhandler", "binary_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade", "rollback_available": false, "rollback_reason_code": "run_rollback_no_retained_release", "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

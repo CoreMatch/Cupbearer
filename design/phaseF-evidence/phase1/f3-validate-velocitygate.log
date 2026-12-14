@@ -1,0 +1,7 @@
+delivery config delivery.yaml digest sha256:2b8482dfd4547e0e287e9b55315ad772aff1090fb2207dc326a137ad948e01f6
+[velocitygate] repo /home/lnb/Desktop/HA/matchcore/MatchCoreArena-VelocityGate commit a0d33f2c089fab7f0ab05d857729a890d432f2c1 dirty=true git_repo CoreMatch/MatchCoreArena-VelocityGate
+warning: dirty worktree: velocitygate (publishing would be blocked without --force)
+
+===== summary =====
+project          status        detail
+velocitygate     validated     commit a0d33f2c089fab7f0ab05d857729a890d432f2c1 identity e3d55ef2c768 version ci-a0d33f2c089f-e3d55ef2c768-dirty

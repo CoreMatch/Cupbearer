@@ -1,0 +1,10 @@
+delivery config delivery.yaml digest sha256:64d22f80e4d2dcdff9dbafd6fdc1742c3d808d136c6b6e634e056e4f1fa2596a
+[mca] repo /tmp/phaseF1/clean/matchcore/MatchCoreArena-Server commit eb194eb33232e5ac8ef25cb41de10af9e2ebfde9 dirty=false git_repo CoreMatch/MatchCoreArena-Server
+[production] env manifest ../../maintanance/Cupbearer/deploy/environments/production.yaml revision a8ad4a030efdede3236f06a0a824d9d32db39df5 digest sha256:57cb3f46fb5001c1c609285a16abb5a77cee2b3a986c4358fceb0bfb7bb129f7 dirty=false
+[mca] build identity 2d2e7ad20f46 version ci-eb194eb33232-2d2e7ad20f46
+[mca] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+mca              skipped       ci-eb194eb33232-2d2e7ad20f46 mca sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2 (29560994 bytes)
+delivery ci-6c882065b2145339ff98a617952dd9079247026d submitted (created) seq 8 issuer ci-publish services 1 env revision a8ad4a030efdede3236f06a0a824d9d32db39df5

@@ -1,0 +1,225 @@
+=== unit hrpauth panel=hrpauth 2026-12-14 01:15:12
+---- status-before ----
+{
+ "project": "hrpauth",
+ "kind": "service",
+ "group": "core",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "62b6145f697a-1aadb9f3d928",
+ "active_version": "0a569656a8fd-1aadb9f3d928",
+ "runtime_dir": "/www/wwwroot/ha",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/ha/current/Armorial",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/ha/current/Armorial | ./current/Armorial | path /www/wwwroot/ha | pid 272068
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-1aadb9f3d928",
+  "project": "hrpauth",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/ha",
+  "source_version": "0a569656a8fd-1aadb9f3d928",
+  "source_executable": "/www/wwwroot/ha/releases/0a569656a8fd-1aadb9f3d928/Armorial",
+  "source_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "binary_path": "/www/wwwroot/ha/Armorial",
+  "recorded_releases": [
+   "0a569656a8fd-1aadb9f3d928",
+   "62b6145f697a-1aadb9f3d928",
+   "33c4d29",
+   "1.3.0"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:15:14.851545119Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-d4f90527a820044d",
+  "project": "hrpauth",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/ha",
+  "source_version": "0a569656a8fd-1aadb9f3d928",
+  "source_executable": "/www/wwwroot/ha/releases/0a569656a8fd-1aadb9f3d928/Armorial",
+  "source_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "binary_path": "/www/wwwroot/ha/Armorial",
+  "recorded_releases": [
+   "0a569656a8fd-1aadb9f3d928",
+   "62b6145f697a-1aadb9f3d928",
+   "33c4d29",
+   "1.3.0"
+  ],
+  "rollback_target": "62b6145f697a-1aadb9f3d928",
+  "tx_id": "tx-migration-d4f90527a820044d",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 4 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/ha/Armorial (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 0a569656a8fd-1aadb9f3d928, rollback 62b6145f697a-1aadb9f3d928"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/ha",
+   "project": "hrpauth"
+  },
+  "started_at": "2026-12-14T01:15:15.309784191Z",
+  "updated_at": "2026-12-14T01:15:19.211928014Z",
+  "finished_at": "2026-12-14T01:15:19.211891557Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797210920,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 331861 exe: /www/wwwroot/ha/Armorial
+---- migrate-C ----
+{
+ "data": {
+  "migration_id": "migration-884d5b3d53cd2573",
+  "project": "hrpauth",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/ha",
+  "source_version": "0a569656a8fd-1aadb9f3d928",
+  "source_executable": "/www/wwwroot/ha/releases/0a569656a8fd-1aadb9f3d928/Armorial",
+  "source_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "binary_path": "/www/wwwroot/ha/Armorial",
+  "recorded_releases": [
+   "0a569656a8fd-1aadb9f3d928",
+   "62b6145f697a-1aadb9f3d928",
+   "33c4d29",
+   "1.3.0"
+  ],
+  "rollback_target": "62b6145f697a-1aadb9f3d928",
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-884d5b3d53cd2573",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 4 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/ha/Armorial (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 0a569656a8fd-1aadb9f3d928, rollback 62b6145f697a-1aadb9f3d928"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest 1aadb9f3d928, rollback target 62b6145f697a-1aadb9f3d928"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:15:21.870779412Z",
+  "updated_at": "2026-12-14T01:15:27.532865906Z",
+  "finished_at": "2026-12-14T01:15:27.532835176Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT hrpauth VERIFIED frozen: False
+final pid 331877 exe /www/wwwroot/ha/Armorial
+final exe sha256 1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 source sha 1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6
+status-after: {"project": "hrpauth", "kind": "service", "group": "core", "manager": "aapanel", "foreign": false, "declared_version": "62b6145f697a-1aadb9f3d928", "active_version": "0a569656a8fd-1aadb9f3d928", "runtime_dir": "/www/wwwroot/ha", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/ha/Armorial", "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6", "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

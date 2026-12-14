@@ -1,0 +1,40 @@
+delivery config delivery.yaml digest sha256:a631a4c5c1677f19a62d1f878b3c0e7bcac5000b32e59c6b3624f0127b6f4b45
+[ha-cupbearer] repo /tmp/phaseF1/clean/maintanance/Cupbearer commit a8ad4a030efdede3236f06a0a824d9d32db39df5 dirty=false git_repo CoreMatch/Cupbearer
+[ha-cupbearer] build identity c12d838b9bbb version ci-a8ad4a030efd-c12d838b9bbb
+[ha-cupbearer] check and build in /tmp/phaseF1/clean/maintanance/Cupbearer
+  check[1]: go vet ./...
+  check[2]: go test ./...
+?   	HA-Cupbearer	[no test files]
+ok  	HA-Cupbearer/internal/artifact	0.077s
+ok  	HA-Cupbearer/internal/bootstrap	0.973s
+ok  	HA-Cupbearer/internal/config	0.007s
+ok  	HA-Cupbearer/internal/delivery	0.133s
+ok  	HA-Cupbearer/internal/discovery	0.019s
+?   	HA-Cupbearer/internal/distribution	[no test files]
+?   	HA-Cupbearer/internal/distribution/client	[no test files]
+ok  	HA-Cupbearer/internal/distribution/config	0.008s
+?   	HA-Cupbearer/internal/distribution/httputil	[no test files]
+?   	HA-Cupbearer/internal/distribution/mirror	[no test files]
+?   	HA-Cupbearer/internal/distribution/model	[no test files]
+ok  	HA-Cupbearer/internal/distribution/server	0.100s
+ok  	HA-Cupbearer/internal/distribution/signing	0.008s
+ok  	HA-Cupbearer/internal/distribution/store	0.006s
+?   	HA-Cupbearer/internal/distribution/syncer	[no test files]
+?   	HA-Cupbearer/internal/distribution/website	[no test files]
+ok  	HA-Cupbearer/internal/docker	0.003s
+ok  	HA-Cupbearer/internal/manifest	0.064s
+?   	HA-Cupbearer/internal/models	[no test files]
+ok  	HA-Cupbearer/internal/orchestrator	4.959s
+ok  	HA-Cupbearer/internal/panelguard	0.002s
+?   	HA-Cupbearer/internal/probe	[no test files]
+ok  	HA-Cupbearer/internal/server	0.277s
+?   	HA-Cupbearer/internal/tinyvisor	[no test files]
+ok  	HA-Cupbearer/internal/webuimanager	0.002s
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/hasd .
+  upload ha-cupbearer (linux-amd64) sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda
+  publish ha-cupbearer/ci/ci-a8ad4a030efd-c12d838b9bbb
+
+===== summary =====
+project          status        detail
+ha-cupbearer     error         read back ha-cupbearer/ci/ci-a8ad4a030efd-c12d838b9bbb: GET /v1/projects/ha-cupbearer/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: ha-cupbearer error: read back ha-cupbearer/ci/ci-a8ad4a030efd-c12d838b9bbb: GET /v1/projects/ha-cupbearer/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

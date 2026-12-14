@@ -1,0 +1,97 @@
+=== once avalon panel=avalon 2026-12-14 01:27:26
+status-before: {"project": "avalon", "kind": "service", "group": "game", "manager": "aapanel", "foreign": false, "declared_version": "90751f9", "active_version": "90751f9", "runtime_dir": "/www/wwwroot/avl", "layout": "legacy_releases_current", "binary_path": "/www/wwwroot/avl/current/avalon", "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67", "migration_required": true, "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}
+pid0 335624 exe /www/wwwroot/avl/avalon
+---- migrate ----
+{
+ "data": {
+  "migration_id": "migration-e8680a0497e84281",
+  "project": "avalon",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/avl",
+  "source_version": "90751f9",
+  "source_executable": "/www/wwwroot/avl/releases/90751f9/avalon",
+  "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "recorded_releases": [
+   "90751f9",
+   "c7a05a0",
+   "64e0d2d",
+   "9292305",
+   "2cb31e8",
+   "ec14d00",
+   "fbe37c9-cutover",
+   "fbe37c9",
+   "dae325b-cutover",
+   "dae325b"
+  ],
+  "rollback_target": "c7a05a0",
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-e8680a0497e84281",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 10 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/avl/avalon (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 90751f9, rollback c7a05a0"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest fb395f4720b8, rollback target c7a05a0"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:27:30.823659599Z",
+  "updated_at": "2026-12-14T01:27:36.492656151Z",
+  "finished_at": "2026-12-14T01:27:36.492625002Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT avalon verified frozen: False layout_after: flat_runtime_dir pid 335624 -> 336291 exe /www/wwwroot/avl/avalon sha fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67 source_sha fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67
+status-after: {"project": "avalon", "kind": "service", "group": "game", "manager": "aapanel", "foreign": false, "declared_version": "90751f9", "active_version": "90751f9", "runtime_dir": "/www/wwwroot/avl", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/avl/avalon", "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67", "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

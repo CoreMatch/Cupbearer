@@ -1,0 +1,14 @@
+{
+ "data": {
+  "next_cursor": "",
+  "snapshots": [],
+  "total": 0
+ },
+ "message": "snapshot catalogue listed",
+ "success": true
+}
+=== dirs ===
+/www/wwwroot/hasd/data/deploy ['armorial-candidates', 'baremetal', 'game-candidate-manifest-backups', 'game-candidates', 'imported-manifests', 'retained-local-sources', 'runs', 'settings.json', 'state.json']
+/www/wwwroot/hasd/data/rollbacks ['2026.12.08-origin.1']
+/www/wwwroot/hasd/data/artifacts []
+/www/wwwroot/hasd/data/staging ['ha-webui-sdkhandler', 'haskinlib', 'haskinproxy', 'hrpauth-yggdrasil-api', 'mca-server', 'winnerproxy']

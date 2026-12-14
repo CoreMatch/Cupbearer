@@ -1,0 +1,82 @@
+delivery config delivery.yaml digest sha256:dd8ba73ba60c710a2c117f91ceaaac6a8bffa55dd27c55156412633ebff45f98
+[avalon] repo /tmp/phaseF1/clean/rw/Avalon commit 19e4f54e46226fe8f8157fedb231d3469d3c5b77 dirty=false git_repo CoreMatch/Avalon
+[avalon] build identity 55add7b37139 version ci-19e4f54e4622-55add7b37139
+[avalon] check and build in /tmp/phaseF1/clean/rw/Avalon
+  check[1]: go vet ./...
+  check[2]: go test -race ./...
+?   	github.com/CoreMatch/Avalon/cmd/avalon	[no test files]
+ok  	github.com/CoreMatch/Avalon/docs/plugins/template	1.017s
+ok  	github.com/CoreMatch/Avalon/internal/app	1.125s
+ok  	github.com/CoreMatch/Avalon/internal/command	1.031s
+ok  	github.com/CoreMatch/Avalon/internal/command/ex	1.014s
+ok  	github.com/CoreMatch/Avalon/internal/command/relay	1.021s
+ok  	github.com/CoreMatch/Avalon/internal/core/service	1.012s
+ok  	github.com/CoreMatch/Avalon/internal/core/thread	1.537s
+ok  	github.com/CoreMatch/Avalon/internal/data/bean	1.013s
+ok  	github.com/CoreMatch/Avalon/internal/data/global	1.021s
+ok  	github.com/CoreMatch/Avalon/internal/data/temp	1.011s
+ok  	github.com/CoreMatch/Avalon/internal/data/totalizer	1.011s
+ok  	github.com/CoreMatch/Avalon/internal/game	1.020s
+ok  	github.com/CoreMatch/Avalon/internal/game/enums	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/game/event	1.009s
+ok  	github.com/CoreMatch/Avalon/internal/game/external	3.110s
+ok  	github.com/CoreMatch/Avalon/internal/game/manage	3.274s
+ok  	github.com/CoreMatch/Avalon/internal/game/player	1.009s
+ok  	github.com/CoreMatch/Avalon/internal/game/room	1.081s
+ok  	github.com/CoreMatch/Avalon/internal/io	1.008s
+ok  	github.com/CoreMatch/Avalon/internal/io/packet	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/io/packettype	1.008s
+ok  	github.com/CoreMatch/Avalon/internal/net	1.022s
+ok  	github.com/CoreMatch/Avalon/internal/net/core	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/net/core/server	1.007s
+?   	github.com/CoreMatch/Avalon/internal/net/core/server/netpacket	[no test files]
+ok  	github.com/CoreMatch/Avalon/internal/net/gameserver	1.016s
+ok  	github.com/CoreMatch/Avalon/internal/net/gateway	7.910s
+ok  	github.com/CoreMatch/Avalon/internal/net/http	1.081s
+ok  	github.com/CoreMatch/Avalon/internal/net/httpapi	1.010s
+ok  	github.com/CoreMatch/Avalon/internal/net/manage	1.012s
+ok  	github.com/CoreMatch/Avalon/internal/net/netconnectprotocol	1.014s
+ok  	github.com/CoreMatch/Avalon/internal/net/netconnectprotocol/internal/relay	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/net/netconnectprotocol/internal/server	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/net/netconnectprotocol/realize	1.017s
+?   	github.com/CoreMatch/Avalon/internal/net/temp	[no test files]
+ok  	github.com/CoreMatch/Avalon/internal/net/uplist	1.038s
+ok  	github.com/CoreMatch/Avalon/internal/plugin	21.696s
+?   	github.com/CoreMatch/Avalon/internal/plugin/plugintest	[no test files]
+ok  	github.com/CoreMatch/Avalon/internal/resource	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/struct/list	1.017s
+ok  	github.com/CoreMatch/Avalon/internal/struct/maps	1.082s
+ok  	github.com/CoreMatch/Avalon/internal/struct/orderedmap	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/timetask	2.274s
+ok  	github.com/CoreMatch/Avalon/internal/util/algorithms	1.019s
+ok  	github.com/CoreMatch/Avalon/internal/util/compression	1.019s
+ok  	github.com/CoreMatch/Avalon/internal/util/concurrent/lock	1.012s
+ok  	github.com/CoreMatch/Avalon/internal/util/concurrent/threads	1.114s
+ok  	github.com/CoreMatch/Avalon/internal/util/console	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/control	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/emoji	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/file	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/file/load	1.008s
+ok  	github.com/CoreMatch/Avalon/internal/util/file/plugindata	1.008s
+ok  	github.com/CoreMatch/Avalon/internal/util/game	1.006s
+ok  	github.com/CoreMatch/Avalon/internal/util/game/command	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/ip	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/isutils	1.006s
+ok  	github.com/CoreMatch/Avalon/internal/util/javastr	1.009s
+ok  	github.com/CoreMatch/Avalon/internal/util/javautf	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/jsonutil	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/log	1.109s
+ok  	github.com/CoreMatch/Avalon/internal/util/mathutil	1.009s
+ok  	github.com/CoreMatch/Avalon/internal/util/str	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/systemprops	1.007s
+ok  	github.com/CoreMatch/Avalon/internal/util/systemutils	1.006s
+ok  	github.com/CoreMatch/Avalon/internal/util/timeutil	1.007s
+?   	github.com/CoreMatch/Avalon/scripts/plugin-events	[no test files]
+  build[1]: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ./build/avalon ./cmd/avalon
+  upload avalon (linux-amd64) sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d
+  publish avalon/ci/ci-19e4f54e4622-55add7b37139
+
+===== summary =====
+project          status        detail
+avalon           error         read back avalon/ci/ci-19e4f54e4622-55add7b37139: GET /v1/projects/avalon/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}
+grail: 1 project(s) failed; no delivery was submitted; failures: avalon error: read back avalon/ci/ci-19e4f54e4622-55add7b37139: GET /v1/projects/avalon/channels/ci/resolve -> 401: {"code":"dist_read_credentials_required","error":"channel ci requires read credentials","params":{"channel":"ci"}}

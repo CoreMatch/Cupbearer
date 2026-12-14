@@ -1,0 +1,6 @@
+OK
+www
+Mon Dec 14 01:00:13 UTC 2026
+ 322989       1 ./current/hasd
+inactive
+disabled

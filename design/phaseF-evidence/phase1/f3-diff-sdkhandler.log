@@ -1,0 +1,23 @@
+diff --git a/deploy-manifest.yaml b/deploy-manifest.yaml
+index 8643ce6..36c9375 100644
+--- a/deploy-manifest.yaml
++++ b/deploy-manifest.yaml
+@@ -82,8 +82,16 @@ baremetal:
+     root: /www/wwwroot/sdkh
+     binary_name: sdkhandler
+   artifact:
+-    source: local_path
+-    local_path: build/sdkhandler
++    # F3 切源（2026-12-14）：产物源由本仓 local_path 切到 Grail 原点，版本取渠道 latest
++    # （不钉版本号）；信任锚（原站根公钥）在部署端凭据文件，不进本清单。
++    source: grail
++    grail:
++      base_url: http://www.lan:2780
++      project: sdkhandler
++      channel: ci
++      # version 留空 = 渠道 latest；platform 留空 = linux-amd64。
++    # 切源前的本地产物口径，保留为注释供人工回切（grail 源下不得启用）。
++    # local_path: build/sdkhandler
+ 
+ container:
+   enabled: false

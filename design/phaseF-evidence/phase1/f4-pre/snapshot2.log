@@ -1,0 +1,31 @@
+captured_at_utc=2026-12-14T00:45:02Z
+== 规范 URL 取件 /ha-cupbearer/ci/ci-a8ad4a030efd-c12d838b9bbb/linux-amd64
+http=200 size=17219746
+-- resolve 声明 digest:
+ci-a8ad4a030efd-c12d838b9bbb [('ha-cupbearer', 'linux-amd64', 'sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda', 17219746)]
+c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda  /tmp/phaseF1/f4-pre/hasd
+/tmp/phaseF1/f4-pre/hasd: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=O0_SjTcfxpg9YZ7N4uZ2/J0s3L6I5GIQTHQvmwIJl/5rUv8DcWGpbnl6um9t1V/FSfIYQv82MMov0fVbSlN, BuildID[sha1]=48a99ddbef80be5eca86ebcc50ed14e5a137a1d3, stripped
+== 存量基线：deploy/status projects
+projects: 13 healthy_unhealthy: 13
+   avalon                 kind=service  mgr=aapanel  declared=90751f9 active=90751f9 healthy=True
+   cascade                kind=service  mgr=aapanel  declared=74ac38d-cutover active=74ac38d-cutover healthy=True
+   cupbearer-webui        kind=service  mgr=aapanel  declared=2026.12.08-origin.1 active=2026.12.08-origin.1 healthy=True
+   ha-cupbearer           kind=service  mgr=aapanel  declared=2026.12.13-retention.fb60b9e active=2026.12.13-retention.fb60b9e healthy=True
+   ha-webui-sdkhandler    kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   haskinlib              kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   haskinproxy            kind=service  mgr=aapanel  declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True
+   hrpauth                kind=service  mgr=aapanel  declared=62b6145f697a-1aadb9f3d928 active=0a569656a8fd-1aadb9f3d928 healthy=True
+   hrpauth-yggdrasil-api  kind=service  mgr=aapanel  declared=1.3.0 active=1.3.0 healthy=True
+   mca-server             kind=service  mgr=aapanel  declared=1.11.0 active=1.11.0 healthy=True
+   mysql                  kind=external mgr=external declared= active=None healthy=True
+   redis                  kind=external mgr=external declared= active=None healthy=True
+   winnerproxy            kind=service  mgr=aapanel  declared=1.3.0-i18n.20261206 active=1.3.0-i18n.20261206 healthy=True
+== 原点存量：blobs 数量/总大小、meta 项目数、journal 行数
+32
+578558932	/www/wwwroot/grail-origin/data
+15
+38
+75e7f01d6d376e3c432f4fcf86a90e67fbcce85fdf814e79b2527d3e8f6eab04  /www/wwwroot/grail-origin/data/states.env.json
+6caedefd984dc021a1ec8fb0029eb95e8f3361ffa009bcd2aa13b5ba3b4dd352  /www/wwwroot/grail-origin/data/keyring.env.json
+== 生产在跑服务进程数（nohup PPID=1 口径）
+3

@@ -1,0 +1,32 @@
+project                  layout    state                    frozen healthy rollbck  pid? binary
+avalon                   flat_runtime_dir -                        None   True   True     no   /www/wwwroot/avl/avalon
+cascade                  flat_runtime_dir -                        None   True   True     no   /www/wwwroot/casc/cascade
+cupbearer-webui          flat_runtime_dir -                        None   True   True     no   /www/wwwroot/cupbearer-webui/cupbearer-webui
+ha-cupbearer             legacy_releases_current -                        None   True   False    no   /www/wwwroot/hasd/current/hasd
+ha-webui-sdkhandler      flat_runtime_dir -                        None   True   False    no   /www/wwwroot/sdkh/sdkhandler
+haskinlib                flat_runtime_dir -                        None   True   False    no   /www/wwwroot/sl/hasl
+haskinproxy              flat_runtime_dir -                        None   True   True     no   /www/wwwroot/hasp/hasp
+hrpauth                  flat_runtime_dir -                        None   True   True     no   /www/wwwroot/ha/Armorial
+hrpauth-yggdrasil-api    flat_runtime_dir -                        None   True   False    no   /www/wwwroot/hay/HAygg
+mca-server               flat_runtime_dir -                        None   True   False    no   /www/wwwroot/mca/mca
+mysql                    None      -                        None   True   False    no   None
+redis                    None      -                        None   True   False    no   None
+winnerproxy              flat_runtime_dir -                        None   True   True     no   /www/wwwroot/wp/winnerproxy
+
+=== panel pid -> exe ===
+avalon.pid                 336291 /www/wwwroot/avl/avalon
+cascade.pid                336485 /www/wwwroot/casc/cascade
+cupbearer-webui.pid        334528 /www/wwwroot/cupbearer-webui/cupbearer-webui
+cupbearer.pid              322989 /www/wwwroot/hasd/releases/ci-a8ad4a030efd-c12d838b9bbb/hasd
+ha_webui_sdkhandler.pid    334065 /www/wwwroot/sdkh/sdkhandler
+haskinlib.pid              331988 /www/wwwroot/sl/hasl
+haskinproxy.pid            332020 /www/wwwroot/hasp/hasp
+hrpauth.pid                331877 /www/wwwroot/ha/Armorial
+hrpauth_yggdrasil_api.pid   332141 /www/wwwroot/hay/HAygg
+mca_server.pid             334344 /www/wwwroot/mca/mca
+samuel_portal_go.pid       318115 /srv/samuel-portal-go/releases/ci-20261213T103227Z-hOu8FN/app/portal
+samuel_portal_pybot.pid    297973 /srv/samuel-portal-go/releases/ci-20261213T103227Z-hOu8FN/pybot/pybot
+vicar_go_bridge.pid        296262 /www/wwwroot/vicar/panel/bridge/vicar-bridge
+vicar_go_ha.pid            296227 /www/wwwroot/vicar/panel/ha/vicar-ha
+vicar_go_mc.pid            296246 /www/wwwroot/vicar/panel/mc/vicar-mc
+winnerproxy.pid            331280 /www/wwwroot/wp/winnerproxy

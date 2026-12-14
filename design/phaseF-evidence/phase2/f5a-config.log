@@ -1,0 +1,2 @@
+{"http_enabled": true, "project_allowlist": ["hrpauth", "haskinlib", "haskinproxy", "ha_webui_sdkhandler", "hrpauth_yggdrasil_api", "winnerproxy", "cupbearer-webui", "mca_server", "avalon", "cascade", "cupbearer", "vicar_go_ha", "vicar_go_mc", "vicar_go_bridge", "samuel_portal_go", "samuel_portal_pybot"]}
+plugin_version 1.2.0 http_enabled True allowlist_n 16

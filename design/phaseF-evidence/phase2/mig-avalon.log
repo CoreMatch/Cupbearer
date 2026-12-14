@@ -1,0 +1,218 @@
+=== unit avalon panel=avalon 2026-12-14 01:23:33
+---- status-before ----
+{
+ "project": "avalon",
+ "kind": "service",
+ "group": "game",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "90751f9",
+ "active_version": "90751f9",
+ "runtime_dir": "/www/wwwroot/avl",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/avl/current/avalon",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/avl/current/avalon | env avalonhelper.basePath=/www/wwwroot/avl/shared ./current/avalon -noPrint | path /www/wwwroot/avl | pid 157866
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-fb395f4720b8",
+  "project": "avalon",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/avl",
+  "source_version": "90751f9",
+  "source_executable": "/www/wwwroot/avl/releases/90751f9/avalon",
+  "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "recorded_releases": [
+   "90751f9",
+   "c7a05a0",
+   "64e0d2d",
+   "9292305",
+   "2cb31e8",
+   "ec14d00",
+   "fbe37c9-cutover",
+   "fbe37c9",
+   "dae325b-cutover",
+   "dae325b"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:23:38.216341817Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "launch_reconfig_failed",
+ "data": {
+  "migration_id": "migration-793ea510d764bd8b",
+  "project": "avalon",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/avl",
+  "source_version": "90751f9",
+  "source_executable": "/www/wwwroot/avl/releases/90751f9/avalon",
+  "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "recorded_releases": [
+   "90751f9",
+   "c7a05a0",
+   "64e0d2d",
+   "9292305",
+   "2cb31e8",
+   "ec14d00",
+   "fbe37c9-cutover",
+   "fbe37c9",
+   "dae325b-cutover",
+   "dae325b"
+  ],
+  "rollback_target": "c7a05a0",
+  "tx_id": "tx-migration-793ea510d764bd8b",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 10 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/avl/avalon (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 90751f9, rollback c7a05a0"
+   },
+   {
+    "name": "ensure-script",
+    "ok": false,
+    "detail": "ensure-script: Get \"/api/scripts/by-name/avalon\": unsupported protocol scheme \"\""
+   }
+  ],
+  "reason": "the process manager could not be repointed",
+  "reason_code": "launch_reconfig_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/avl",
+   "project": "avalon"
+  },
+  "started_at": "2026-12-14T01:23:38.409609126Z",
+  "updated_at": "2026-12-14T01:23:40.988446628Z",
+  "finished_at": "2026-12-14T01:23:40.988428749Z"
+ },
+ "message": "Get \"/api/scripts/by-name/avalon\": unsupported protocol scheme \"\"",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797211422,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 334637 exe: /www/wwwroot/avl/avalon
+---- migrate-C ----
+{
+ "code": "launch_reconfig_failed",
+ "data": {
+  "migration_id": "migration-e095b0fcf8137a24",
+  "project": "avalon",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/avl",
+  "source_version": "90751f9",
+  "source_executable": "/www/wwwroot/avl/releases/90751f9/avalon",
+  "source_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "recorded_releases": [
+   "90751f9",
+   "c7a05a0",
+   "64e0d2d",
+   "9292305",
+   "2cb31e8",
+   "ec14d00",
+   "fbe37c9-cutover",
+   "fbe37c9",
+   "dae325b-cutover",
+   "dae325b"
+  ],
+  "rollback_target": "c7a05a0",
+  "tx_id": "tx-migration-e095b0fcf8137a24",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 10 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/avl/avalon (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 90751f9, rollback c7a05a0"
+   },
+   {
+    "name": "ensure-script",
+    "ok": false,
+    "detail": "ensure-script: Get \"/api/scripts/by-name/avalon\": unsupported protocol scheme \"\""
+   }
+  ],
+  "reason": "the process manager could not be repointed",
+  "reason_code": "launch_reconfig_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/avl",
+   "project": "avalon"
+  },
+  "started_at": "2026-12-14T01:23:43.317788449Z",
+  "updated_at": "2026-12-14T01:23:45.148393829Z",
+  "finished_at": "2026-12-14T01:23:45.148376019Z"
+ },
+ "message": "Get \"/api/scripts/by-name/avalon\": unsupported protocol scheme \"\"",
+ "success": false
+}
+=== RESULT avalon FAILED frozen: True
+final pid 334637 exe /www/wwwroot/avl/avalon (deleted)

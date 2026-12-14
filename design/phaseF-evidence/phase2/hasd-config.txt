@@ -1,0 +1,46 @@
+# Cupbearer 裸金属编排运行配置（生产机 www / aaPanel 8.0.8 PRO）
+# 落地自 maintanance/Cupbearer deploy/config/ha-cupbearer.baremetal.example.yaml
+version: "4"
+
+server:
+  # 按 2026-12-06 决定：监听全部网卡，:2700 对局域网开放；
+  listen: ":2700"
+
+storage:
+  artifacts_root: "/www/wwwroot/hasd/data/artifacts"
+
+manifest:
+  path: "/www/wwwroot/hasd/data/manifest/manifest.json"
+
+orchestration:
+  enabled: true
+  # 生产机不做各业务仓的 git 检出：清单走导入通道
+  # （本机 deploy-manifest.yaml → data/deploy/imported-manifests/*.yaml）。
+  scan_roots: []
+  external_manifests: "/www/wwwroot/hasd/data/manifest/external"
+  deployment_roots:
+    - /www/wwwroot
+  state_dir: "/www/wwwroot/hasd/data/deploy"
+  probe_host: "127.0.0.1"
+  credentials_path: "/www/wwwroot/hasd/data/credentials.yaml"
+
+  panel_guard:
+    enabled: true
+    python_bin: /www/server/panel/pyenv/bin/python
+    plugin_dir: /www/server/panel/plugin/ha_service_guard
+    config_path: /www/server/panel/plugin/ha_service_guard/config.json
+    start_mode: panel
+    timeout_seconds: 120
+
+  overrides:
+    avalon:
+      manager: aapanel
+      panel_managed: true
+    cascade:
+      manager: aapanel
+      panel_managed: true
+
+distribution:
+  enabled: true
+  config_path: "/www/wwwroot/hasd/grail-origin.yaml"
+  credentials_path: "/www/wwwroot/grail-origin/credentials.json"

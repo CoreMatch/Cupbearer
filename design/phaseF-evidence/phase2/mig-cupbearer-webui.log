@@ -1,0 +1,219 @@
+=== unit cupbearer-webui panel=cupbearer-webui 2026-12-14 01:23:13
+---- status-before ----
+{
+ "project": "cupbearer-webui",
+ "kind": "service",
+ "group": "ops",
+ "manager": "aapanel",
+ "foreign": false,
+ "declared_version": "2026.12.08-origin.1",
+ "active_version": "2026.12.08-origin.1",
+ "runtime_dir": "/www/wwwroot/cupbearer-webui",
+ "layout": "legacy_releases_current",
+ "binary_path": "/www/wwwroot/cupbearer-webui/current/cupbearer-webui",
+ "migration_required": true,
+ "rollback_available": false,
+ "rollback_reason_code": "run_rollback_no_retained_release",
+ "backend": "ordinary_dir",
+ "maintenance_window": {
+  "configured": false,
+  "enabled": false,
+  "state": "unconfigured"
+ },
+ "healthy": true
+}
+panel cfg: /www/wwwroot/cupbearer-webui/current/cupbearer-webui | ./current/cupbearer-webui | path /www/wwwroot/cupbearer-webui | pid 86273
+---- dry-run ----
+{
+ "data": {
+  "migration_id": "migration-plan-8d7cbe20f3a0",
+  "project": "cupbearer-webui",
+  "target": "www",
+  "state": "planned",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/cupbearer-webui",
+  "source_version": "2026.12.08-origin.1",
+  "source_executable": "/www/wwwroot/cupbearer-webui/releases/2026.12.08-origin.1/cupbearer-webui",
+  "source_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e",
+  "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+  "recorded_releases": [
+   "2026.12.08-origin.1",
+   "2026.12.07-cupbearer.1"
+  ],
+  "reason": "dry run: plan only, nothing was changed",
+  "reason_code": "dry_run",
+  "started_at": "2026-12-14T01:23:18.253817707Z",
+  "updated_at": "0001-01-01T00:00:00Z"
+ },
+ "message": "migration plan only; nothing was changed",
+ "success": true
+}
+---- migrate-A ----
+{
+ "code": "restart_failed",
+ "data": {
+  "migration_id": "migration-bcf8a9e33167cd43",
+  "project": "cupbearer-webui",
+  "target": "www",
+  "state": "failed",
+  "frozen": true,
+  "layout_before": "legacy_releases_current",
+  "runtime_dir": "/www/wwwroot/cupbearer-webui",
+  "source_version": "2026.12.08-origin.1",
+  "source_executable": "/www/wwwroot/cupbearer-webui/releases/2026.12.08-origin.1/cupbearer-webui",
+  "source_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e",
+  "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+  "recorded_releases": [
+   "2026.12.08-origin.1",
+   "2026.12.07-cupbearer.1"
+  ],
+  "rollback_target": "2026.12.07-cupbearer.1",
+  "tx_id": "tx-migration-bcf8a9e33167cd43",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 2 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/cupbearer-webui/cupbearer-webui (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 2026.12.08-origin.1, rollback 2026.12.07-cupbearer.1"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": false,
+    "detail": "restart: panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)"
+   }
+  ],
+  "reason": "the service did not start from the stable path",
+  "reason_code": "restart_failed",
+  "reason_params": {
+   "path": "/www/wwwroot/cupbearer-webui",
+   "project": "cupbearer-webui"
+  },
+  "started_at": "2026-12-14T01:23:18.471019024Z",
+  "updated_at": "2026-12-14T01:23:19.580701202Z",
+  "finished_at": "2026-12-14T01:23:19.580664047Z"
+ },
+ "message": "panelguard: exe_mismatch (expected_exe 与面板项目 project_exe 不一致)",
+ "success": false
+}
+---- modify_project ----
+{
+ "status": 0,
+ "timestamp": 1797211400,
+ "message": {
+  "result": "Successfully modified the project and restarted"
+ }
+}
+after-B pid: 334513 exe: /www/wwwroot/cupbearer-webui/cupbearer-webui
+---- migrate-C ----
+{
+ "data": {
+  "migration_id": "migration-50af7b3e09c702b3",
+  "project": "cupbearer-webui",
+  "target": "www",
+  "state": "verified",
+  "frozen": false,
+  "layout_before": "legacy_releases_current",
+  "layout_after": "flat_runtime_dir",
+  "runtime_dir": "/www/wwwroot/cupbearer-webui",
+  "source_version": "2026.12.08-origin.1",
+  "source_executable": "/www/wwwroot/cupbearer-webui/releases/2026.12.08-origin.1/cupbearer-webui",
+  "source_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e",
+  "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+  "recorded_releases": [
+   "2026.12.08-origin.1",
+   "2026.12.07-cupbearer.1"
+  ],
+  "rollback_target": "2026.12.07-cupbearer.1",
+  "removed_paths": [
+   "current",
+   "releases"
+  ],
+  "tx_id": "tx-migration-50af7b3e09c702b3",
+  "steps": [
+   {
+    "name": "journal",
+    "ok": true,
+    "detail": "open migration journal"
+   },
+   {
+    "name": "record-history",
+    "ok": true,
+    "detail": "record 2 release(s) into cupbearer storage history"
+   },
+   {
+    "name": "snapshot",
+    "ok": true,
+    "detail": "no protected paths declared — baseline stays on disk (snapshot skipped)"
+   },
+   {
+    "name": "flatten",
+    "ok": true,
+    "detail": "/www/wwwroot/cupbearer-webui/cupbearer-webui (same-volume rename, legacy link kept until verify)"
+   },
+   {
+    "name": "activate-pointer",
+    "ok": true,
+    "detail": "active 2026.12.08-origin.1, rollback 2026.12.07-cupbearer.1"
+   },
+   {
+    "name": "ensure-panel",
+    "ok": true,
+    "detail": "skipped (panel guard owns the launcher)"
+   },
+   {
+    "name": "restart",
+    "ok": true,
+    "detail": "restart through the stable path"
+   },
+   {
+    "name": "health",
+    "ok": true,
+    "detail": "health probe after migration"
+   },
+   {
+    "name": "verify-bytes",
+    "ok": true,
+    "detail": "digest 8d7cbe20f3a0, rollback target 2026.12.07-cupbearer.1"
+   },
+   {
+    "name": "clear-legacy",
+    "ok": true,
+    "detail": "removed 2 obsolete layout entr(ies)"
+   }
+  ],
+  "started_at": "2026-12-14T01:23:21.954625868Z",
+  "updated_at": "2026-12-14T01:23:25.601607342Z",
+  "finished_at": "2026-12-14T01:23:25.601581012Z"
+ },
+ "message": "legacy layout migrated and verified",
+ "success": true
+}
+=== RESULT cupbearer-webui VERIFIED frozen: False
+final pid 334528 exe /www/wwwroot/cupbearer-webui/cupbearer-webui
+final exe sha256 8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e source sha 8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e
+status-after: {"project": "cupbearer-webui", "kind": "service", "group": "ops", "manager": "aapanel", "foreign": false, "declared_version": "2026.12.08-origin.1", "active_version": "2026.12.08-origin.1", "runtime_dir": "/www/wwwroot/cupbearer-webui", "layout": "flat_runtime_dir", "binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui", "binary_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e", "rollback_available": true, "backend": "ordinary_dir", "maintenance_window": {"configured": false, "enabled": false, "state": "unconfigured"}, "healthy": true}

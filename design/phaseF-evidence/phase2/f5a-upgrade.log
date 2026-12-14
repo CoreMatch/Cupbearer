@@ -1,0 +1,50 @@
+c3e28a4151239dd74fb00cda0e56a682bfe0e0809da0e0f1ff6cf756775f16c5  ha_service_guard-1.2.0.zip
+expect: c3e28a4151239dd74fb00cda0e56a682bfe0e0809da0e0f1ff6cf756775f16c5
+backup -> /www/backup/panel-plugins/ha_service_guard.v1.0.1.20261214010445
+  "versions": "1.2.0",
+==> 准备 /www/server/panel/plugin/ha_service_guard
+==> 配置已存在，保留不覆盖
+==> 只读自检
+{
+  "data": {
+    "http_enabled": false,
+    "panel": {
+      "allowlist": [
+        "hrpauth",
+        "haskinlib",
+        "haskinproxy",
+        "ha_webui_sdkhandler",
+        "hrpauth_yggdrasil_api",
+        "winnerproxy",
+        "cupbearer-webui",
+        "mca_server",
+        "avalon",
+        "cascade",
+        "cupbearer"
+      ],
+      "go_projects": 16,
+      "ok": true,
+      "sites": 19
+    },
+    "panel_error": null,
+    "panel_version": "8.0.8",
+    "plugin_version": "1.2.0",
+    "project_allowlist": [
+      "hrpauth",
+      "haskinlib",
+      "haskinproxy",
+      "ha_webui_sdkhandler",
+      "hrpauth_yggdrasil_api",
+      "winnerproxy",
+      "cupbearer-webui",
+      "mca_server",
+      "avalon",
+      "cascade",
+      "cupbearer"
+    ],
+    "secret_fingerprint": "5e2182238bf616ec"
+  },
+  "msg": "ok",
+  "status": true
+}
+==> 安装完成；HTTP 模式默认关闭，未启动或停止任何服务
