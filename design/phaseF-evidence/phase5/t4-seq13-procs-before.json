@@ -1,0 +1,55 @@
+{
+ "project": "ha-cupbearer",
+ "runtime_binary_path": "/www/wwwroot/hasd/hasd",
+ "runtime_binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+ "processes": [
+  {
+   "pid": 373133,
+   "comm": "hasd",
+   "exe": "/www/wwwroot/hasd/hasd (deleted)",
+   "cwd": "/www/wwwroot/hasd",
+   "exe_sha256": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398",
+   "exe_path_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2700",
+   "proc": "hasd",
+   "pid": 373133
+  },
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2780",
+   "proc": "hasd",
+   "pid": 373133
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2700/healthz",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"data\":{\"distribution\":{\"enabled\":true,\"role\":\"root\",\"listen\":\"0.0.0.0:2780\"},\"service\":\"ha-cupbearer\",\"time\":\"2026-12-"
+  },
+  {
+   "url": "http://127.0.0.1:2700/health",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "{\"message\":\"route not found\",\"path\":\"/health\",\"success\":false}"
+  },
+  {
+   "url": "http://127.0.0.1:2780/health",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "404 page not found"
+  },
+  {
+   "url": "http://127.0.0.1:2780/healthz",
+   "kind": "aux",
+   "status": 200,
+   "body_head": "{\"node\":\"root\",\"role\":\"root\",\"tier\":0,\"time\":\"2026-12-14T05:13:48Z\"}"
+  }
+ ]
+}

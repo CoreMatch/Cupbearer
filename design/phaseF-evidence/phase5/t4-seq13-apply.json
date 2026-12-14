@@ -1,0 +1,1 @@
+{"message":"plan is blocked and cannot be applied: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards","success":false}

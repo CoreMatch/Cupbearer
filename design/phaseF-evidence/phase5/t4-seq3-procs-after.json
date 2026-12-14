@@ -1,0 +1,36 @@
+{
+ "project": "hrpauth-yggdrasil-api",
+ "runtime_binary_path": "/www/wwwroot/hay/HAygg",
+ "runtime_binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+ "processes": [
+  {
+   "pid": 378037,
+   "comm": "HAygg",
+   "exe": "/www/wwwroot/hay/HAygg",
+   "cwd": "/www/wwwroot/hay",
+   "exe_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2770",
+   "proc": "HAygg",
+   "pid": 378037
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2770/health",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"7780412e28a7e33c\"},\"success\":true}"
+  },
+  {
+   "url": "http://127.0.0.1:2770/healthz",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "{\"cause\":null,\"error\":\"Not Found\",\"errorMessage\":\"The requested endpoint does not exist.\"}"
+  }
+ ]
+}

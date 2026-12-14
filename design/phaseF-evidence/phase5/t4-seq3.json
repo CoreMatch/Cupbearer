@@ -1,0 +1,207 @@
+{
+ "seq": 3,
+ "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+ "tag_prefix": "t4-seq3",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "hrpauth-yggdrasil-api"
+ ],
+ "pinned_version": "ci-23ebd484a8cb-280f227b1c04",
+ "pinned_sha256": "sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1",
+ "switch_detail": "current: 1.3.0 -> ci-23ebd484a8cb-280f227b1c04 (artifact haygg/ci@ci-23ebd484a8cb-280f227b1c04 sha256:8b952ecf9ec6, pinned by delivery ci-c1716899c28469ec65b6cf4193ea03e49e97b93d)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f",
+ "approve_http": 200,
+ "approve_409_retries": 0,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-c1716899c28469ec65b6cf4193ea03e49e97b93d\",\"seq\":3,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:18:57.226760019Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"hrpauth-yggdrasil-api\"],\"plan\":{\"plan_digest\":\"sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f\",\"baseline\":\"delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T04:53:48",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  332141
+ ],
+ "pre_exe_sha": {
+  "332141": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73"
+ },
+ "pre_ports": [
+  "*:2770"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:2770/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2770/healthz",
+   404
+  ]
+ ],
+ "accounting_before": {
+  "project": "hrpauth-yggdrasil-api",
+  "kind": "service",
+  "group": "satellite",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0",
+  "active_version": "1.3.0",
+  "runtime_dir": "/www/wwwroot/hay",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hay/HAygg",
+  "binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+  "protected_paths": [
+   "config.yaml",
+   "storage"
+  ],
+  "rollback_available": false,
+  "rollback_reason_code": "run_rollback_no_retained_release",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-045421\",\"plan_digest\":\"sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f\",\"state\":\"running\",\"started_at\":\"2026-12-14T04:54:21.332662038Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id_apply_response": "20261214-045421",
+ "run_id": "20261214-045421",
+ "run_state": "done",
+ "run_polls": 7,
+ "run_finished_at": "2026-12-14T04:54:33.202901912Z",
+ "run_options": {
+  "projects": [
+   "hrpauth-yggdrasil-api"
+  ],
+  "target_versions": {
+   "hrpauth-yggdrasil-api": "ci-23ebd484a8cb-280f227b1c04"
+  }
+ },
+ "run_results": {
+  "hrpauth-yggdrasil-api": {
+   "outcome": "rolled-back",
+   "detail": "restart failed; auto-rolled back to 1.3.0",
+   "declared_version": "1.3.0",
+   "active_version": "1.3.0",
+   "snapshot_ids": null,
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail haygg/ci -> version ci-23ebd484a8cb-280f227b1c04"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 8b952ecf9ec6, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T045425-78288accc5 captured from 2 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/hay"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "HAygg -> installed (same-volume rename, previous 1.3.0)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": false,
+     "detail": "restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_"
+    },
+    {
+     "name": "auto-rollback",
+     "ok": true,
+     "detail": "restored 1.3.0 via same-volume rename"
+    },
+    {
+     "name": "auto-rollback-verify",
+     "ok": true,
+     "detail": "previous release passed health and smoke checks"
+    }
+   ]
+  }
+ },
+ "post_pids": [
+  378037
+ ],
+ "post_exe_sha": {
+  "378037": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73"
+ },
+ "post_ports": [
+  "*:2770"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:2770/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2770/healthz",
+   404
+  ]
+ ],
+ "post_runtime_binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "hrpauth-yggdrasil-api",
+  "kind": "service",
+  "group": "satellite",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0",
+  "active_version": "1.3.0",
+  "runtime_dir": "/www/wwwroot/hay",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hay/HAygg",
+  "binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+  "protected_paths": [
+   "config.yaml",
+   "storage"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T045425-78288accc5",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": false,
+ "state_after": "failed",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "apply_failed_auto_rolled_back",
+ "failure_note": "run 20261214-045421 步骤 restart 失败：面板 start_project 启动新版 HAygg 时报 MySQL Error 1091 (42000): Can't DROP FOREIGN KEY profile_keys_ibfk_1; check that it exists（启动期自动迁移脚本与现有库表结构不匹配）。编排器已 auto-rollback 到 1.3.0，回滚后健康检查通过，服务对外无损伤；delivery 终态 state=failed。按红线不动数据库、不重试强推。",
+ "exe_matches_pinned_after": false,
+ "pinned_sha256_on_disk_after": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+ "pinned_step_name": "verify-artifact-hrpauth-yggdrasil-api",
+ "switch_step_detail": "current: 1.3.0 -> ci-23ebd484a8cb-280f227b1c04 (artifact haygg/ci@ci-23ebd484a8cb-280f227b1c04 sha256:8b952ecf9ec6, pinned by delivery ci-c1716899c28469ec65b6cf4193ea03e49e97b93d)",
+ "accounting_binary_matches_pinned": false
+}

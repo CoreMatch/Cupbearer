@@ -1,0 +1,219 @@
+{
+ "seq": 8,
+ "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+ "tag_prefix": "t4-seq8",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "mca-server"
+ ],
+ "pinned_version": "ci-eb194eb33232-2d2e7ad20f46",
+ "pinned_sha256": "sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+ "switch_detail": "current: 1.11.0 -> ci-eb194eb33232-2d2e7ad20f46 (artifact mca/ci@ci-eb194eb33232-2d2e7ad20f46 sha256:5d0525a83d87, pinned by delivery ci-6c882065b2145339ff98a617952dd9079247026d)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:7c562e6a7c799ec459e23127515d99fbe20da394f9b1d8013c75035f38dd0d0e",
+ "approve_http": 409,
+ "approve_409_retries": 1,
+ "approve_409_new_digest": "sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5",
+ "approve_http_final": 200,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-6c882065b2145339ff98a617952dd9079247026d\",\"seq\":8,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:18:09.158727636Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"mca-server\"],\"plan\":{\"plan_digest\":\"sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5\",\"baseline\":\"delivery:ci-84457f3521f15cfcd00f8828dcd7277598cd8db7@seq6\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T04:58:35.15247336Z\"",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  334344
+ ],
+ "pre_exe_sha": {
+  "334344": "5f11c10ca9cd06ab5e7ae14f49ef755d2856d77d4ff28f5a61338e8bf1769068"
+ },
+ "pre_ports": [
+  "*:9178"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:9178/api/status",
+   200
+  ],
+  [
+   "http://127.0.0.1:9178/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:9178/healthz",
+   404
+  ]
+ ],
+ "accounting_before": {
+  "project": "mca-server",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.11.0",
+  "active_version": "1.11.0",
+  "runtime_dir": "/www/wwwroot/mca",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/mca/mca",
+  "binary_sha256": "5f11c10ca9cd06ab5e7ae14f49ef755d2856d77d4ff28f5a61338e8bf1769068",
+  "protected_paths": [
+   "config/config.yaml",
+   "config/tokens.yaml"
+  ],
+  "rollback_available": false,
+  "rollback_reason_code": "run_rollback_no_retained_release",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-045908\",\"plan_digest\":\"sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5\",\"state\":\"running\",\"started_at\":\"2026-12-14T04:59:08.615247469Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id_apply_response": "20261214-045908",
+ "run_id": "20261214-045908",
+ "run_state": "done",
+ "run_polls": 5,
+ "run_finished_at": "2026-12-14T04:59:16.404882933Z",
+ "run_options": {
+  "projects": [
+   "mca-server"
+  ],
+  "target_versions": {
+   "mca-server": "ci-eb194eb33232-2d2e7ad20f46"
+  }
+ },
+ "run_results": {
+  "mca-server": {
+   "outcome": "deployed",
+   "detail": "version ci-eb194eb33232-2d2e7ad20f46 active and healthy (flat runtime dir)",
+   "declared_version": "1.11.0",
+   "active_version": "ci-eb194eb33232-2d2e7ad20f46",
+   "snapshot_ids": null,
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail mca/ci -> version ci-eb194eb33232-2d2e7ad20f46"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 5d0525a83d87, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T045912-d54fb4dbfd captured from 2 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/mca"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "mca -> installed (same-volume rename, previous 1.11.0)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "detail": "restart via panel guard mca_server (pid 379189)"
+    },
+    {
+     "name": "health",
+     "ok": true,
+     "detail": "probe until healthy"
+    },
+    {
+     "name": "smoke",
+     "ok": true,
+     "detail": "1 smoke check(s)"
+    },
+    {
+     "name": "prune-storage-releases",
+     "ok": true,
+     "detail": "cupbearer storage keeps ci-eb194eb33232-2d2e7ad20f46, 1.11.0"
+    }
+   ]
+  }
+ },
+ "post_pids": [
+  379189
+ ],
+ "post_exe_sha": {
+  "379189": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2"
+ },
+ "post_ports": [
+  "*:9178"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:9178/api/status",
+   200
+  ],
+  [
+   "http://127.0.0.1:9178/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:9178/healthz",
+   404
+  ]
+ ],
+ "post_runtime_binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "mca-server",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.11.0",
+  "active_version": "ci-eb194eb33232-2d2e7ad20f46",
+  "runtime_dir": "/www/wwwroot/mca",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/mca/mca",
+  "binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+  "protected_paths": [
+   "config/config.yaml",
+   "config/tokens.yaml"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T045912-d54fb4dbfd",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": true,
+ "state_after": "applied",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "applied",
+ "pinned_step_name": "verify-artifact-mca-server",
+ "switch_step_detail": "current: 1.11.0 -> ci-eb194eb33232-2d2e7ad20f46 (artifact mca/ci@ci-eb194eb33232-2d2e7ad20f46 sha256:5d0525a83d87, pinned by delivery ci-6c882065b2145339ff98a617952dd9079247026d)",
+ "accounting_binary_matches_pinned": true
+}

@@ -1,0 +1,208 @@
+{
+ "seq": 2,
+ "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+ "tag_prefix": "t4-seq2",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "hrpauth"
+ ],
+ "pinned_version": "ci-121ea5003102-3b93959590bf",
+ "pinned_sha256": "sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+ "switch_detail": "current: 0a569656a8fd-1aadb9f3d928 -> ci-121ea5003102-3b93959590bf (artifact hrpauth/ci@ci-121ea5003102-3b93959590bf sha256:1aadb9f3d928, pinned by delivery ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434",
+ "approve_http": 200,
+ "approve_409_retries": 0,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6\",\"seq\":2,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:19:06.749900038Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"hrpauth\"],\"plan\":{\"plan_digest\":\"sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434\",\"baseline\":\"delivery:ci-b8b96f696e382b3b73aca43a53959c9e28709b0e@seq4\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T04:47:13.941873271Z\",\"",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  331877
+ ],
+ "pre_exe_sha": {
+  "331877": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6"
+ },
+ "pre_ports": [
+  "*:2778"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:2778/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2778/healthz",
+   404
+  ]
+ ],
+ "accounting_before": {
+  "project": "hrpauth",
+  "kind": "service",
+  "group": "core",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "0a569656a8fd-1aadb9f3d928",
+  "active_version": "0a569656a8fd-1aadb9f3d928",
+  "runtime_dir": "/www/wwwroot/ha",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/ha/Armorial",
+  "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "protected_paths": [
+   "config.yaml",
+   "data",
+   "cache"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-044747\",\"plan_digest\":\"sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434\",\"state\":\"running\",\"started_at\":\"2026-12-14T04:47:47.084850619Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id": "20261214-044749",
+ "run_state": "done",
+ "run_polls": 150,
+ "run_finished_at": "2026-12-14T04:47:55.152048874Z",
+ "run_options": {
+  "projects": [
+   "hrpauth"
+  ],
+  "target_versions": {
+   "hrpauth": "ci-121ea5003102-3b93959590bf"
+  }
+ },
+ "run_results": {
+  "hrpauth": {
+   "outcome": "deployed",
+   "detail": "version ci-121ea5003102-3b93959590bf active and healthy (flat runtime dir)",
+   "active_version": "ci-121ea5003102-3b93959590bf",
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail hrpauth/ci -> version ci-121ea5003102-3b93959590bf"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 1aadb9f3d928, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T044751-66cb15a98f captured from 3 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/ha"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "Armorial -> installed (same-volume rename, previous 0a569656a8fd-1aadb9f3d928)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "detail": "restart via panel guard hrpauth (pid 377473)"
+    },
+    {
+     "name": "health",
+     "ok": true,
+     "detail": "probe until healthy"
+    },
+    {
+     "name": "smoke",
+     "ok": true,
+     "detail": "1 smoke check(s)"
+    },
+    {
+     "name": "prune-storage-releases",
+     "ok": true,
+     "detail": "cupbearer storage keeps ci-121ea5003102-3b93959590bf, 0a569656a8fd-1aadb9f3d928"
+    }
+   ]
+  }
+ },
+ "post_pids": [
+  377473
+ ],
+ "post_exe_sha": {
+  "377473": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6"
+ },
+ "post_ports": [
+  "*:2778"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:2778/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2778/healthz",
+   404
+  ]
+ ],
+ "post_runtime_binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "hrpauth",
+  "kind": "service",
+  "group": "core",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "0a569656a8fd-1aadb9f3d928",
+  "active_version": "ci-121ea5003102-3b93959590bf",
+  "runtime_dir": "/www/wwwroot/ha",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/ha/Armorial",
+  "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "protected_paths": [
+   "config.yaml",
+   "data",
+   "cache"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T044751-66cb15a98f",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": true,
+ "state_after": "applied",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "applied",
+ "run_id_apply_response": "20261214-044747",
+ "pinned_step_name": "verify-artifact-hrpauth",
+ "switch_step_detail": "current: 0a569656a8fd-1aadb9f3d928 -> ci-121ea5003102-3b93959590bf (artifact hrpauth/ci@ci-121ea5003102-3b93959590bf sha256:1aadb9f3d928, pinned by delivery ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6)",
+ "accounting_binary_matches_pinned": true
+}

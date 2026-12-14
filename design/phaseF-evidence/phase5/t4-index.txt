@@ -1,0 +1,61 @@
+第五段生产证据（T4）索引
+采集节点：www.lan（node_id 5d49339e66df4b449fb090589d2fc1de）
+编排器 API：http://127.0.0.1:2700  交付/审批/apply 全走 API，无手工 kill、无新建 systemd
+原始证据目录（节点侧留存）：/www/phaseF5
+
+文件命名约定
+  t4-baseline-*            开工基线（deliveries / status / preflight / runs）
+  t4-seq<API seq>-*.json   每条交付一条完整链路：detail-before / approve(-retry) / apply /
+                           runs-* / run-final / procs-before|after / status-before|after /
+                           preflight-before|after / delivery-after
+  t4-seq<API seq>.json     该条的汇总（含 approve HTTP 码、409 重试次数、run 号与终态、
+                           钉住版本与 digest、换版前后 pid / exe sha / 端口 / 健康码、
+                           记账四字段、匹配判定、失败现场 failure_note）
+  t4-final*.json           收口终采（交付台账 / status / preflight / runs / discovery /
+                           keyring / 进程与监听与健康现场）
+  pre-<服务>.json、now-<服务>.json  逐服务进程与端口现场（开工前 / 收口后）
+  t4-publish.log / t4-publish.sh   任务二发布过程（token 只打印长度，未落盘）
+  t4-origin-deliveries.json、t4-discovery-1.json  Grail 原站交付记录与节点发现
+  t4-driver.py / t4-probe.py / t4-final.py  采集与执行脚本（X-Deploy-Token 已脱敏，
+                           真实值只存在于节点侧脚本）
+
+任务一：8 条已批准交付（seq 取交付详情 API 的 seq 字段，与任务书映射逐条一致）
+  seq2  hrpauth              ci-fe3002…  run 20261214-044749 done     applied
+        pid 331877→377473  端口 2778  /health 200  exe=钉住 1aadb9f3d928  snap-20261214T044751-66cb15a98f
+  seq3  hrpauth-yggdrasil-api ci-c17168… run 20261214-045421 done(回滚) FAILED
+        restart 步面板 start_project 失败（MySQL 1091 Can't DROP FOREIGN KEY profile_keys_ibfk_1）
+        编排器自动回滚到 1.3.0；未动数据库、未强推。pid 332141→378037  端口 2770  /health 200  13/13
+  seq5  haskinproxy          ci-789175…  run 20261214-045618 done     applied
+        pid 338529→378459  端口 2702  /health 200  exe=钉住 87901198c0da  snap-20261214T045621-7108646717
+  seq6  ha-webui-sdkhandler  ci-84457f…  run 20261214-045746 done     applied
+        pid 334065→378919  端口 2704/2705  /health 200（2705 需鉴权返回 401）  exe=钉住 c70d16d91c9f
+  seq8  mca-server           ci-6c8820…  run 20261214-045908 done     applied
+        pid 334344→379189  端口 9178  无 /health，按交付计划端点 /api/status 200  exe=钉住 5d0525a83d87
+  seq10 cupbearer-webui      ci-147db9…  run 20261214-050027 done     applied
+        pid 338211→379407  端口 2771  /healthz 200（/health 503）  exe=钉住 fac61801cbbf
+  seq9  avalon               ci-b5bdae…  apply 400 无 run   FAILED（未应用）
+        计划阻断：verify-capabilities: service avalon: manager "tinyvisor" has no available adapter
+        批准后 apply 被拒，编排器把批准撤回 pending-approval；pid 336291 未变，端口 5124/5125
+        /v1/rooms 200（无 /health、/healthz），面板记账 healthy=true
+  seq12 cascade              ci-3a5745…  apply 400 无 run   FAILED（未应用）
+        同一阻断（service cascade: manager "tinyvisor" 无可用适配器）；pid 336485 未变，
+        端口 5123/8080  /healthz 200；磁盘与运行二进制仍为 183d664b70fc ≠ 钉住 8925b387552f
+
+任务二：ha-cupbearer（c822413 修复版）走交付链自更新 —— 发布成功、自更新被拒
+  发布：grail ci --publish（channel ci，origin www.lan:2780）
+        版本 ci-c822413bec9d-911664265f4d，产物 sha256 81d1e835b9a1f2a7…f0bbd723
+        与本地 -trimpath 干净构建产物一致（见 t4-publish.log）
+  交付：seq13 ci-265e494906d52c2f6647efaf9a9704a71a2a80b0，approve 200，apply 400
+        plan is blocked: preflight-self-update（preflight 的 warning 在计划组装阶段被升格为 blocker，
+        internal/delivery/plan.go addProjectPreflightSteps 只看 res.OK，不看 Level；
+        apply.go 见 len(plan.Blockers)>0 即 ErrRefused，无 force/acknowledge 入口）
+        → 未产生 run、hasd 未重启：pid 373133 不变，运行 exe=40cdaa083e6a（磁盘旧 inode），
+           磁盘 /www/wwwroot/hasd/hasd= c71f69b8e03e，active_version 仍 ci-a8ad4a030efd-c12d838b9bbb
+        → 未做面板重启：那只会把运行版降回磁盘的修复前构建，且磁盘仍 ≠ 新产物，无益且有害
+        seq11（同项目钉旧构建）阻断原因相同，保持 pending-approval 留档
+  :2700/healthz 与 :2780/healthz 全程 200（服务未中断）
+
+收口终态（t4-final.json）
+  13/13 healthy，preflight blockers=0 / warnings=1（self-update，预期）
+  交付台账 13 条：applied 7（seq2,4,5,6,7,8,10）/ failed 1（seq3）/ pending-approval 5（seq1,9,11,12,13）
+  keyring projects=16（grail-origin 侧只读）

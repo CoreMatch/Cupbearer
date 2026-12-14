@@ -1,0 +1,36 @@
+{
+ "project": "haskinproxy",
+ "runtime_binary_path": "/www/wwwroot/hasp/hasp",
+ "runtime_binary_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+ "processes": [
+  {
+   "pid": 338529,
+   "comm": "hasp",
+   "exe": "/www/wwwroot/hasp/hasp",
+   "cwd": "/www/wwwroot/hasp",
+   "exe_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2702",
+   "proc": "hasp",
+   "pid": 338529
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2702/health",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"status\":\"ok\"}"
+  },
+  {
+   "url": "http://127.0.0.1:2702/healthz",
+   "kind": "aux",
+   "status": 404,
+   "body_head": ""
+  }
+ ]
+}

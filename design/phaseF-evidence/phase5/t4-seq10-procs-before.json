@@ -1,0 +1,36 @@
+{
+ "project": "cupbearer-webui",
+ "runtime_binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+ "runtime_binary_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e",
+ "processes": [
+  {
+   "pid": 338211,
+   "comm": "cupbearer-webui",
+   "exe": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+   "cwd": "/www/wwwroot/cupbearer-webui",
+   "exe_sha256": "8d7cbe20f3a08ec569c524257b53b8808d39153cb9d32406e2b3c5a5a618990e"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2771",
+   "proc": "cupbearer-webui",
+   "pid": 338211
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2771/healthz",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"data\":{\"service\":\"cupbearer-webui\",\"time\":\"2026-12-14T05:00:13Z\"},\"message\":\"ok\",\"success\":true}"
+  },
+  {
+   "url": "http://127.0.0.1:2771/health",
+   "kind": "aux",
+   "status": 503,
+   "body_head": "{\"hint\":\"run npm install \\u0026\\u0026 npm run build in Cupbearer-WebUI/frontend (Cupbearer WebUI)\",\"message\":\"frontend b"
+  }
+ ]
+}

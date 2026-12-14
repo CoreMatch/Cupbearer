@@ -1,0 +1,162 @@
+{
+ "seq": 9,
+ "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+ "tag_prefix": "t4-seq9",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "avalon"
+ ],
+ "pinned_version": "ci-19e4f54e4622-55add7b37139",
+ "pinned_sha256": "sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d",
+ "switch_detail": "current: 90751f9 -> ci-19e4f54e4622-55add7b37139 (artifact avalon/ci@ci-19e4f54e4622-55add7b37139 sha256:6abd8b26433f, pinned by delivery ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee)",
+ "blockers_in_plan": [
+  "the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+ ],
+ "plan_digest_used": "sha256:c7f0bfb539caa91170f394c34ff49d3128e579c144e190d39dc85b984b468ac9",
+ "approve_http": 409,
+ "approve_409_retries": 1,
+ "approve_409_new_digest": "sha256:bc42bd16f34400356c5562fc03fbf6a7514c369c5ae7b6aab45f38a8710a24f1",
+ "approve_http_final": 200,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee\",\"seq\":9,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:17:59.578561838Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"avalon\"],\"plan\":{\"plan_digest\":\"sha256:bc42bd16f34400356c5562fc03fbf6a7514c369c5ae7b6aab45f38a8710a24f1\",\"baseline\":\"delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T05:01:10.657403971Z\",\"",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  336291
+ ],
+ "pre_exe_sha": {
+  "336291": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+ },
+ "pre_ports": [
+  "*:5124",
+  "127.0.0.1:5125"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:5125/v1/rooms",
+   200
+  ],
+  [
+   "http://127.0.0.1:5125/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5125/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:5124/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5124/healthz",
+   null
+  ]
+ ],
+ "accounting_before": {
+  "project": "avalon",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "90751f9",
+  "active_version": "90751f9",
+  "runtime_dir": "/www/wwwroot/avl",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "protected_paths": [
+   "shared/data"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 400,
+ "apply_body": "{\"message\":\"plan is blocked and cannot be applied: verify-capabilities: service avalon: manager \\\"tinyvisor\\\" has no available adapter on this instance\",\"success\":false}",
+ "run_id_apply_response": null,
+ "run_id": null,
+ "outcome": "apply_rejected_400_plan_blocked",
+ "post_pids": [
+  336291
+ ],
+ "post_exe_sha": {
+  "336291": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+ },
+ "post_ports": [
+  "*:5124",
+  "127.0.0.1:5125"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:5125/v1/rooms",
+   200
+  ],
+  [
+   "http://127.0.0.1:5125/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5125/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:5124/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5124/healthz",
+   null
+  ]
+ ],
+ "post_runtime_binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "avalon",
+  "kind": "service",
+  "group": "game",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "90751f9",
+  "active_version": "90751f9",
+  "runtime_dir": "/www/wwwroot/avl",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/avl/avalon",
+  "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "protected_paths": [
+   "shared/data"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "state_after": "pending-approval",
+ "preflight_after": {
+  "blockers": 0,
+  "warnings": 1,
+  "blocker_detail": []
+ },
+ "exe_matches_pinned": false,
+ "failure_note": "approve 成功（409 一次后 200），apply 被编排器以 400 拒绝：plan is blocked and cannot be applied: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance。交付 manifest 期望把 avalon 的 manager 从 aapanel 改为 tinyvisor，本实例无 tinyvisor 适配器，属于拓扑不可表达；未产生 run、未改动进程（pid 336291 未变，exe 仍为旧构建 fb395f4720b8）。delivery 终态 state=approved（钉住未应用）。",
+ "pinned_step_name": "verify-artifact-avalon",
+ "switch_step_detail": "current: 90751f9 -> ci-19e4f54e4622-55add7b37139 (artifact avalon/ci@ci-19e4f54e4622-55add7b37139 sha256:6abd8b26433f, pinned by delivery ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee)",
+ "accounting_binary_matches_pinned": false
+}

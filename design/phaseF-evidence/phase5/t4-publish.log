@@ -1,0 +1,10 @@
+delivery config delivery.yaml digest sha256:a631a4c5c1677f19a62d1f878b3c0e7bcac5000b32e59c6b3624f0127b6f4b45
+[ha-cupbearer] repo /tmp/phaseT4/clean-Cupbearer commit c822413bec9d4c4803baf409468611a4cfb8622a dirty=false git_repo CoreMatch/Cupbearer
+[production] env manifest deploy/environments/production.yaml revision c822413bec9d4c4803baf409468611a4cfb8622a digest sha256:de7d24b045201541985015d6f3d84cb49c09b4d706eb51313be7dc7f7ffce6e0 dirty=false
+[ha-cupbearer] build identity 911664265f4d version ci-c822413bec9d-911664265f4d
+[ha-cupbearer] skipped: build identity is already published
+
+===== summary =====
+project          status        detail
+ha-cupbearer     skipped       ci-c822413bec9d-911664265f4d ha-cupbearer sha256:81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723 (17223842 bytes)
+delivery ci-265e494906d52c2f6647efaf9a9704a71a2a80b0 submitted (created) seq 13 issuer ci-publish services 1 env revision c822413bec9d4c4803baf409468611a4cfb8622a

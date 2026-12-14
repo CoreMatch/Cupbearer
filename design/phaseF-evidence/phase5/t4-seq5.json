@@ -1,0 +1,209 @@
+{
+ "seq": 5,
+ "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+ "tag_prefix": "t4-seq5",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "haskinproxy"
+ ],
+ "pinned_version": "ci-f7216bc47eb8-8fa0f54dc3b3",
+ "pinned_sha256": "sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+ "switch_detail": "current: 1.3.0-i18n.20261206 -> ci-f7216bc47eb8-8fa0f54dc3b3 (artifact hasp/ci@ci-f7216bc47eb8-8fa0f54dc3b3 sha256:87901198c0da, pinned by delivery ci-789175a23d08dc534af4d5979ad6cfb632363a11)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2",
+ "approve_http": 200,
+ "approve_409_retries": 0,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-789175a23d08dc534af4d5979ad6cfb632363a11\",\"seq\":5,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:18:38.096894289Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"haskinproxy\"],\"plan\":{\"plan_digest\":\"sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2\",\"baseline\":\"delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T04:55:44.650651992",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  338529
+ ],
+ "pre_exe_sha": {
+  "338529": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d"
+ },
+ "pre_ports": [
+  "*:2702"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:2702/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2702/healthz",
+   404
+  ]
+ ],
+ "accounting_before": {
+  "project": "haskinproxy",
+  "kind": "service",
+  "group": "satellite",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0-i18n.20261206",
+  "active_version": "1.3.0-i18n.20261206",
+  "runtime_dir": "/www/wwwroot/hasp",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hasp/hasp",
+  "binary_sha256": "13cdb7572855ffe896f90735cc1e6e30c53a37fb9528d2421793b8278e1bb27d",
+  "protected_paths": [
+   "config.yaml"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-045618\",\"plan_digest\":\"sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2\",\"state\":\"running\",\"started_at\":\"2026-12-14T04:56:18.004913381Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id_apply_response": "20261214-045618",
+ "run_id": "20261214-045618",
+ "run_state": "done",
+ "run_polls": 5,
+ "run_finished_at": "2026-12-14T04:56:24.92530882Z",
+ "run_options": {
+  "projects": [
+   "haskinproxy"
+  ],
+  "target_versions": {
+   "haskinproxy": "ci-f7216bc47eb8-8fa0f54dc3b3"
+  }
+ },
+ "run_results": {
+  "haskinproxy": {
+   "outcome": "deployed",
+   "detail": "version ci-f7216bc47eb8-8fa0f54dc3b3 active and healthy (flat runtime dir)",
+   "declared_version": "1.3.0-i18n.20261206",
+   "active_version": "ci-f7216bc47eb8-8fa0f54dc3b3",
+   "snapshot_ids": null,
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail hasp/ci -> version ci-f7216bc47eb8-8fa0f54dc3b3"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 87901198c0da, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T045621-7108646717 captured from 1 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/hasp"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "hasp -> installed (same-volume rename, previous 1.3.0-i18n.20261206)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "detail": "restart via panel guard haskinproxy (pid 378459)"
+    },
+    {
+     "name": "health",
+     "ok": true,
+     "detail": "probe until healthy"
+    },
+    {
+     "name": "smoke",
+     "ok": true,
+     "detail": "1 smoke check(s)"
+    },
+    {
+     "name": "prune-storage-releases",
+     "ok": true,
+     "detail": "cupbearer storage keeps ci-f7216bc47eb8-8fa0f54dc3b3, 1.3.0-i18n.20261206"
+    }
+   ]
+  }
+ },
+ "post_pids": [
+  378459
+ ],
+ "post_exe_sha": {
+  "378459": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063"
+ },
+ "post_ports": [
+  "*:2702"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:2702/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2702/healthz",
+   404
+  ]
+ ],
+ "post_runtime_binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "haskinproxy",
+  "kind": "service",
+  "group": "satellite",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0-i18n.20261206",
+  "active_version": "ci-f7216bc47eb8-8fa0f54dc3b3",
+  "runtime_dir": "/www/wwwroot/hasp",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hasp/hasp",
+  "binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+  "protected_paths": [
+   "config.yaml"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T045621-7108646717",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": true,
+ "state_after": "applied",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "applied",
+ "pre_exe_sha_short": {
+  "338529": "13cdb7572855"
+ },
+ "pinned_step_name": "verify-artifact-haskinproxy",
+ "switch_step_detail": "current: 1.3.0-i18n.20261206 -> ci-f7216bc47eb8-8fa0f54dc3b3 (artifact hasp/ci@ci-f7216bc47eb8-8fa0f54dc3b3 sha256:87901198c0da, pinned by delivery ci-789175a23d08dc534af4d5979ad6cfb632363a11)",
+ "accounting_binary_matches_pinned": true
+}

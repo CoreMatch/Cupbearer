@@ -1,0 +1,167 @@
+{
+ "seq": 13,
+ "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+ "tag_prefix": "t4-seq13",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "ha-cupbearer"
+ ],
+ "pinned_version": "ci-c822413bec9d-911664265f4d",
+ "pinned_sha256": "sha256:81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723",
+ "switch_detail": "current: ci-a8ad4a030efd-c12d838b9bbb -> ci-c822413bec9d-911664265f4d (artifact ha-cupbearer/ci@ci-c822413bec9d-911664265f4d sha256:81d1e835b9a1, pinned by delivery ci-265e494906d52c2f6647efaf9a9704a71a2a80b0)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:82f400d7086553db3985cf3a27fc7c3a72aa09df5fcdedff9f958e1577825fc8",
+ "approve_http": 200,
+ "approve_409_retries": 0,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-265e494906d52c2f6647efaf9a9704a71a2a80b0\",\"seq\":13,\"environment\":\"production\",\"issued_at\":\"2026-12-14T05:06:09Z\",\"discovered_at\":\"2026-12-14T05:09:56.161920646Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"ha-cupbearer\"],\"plan\":{\"plan_digest\":\"sha256:82f400d7086553db3985cf3a27fc7c3a72aa09df5fcdedff9f958e1577825fc8\",\"baseline\":\"delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T05:13:26.463885",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  373133
+ ],
+ "pre_exe_sha": {
+  "373133": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398"
+ },
+ "pre_ports": [
+  "*:2700",
+  "*:2780"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:2700/healthz",
+   200
+  ],
+  [
+   "http://127.0.0.1:2700/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:2780/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:2780/healthz",
+   200
+  ]
+ ],
+ "accounting_before": {
+  "project": "ha-cupbearer",
+  "kind": "service",
+  "group": "ops",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "2026.12.13-retention.fb60b9e",
+  "active_version": "ci-a8ad4a030efd-c12d838b9bbb",
+  "runtime_dir": "/www/wwwroot/hasd",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hasd/hasd",
+  "binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+  "protected_paths": [
+   "data/deploy/imported-manifests",
+   "data/deploy/state.json",
+   "data/deploy/settings.json"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T041918-59296315fb",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 400,
+ "apply_body": "{\"message\":\"plan is blocked and cannot be applied: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards\",\"success\":false}",
+ "run_id_apply_response": null,
+ "run_id": null,
+ "outcome": "apply_rejected_400_self_update_warning_escalated_to_blocker",
+ "pre_disk_sha": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+ "post_pids": [
+  373133
+ ],
+ "post_exe_sha": {
+  "373133": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398"
+ },
+ "post_disk_sha": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+ "post_ports": [
+  "*:2700",
+  "*:2780"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:2700/healthz",
+   200
+  ],
+  [
+   "http://127.0.0.1:2700/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:2780/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:2780/healthz",
+   200
+  ]
+ ],
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "ha-cupbearer",
+  "kind": "service",
+  "group": "ops",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "2026.12.13-retention.fb60b9e",
+  "active_version": "ci-a8ad4a030efd-c12d838b9bbb",
+  "runtime_dir": "/www/wwwroot/hasd",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/hasd/hasd",
+  "binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+  "protected_paths": [
+   "data/deploy/imported-manifests",
+   "data/deploy/state.json",
+   "data/deploy/settings.json"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T041918-59296315fb",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "state_after": "pending-approval",
+ "delivery_pending_reason_code": "delivery_plan_blocked",
+ "preflight_after": {
+  "blockers": 0,
+  "warnings": 1,
+  "warning_names": [
+   "self-update"
+  ]
+ },
+ "runs_after_top": [
+  "20261214-050031",
+  "20261214-045911",
+  "20261214-045749"
+ ],
+ "new_run_created": false,
+ "failure_note": "发布成功（grail ci --publish，origin www.lan:2780，版本 ci-c822413bec9d-911664265f4d，sha256 81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723，与本地 -trimpath 逐字节一致）；节点在 05:10:05Z 发现 seq13 交付并生成计划（20 步，唯一非 OK 步骤 preflight-self-update）。approve 200 通过，apply 被 400 拒绝：plan is blocked and cannot be applied: preflight-self-update。根因（代码级）：Cupbearer internal/orchestrator/preflight.go:249-257 把自更新判定为 LevelWarning（节点 /preflight 里 blockers=0、warnings=1），而 internal/delivery/plan.go:543-571 addProjectPreflightSteps 只用 res.OK 分流、完全不看 res.Level，于是任何 warning 都被 b.block() 升格为 plan.Blockers；internal/delivery/apply.go:71-79 见 plan.Blockers 非空即拒绝且无 force/acknowledge 入口（handler 只传 id+clientIP）。结论：当前构建（含本次新产物，同一提交 c822413）无法经交付链完成编排器自更新，属自更新死角，需产品侧修 plan 组装对 Level 的处理或提供显式确认入口。未产生 run、未重启 hasd：pid 373133 未变，运行 inode 仍为 40cdaa083e6a（未链接的 c822413 旧工作树构建），磁盘 /www/wwwroot/hasd/hasd 仍为 c71f69b8e03e（ci-a8ad4a030efd 旧构建），交付记账 active_version 仍 ci-a8ad4a030efd-c12d838b9bbb；13/13 healthy、blockers 0、warnings 1 不变。seq11（钉旧构建）保持 pending-approval。",
+ "pinned_step_name": "verify-artifact-ha-cupbearer",
+ "switch_step_detail": "current: ci-a8ad4a030efd-c12d838b9bbb -> ci-c822413bec9d-911664265f4d (artifact ha-cupbearer/ci@ci-c822413bec9d-911664265f4d sha256:81d1e835b9a1, pinned by delivery ci-265e494906d52c2f6647efaf9a9704a71a2a80b0)",
+ "exe_matches_pinned": false,
+ "disk_matches_pinned": false,
+ "accounting_binary_matches_pinned": false
+}

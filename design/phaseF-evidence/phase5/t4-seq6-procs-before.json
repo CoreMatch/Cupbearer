@@ -1,0 +1,54 @@
+{
+ "project": "ha-webui-sdkhandler",
+ "runtime_binary_path": "/www/wwwroot/sdkh/sdkhandler",
+ "runtime_binary_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+ "processes": [
+  {
+   "pid": 334065,
+   "comm": "sdkhandler",
+   "exe": "/www/wwwroot/sdkh/sdkhandler",
+   "cwd": "/www/wwwroot/sdkh",
+   "exe_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2704",
+   "proc": "sdkhandler",
+   "pid": 334065
+  },
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2705",
+   "proc": "sdkhandler",
+   "pid": 334065
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2704/health",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"status\":\"ok\"}"
+  },
+  {
+   "url": "http://127.0.0.1:2704/healthz",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "404 page not found"
+  },
+  {
+   "url": "http://127.0.0.1:2705/health",
+   "kind": "aux",
+   "status": 401,
+   "body_head": "{\"error\":\"Authorization header required\"}"
+  },
+  {
+   "url": "http://127.0.0.1:2705/healthz",
+   "kind": "aux",
+   "status": 401,
+   "body_head": "{\"error\":\"Authorization header required\"}"
+  }
+ ]
+}

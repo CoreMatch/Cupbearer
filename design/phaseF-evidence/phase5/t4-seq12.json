@@ -1,0 +1,158 @@
+{
+ "seq": 12,
+ "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+ "tag_prefix": "t4-seq12",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "cascade"
+ ],
+ "pinned_version": "ci-0f3f3d1eafe8-2936142cc844",
+ "pinned_sha256": "sha256:8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97",
+ "switch_detail": "current: 74ac38d-cutover -> ci-0f3f3d1eafe8-2936142cc844 (artifact cascade/ci@ci-0f3f3d1eafe8-2936142cc844 sha256:8925b387552f, pinned by delivery ci-3a574570a656a04feeed99d71e0ca83bbb88a21a)",
+ "blockers_in_plan": [
+  "the adapter cannot express this topology change: manager aapanel -> tinyvisor"
+ ],
+ "plan_digest_used": "sha256:fd9b84235d17dcb704cd52768c449b089c428a736c53fee028dcdce4e3a858d0",
+ "approve_http": 409,
+ "approve_409_retries": 1,
+ "approve_409_new_digest": "sha256:9d13575c29f5438296f1fc9cbe98f3551f4e379f2733409e5bf8b0bb80e3a5a7",
+ "approve_http_final": 200,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-3a574570a656a04feeed99d71e0ca83bbb88a21a\",\"seq\":12,\"environment\":\"production\",\"issued_at\":\"2026-12-14T01:04:57Z\",\"discovered_at\":\"2026-12-14T03:17:30.85275175Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"cascade\"],\"plan\":{\"plan_digest\":\"sha256:9d13575c29f5438296f1fc9cbe98f3551f4e379f2733409e5bf8b0bb80e3a5a7\",\"baseline\":\"delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T05:02:34.221175533Z\",",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  336485
+ ],
+ "pre_exe_sha": {
+  "336485": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+ },
+ "pre_ports": [
+  "*:5123",
+  "*:8080"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:8080/healthz",
+   200
+  ],
+  [
+   "http://127.0.0.1:8080/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5123/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5123/healthz",
+   null
+  ]
+ ],
+ "accounting_before": {
+  "project": "cascade",
+  "kind": "service",
+  "group": "edge",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "74ac38d-cutover",
+  "active_version": "74ac38d-cutover",
+  "runtime_dir": "/www/wwwroot/casc",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/casc/cascade",
+  "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "protected_paths": [
+   "config.yaml",
+   "Plugins.json",
+   "data"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 400,
+ "apply_body": "{\"message\":\"plan is blocked and cannot be applied: verify-capabilities: service cascade: manager \\\"tinyvisor\\\" has no available adapter on this instance\",\"success\":false}",
+ "run_id_apply_response": null,
+ "run_id": null,
+ "outcome": "apply_rejected_400_plan_blocked",
+ "post_pids": [
+  336485
+ ],
+ "post_exe_sha": {
+  "336485": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+ },
+ "post_ports": [
+  "*:5123",
+  "*:8080"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:8080/healthz",
+   200
+  ],
+  [
+   "http://127.0.0.1:8080/health",
+   404
+  ],
+  [
+   "http://127.0.0.1:5123/health",
+   null
+  ],
+  [
+   "http://127.0.0.1:5123/healthz",
+   null
+  ]
+ ],
+ "post_runtime_binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "cascade",
+  "kind": "service",
+  "group": "edge",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "74ac38d-cutover",
+  "active_version": "74ac38d-cutover",
+  "runtime_dir": "/www/wwwroot/casc",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/casc/cascade",
+  "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "protected_paths": [
+   "config.yaml",
+   "Plugins.json",
+   "data"
+  ],
+  "rollback_available": true,
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "state_after": "pending-approval",
+ "preflight_after": {
+  "blockers": 0,
+  "warnings": 1
+ },
+ "delivery_pending_reason": "plan sha256:9d13575c29f5 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+ "exe_matches_pinned": false,
+ "failure_note": "approve 成功（409 一次后 200），apply 被编排器以 400 拒绝：plan is blocked and cannot be applied: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance。与 seq9 同一类根因：交付 manifest 期望 cascade 的 manager 由 aapanel 改为 tinyvisor，本实例无 tinyvisor 适配器（另有一条 verify-topology-cascade blocker）。未产生 run、未改动进程（pid 未变），delivery 回到 pending-approval。",
+ "pinned_step_name": "verify-artifact-cascade",
+ "switch_step_detail": "current: 74ac38d-cutover -> ci-0f3f3d1eafe8-2936142cc844 (artifact cascade/ci@ci-0f3f3d1eafe8-2936142cc844 sha256:8925b387552f, pinned by delivery ci-3a574570a656a04feeed99d71e0ca83bbb88a21a)",
+ "accounting_binary_matches_pinned": false
+}

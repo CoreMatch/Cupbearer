@@ -1,0 +1,963 @@
+{
+ "captured_at_utc": "2026-12-14T05:24:15Z",
+ "healthy_projects": "13/13",
+ "preflight_blockers": 0,
+ "preflight_warnings": 1,
+ "warning_names": [
+  "self-update"
+ ],
+ "blocker_names": [],
+ "keyring_projects": 16,
+ "runs_top": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb",
+  "20261206-145611",
+  "20261207-133744",
+  "20261207-133756",
+  "20261209-155128",
+  "20261209-155207",
+  "20261209-160421",
+  "20261209-160542",
+  "20261209-223724",
+  "20261209-223812",
+  "20261209-223926-rb",
+  "20261209-224136",
+  "20261209-224155",
+  "20261209-224210",
+  "20261209-224945",
+  "20261212-175253",
+  "20261212-175429",
+  "20261214-013155-rb",
+  "20261214-013209-rb",
+  "20261214-013301-rb",
+  "20261214-013315-rb",
+  "20261214-035542",
+  "20261214-035802",
+  "20261214-044749",
+  "20261214-045424",
+  "20261214-045620",
+  "20261214-045749",
+  "20261214-045911",
+  "20261214-050031"
+ ],
+ "node_id": null,
+ "delivery_ledger": [
+  {
+   "seq": 1,
+   "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+   "services": [
+    "hrpauth"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_awaiting_approval",
+   "pending_reason": "plan sha256:d4c8d383d2d9 derived; waiting for an approval call that carries this plan_digest",
+   "plan_digest": "sha256:d4c8d383d2d9d2d390393db751d25728a94b5136885b45c577868feabd9c75e7",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth",
+     "detail": "artifact hrpauth/ci@ci-121ea5003102-3b93959590bf resolves from the upstream with digest sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:19:16.303577367Z"
+  },
+  {
+   "seq": 2,
+   "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+   "services": [
+    "hrpauth"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434",
+   "plan_baseline": "delivery:ci-b8b96f696e382b3b73aca43a53959c9e28709b0e@seq4",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth",
+     "detail": "artifact hrpauth/ci@ci-121ea5003102-3b93959590bf resolves from the upstream with digest sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434",
+    "approved_at": "2026-12-14T04:47:20.019006868Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:19:06.749900038Z"
+  },
+  {
+   "seq": 3,
+   "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+   "services": [
+    "hrpauth-yggdrasil-api"
+   ],
+   "state": "failed",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_apply_failed",
+   "pending_reason": "step verify-health-hrpauth-yggdrasil-api failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_keys`<br>  DROP FOREIGN KEY `profile_keys_ibfk_1`,<br>  DROP INDEX `uk_profile_keys_account_id`,<br>  DROP COLUMN `account_id`,<br>  MODIFY COLUMN `profile_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,<br>  ADD UNIQUE KEY `uk_profile_keys_profile_id` (`profile_id`),<br>  ADD CONSTRAINT `profile_keys_ibfk_2` FOREIGN KEY (`profile_id`) REFERENCES `haygg_profiles` (`id`) ON DELETE CASCADE;<br><br>-- Retire the account-level identity columns.<br>ALTER TABLE `haygg_accounts`<br>  DROP INDEX `uk_accounts_mojang_uuid`,<br>  DROP COLUMN `mojang_uuid`,<br>  DROP COLUMN `mbe`,<br>  DROP COLUMN `skin_sync`,<br>  DROP COLUMN `skin_sync_mark`;<br> (details: Error 1091 (42000): Can't DROP FOREIGN KEY `profile_keys_ibfk_1`; check that it exists))",
+   "plan_digest": "sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f",
+   "plan_baseline": "delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth-yggdrasil-api",
+     "detail": "artifact haygg/ci@ci-23ebd484a8cb-280f227b1c04 resolves from the upstream with digest sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f",
+    "approved_at": "2026-12-14T04:53:54.644353528Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:57.226760019Z"
+  },
+  {
+   "seq": 4,
+   "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+   "services": [
+    "haskinlib"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:ba965b97a819441025f5e3da411d26f62394fa7665f17e51a77926e9ee9bbded",
+   "plan_baseline": "delivery:ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6@seq7",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-haskinlib",
+     "detail": "artifact hasl/ci@ci-4211300bbdfa-461505bab223 resolves from the upstream with digest sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:ba965b97a819441025f5e3da411d26f62394fa7665f17e51a77926e9ee9bbded",
+    "approved_at": "2026-12-14T03:57:48.213285087Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:47.632811954Z"
+  },
+  {
+   "seq": 5,
+   "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+   "services": [
+    "haskinproxy"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2",
+   "plan_baseline": "delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-haskinproxy",
+     "detail": "artifact hasp/ci@ci-f7216bc47eb8-8fa0f54dc3b3 resolves from the upstream with digest sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2",
+    "approved_at": "2026-12-14T04:55:50.69640243Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:38.096894289Z"
+  },
+  {
+   "seq": 6,
+   "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+   "services": [
+    "ha-webui-sdkhandler"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0",
+   "plan_baseline": "delivery:ci-789175a23d08dc534af4d5979ad6cfb632363a11@seq5",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-webui-sdkhandler",
+     "detail": "artifact sdkhandler/ci@ci-84263619f263-b94b14e5e432 resolves from the upstream with digest sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0",
+    "approved_at": "2026-12-14T04:57:18.916604435Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:28.494217876Z"
+  },
+  {
+   "seq": 7,
+   "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+   "services": [
+    "winnerproxy"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:c56c39a24d6aa25c898381398f46acc8b2c80805538c5054205b63df6af307ef",
+   "plan_baseline": "none",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-winnerproxy",
+     "detail": "artifact winnerproxy/ci@ci-444187577af5-15b770908f33 resolves from the upstream with digest sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:c56c39a24d6aa25c898381398f46acc8b2c80805538c5054205b63df6af307ef",
+    "approved_at": "2026-12-14T03:55:28.457693308Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:18.748554608Z"
+  },
+  {
+   "seq": 8,
+   "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+   "services": [
+    "mca-server"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5",
+   "plan_baseline": "delivery:ci-84457f3521f15cfcd00f8828dcd7277598cd8db7@seq6",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-mca-server",
+     "detail": "artifact mca/ci@ci-eb194eb33232-2d2e7ad20f46 resolves from the upstream with digest sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5",
+    "approved_at": "2026-12-14T04:58:41.130040281Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:09.158727636Z"
+  },
+  {
+   "seq": 9,
+   "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+   "services": [
+    "avalon"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:bc42bd16f344 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+   "plan_digest": "sha256:bc42bd16f34400356c5562fc03fbf6a7514c369c5ae7b6aab45f38a8710a24f1",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-avalon",
+     "detail": "artifact avalon/ci@ci-19e4f54e4622-55add7b37139 resolves from the upstream with digest sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:59.578561838Z"
+  },
+  {
+   "seq": 10,
+   "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+   "services": [
+    "cupbearer-webui"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:f762b1ab4694d849e590c464fcab7e522377f4f37c3a20b76386825d251d3fbf",
+   "plan_baseline": "delivery:ci-6c882065b2145339ff98a617952dd9079247026d@seq8",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-cupbearer-webui",
+     "detail": "artifact cupbearer-webui/ci@ci-a68403d5ad12-81e40002e01c resolves from the upstream with digest sha256:fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:f762b1ab4694d849e590c464fcab7e522377f4f37c3a20b76386825d251d3fbf",
+    "approved_at": "2026-12-14T04:59:57.995081924Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:17:49.945214897Z"
+  },
+  {
+   "seq": 11,
+   "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+   "services": [
+    "ha-cupbearer"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:3f04d3d629cf has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+   "plan_digest": "sha256:3f04d3d629cfe4d78f7d35372fe5d51e228882dbd1ae308a6b3b098fa68636d8",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-cupbearer",
+     "detail": "artifact ha-cupbearer/ci@ci-a8ad4a030efd-c12d838b9bbb resolves from the upstream with digest sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:40.393947107Z"
+  },
+  {
+   "seq": 12,
+   "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+   "services": [
+    "cascade"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:9d13575c29f5 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+   "plan_digest": "sha256:9d13575c29f5438296f1fc9cbe98f3551f4e379f2733409e5bf8b0bb80e3a5a7",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-cascade",
+     "detail": "artifact cascade/ci@ci-0f3f3d1eafe8-2936142cc844 resolves from the upstream with digest sha256:8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:30.85275175Z"
+  },
+  {
+   "seq": 13,
+   "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+   "services": [
+    "ha-cupbearer"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:82f400d70865 has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+   "plan_digest": "sha256:82f400d7086553db3985cf3a27fc7c3a72aa09df5fcdedff9f958e1577825fc8",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-cupbearer",
+     "detail": "artifact ha-cupbearer/ci@ci-c822413bec9d-911664265f4d resolves from the upstream with digest sha256:81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T05:09:56.161920646Z"
+  }
+ ],
+ "project_accounting": {
+  "avalon": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "90751f9",
+   "declared_version": "90751f9",
+   "binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+   "latest_snapshot_id": null,
+   "runtime_binary": null
+  },
+  "cascade": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "74ac38d-cutover",
+   "declared_version": "74ac38d-cutover",
+   "binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+   "latest_snapshot_id": null,
+   "runtime_binary": null
+  },
+  "cupbearer-webui": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-a68403d5ad12-81e40002e01c",
+   "declared_version": "2026.12.08-origin.1",
+   "binary_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+   "latest_snapshot_id": "snap-20261214T050031-297cd27438",
+   "runtime_binary": null
+  },
+  "ha-cupbearer": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-a8ad4a030efd-c12d838b9bbb",
+   "declared_version": "2026.12.13-retention.fb60b9e",
+   "binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+   "latest_snapshot_id": "snap-20261214T041918-59296315fb",
+   "runtime_binary": null
+  },
+  "ha-webui-sdkhandler": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-84263619f263-b94b14e5e432",
+   "declared_version": "1.3.0",
+   "binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+   "latest_snapshot_id": "snap-20261214T045749-ce95d3f7db",
+   "runtime_binary": null
+  },
+  "haskinlib": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-4211300bbdfa-461505bab223",
+   "declared_version": "1.3.0",
+   "binary_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+   "latest_snapshot_id": "snap-20261214T035803-36c16856b7",
+   "runtime_binary": null
+  },
+  "haskinproxy": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-f7216bc47eb8-8fa0f54dc3b3",
+   "declared_version": "1.3.0-i18n.20261206",
+   "binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+   "latest_snapshot_id": "snap-20261214T045621-7108646717",
+   "runtime_binary": null
+  },
+  "hrpauth": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-121ea5003102-3b93959590bf",
+   "declared_version": "0a569656a8fd-1aadb9f3d928",
+   "binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+   "latest_snapshot_id": "snap-20261214T044751-66cb15a98f",
+   "runtime_binary": null
+  },
+  "hrpauth-yggdrasil-api": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "1.3.0",
+   "declared_version": "1.3.0",
+   "binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+   "latest_snapshot_id": "snap-20261214T045425-78288accc5",
+   "runtime_binary": null
+  },
+  "mca-server": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-eb194eb33232-2d2e7ad20f46",
+   "declared_version": "1.11.0",
+   "binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+   "latest_snapshot_id": "snap-20261214T045912-d54fb4dbfd",
+   "runtime_binary": null
+  },
+  "mysql": {
+   "layout": null,
+   "healthy": true,
+   "active_version": null,
+   "declared_version": "",
+   "binary_sha256": null,
+   "latest_snapshot_id": null,
+   "runtime_binary": null
+  },
+  "redis": {
+   "layout": null,
+   "healthy": true,
+   "active_version": null,
+   "declared_version": "",
+   "binary_sha256": null,
+   "latest_snapshot_id": null,
+   "runtime_binary": null
+  },
+  "winnerproxy": {
+   "layout": "flat_runtime_dir",
+   "healthy": true,
+   "active_version": "ci-444187577af5-15b770908f33",
+   "declared_version": "1.3.0-i18n.20261206",
+   "binary_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+   "latest_snapshot_id": "snap-20261214T035543-e0acb77c7a",
+   "runtime_binary": null
+  }
+ },
+ "processes": {
+  "hrpauth": {
+   "project": "hrpauth",
+   "runtime_binary_path": "/www/wwwroot/ha/Armorial",
+   "runtime_binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+   "processes": [
+    {
+     "pid": 377473,
+     "comm": "Armorial",
+     "exe": "/www/wwwroot/ha/Armorial",
+     "cwd": "/www/wwwroot/ha",
+     "exe_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+     "exe_path_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2778",
+     "proc": "Armorial",
+     "pid": 377473
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2778/health",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"de0b6fad8cf0a178\"},\"success\":true}"
+    },
+    {
+     "url": "http://127.0.0.1:2778/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "{\"code\":\"route_not_found\",\"error\":\"route_not_found\",\"message\":\"Not Found\",\"meta\":{\"request_id\":\"45f035a04ea74850\"},\"succ"
+    }
+   ]
+  },
+  "hrpauth-yggdrasil-api": {
+   "project": "hrpauth-yggdrasil-api",
+   "runtime_binary_path": "/www/wwwroot/hay/HAygg",
+   "runtime_binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+   "processes": [
+    {
+     "pid": 378037,
+     "comm": "HAygg",
+     "exe": "/www/wwwroot/hay/HAygg",
+     "cwd": "/www/wwwroot/hay",
+     "exe_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+     "exe_path_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2770",
+     "proc": "HAygg",
+     "pid": 378037
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2770/health",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"d301b0815f4cafa9\"},\"success\":true}"
+    },
+    {
+     "url": "http://127.0.0.1:2770/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "{\"cause\":null,\"error\":\"Not Found\",\"errorMessage\":\"The requested endpoint does not exist.\"}"
+    }
+   ]
+  },
+  "haskinproxy": {
+   "project": "haskinproxy",
+   "runtime_binary_path": "/www/wwwroot/hasp/hasp",
+   "runtime_binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+   "processes": [
+    {
+     "pid": 378459,
+     "comm": "hasp",
+     "exe": "/www/wwwroot/hasp/hasp",
+     "cwd": "/www/wwwroot/hasp",
+     "exe_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+     "exe_path_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2702",
+     "proc": "hasp",
+     "pid": 378459
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2702/health",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"status\":\"ok\"}"
+    },
+    {
+     "url": "http://127.0.0.1:2702/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": ""
+    }
+   ]
+  },
+  "ha-webui-sdkhandler": {
+   "project": "ha-webui-sdkhandler",
+   "runtime_binary_path": "/www/wwwroot/sdkh/sdkhandler",
+   "runtime_binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+   "processes": [
+    {
+     "pid": 378919,
+     "comm": "sdkhandler",
+     "exe": "/www/wwwroot/sdkh/sdkhandler",
+     "cwd": "/www/wwwroot/sdkh",
+     "exe_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+     "exe_path_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2704",
+     "proc": "sdkhandler",
+     "pid": 378919
+    },
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2705",
+     "proc": "sdkhandler",
+     "pid": 378919
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2704/health",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"status\":\"ok\"}"
+    },
+    {
+     "url": "http://127.0.0.1:2704/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found"
+    },
+    {
+     "url": "http://127.0.0.1:2705/health",
+     "kind": "aux",
+     "status": 401,
+     "body_head": "{\"error\":\"Authorization header required\"}"
+    },
+    {
+     "url": "http://127.0.0.1:2705/healthz",
+     "kind": "aux",
+     "status": 401,
+     "body_head": "{\"error\":\"Authorization header required\"}"
+    }
+   ]
+  },
+  "mca-server": {
+   "project": "mca-server",
+   "runtime_binary_path": "/www/wwwroot/mca/mca",
+   "runtime_binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+   "processes": [
+    {
+     "pid": 379189,
+     "comm": "mca",
+     "exe": "/www/wwwroot/mca/mca",
+     "cwd": "/www/wwwroot/mca",
+     "exe_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+     "exe_path_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:9178",
+     "proc": "mca",
+     "pid": 379189
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:9178/api/status",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"success\":true,\"message\":\"MatchCoreArena Server 运行中\",\"data\":{\"version\":\"1.14.0\"},\"meta\":{\"request_id\":\"2a7435d0-ac5b-45"
+    },
+    {
+     "url": "http://127.0.0.1:9178/health",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found"
+    },
+    {
+     "url": "http://127.0.0.1:9178/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found"
+    }
+   ]
+  },
+  "cupbearer-webui": {
+   "project": "cupbearer-webui",
+   "runtime_binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+   "runtime_binary_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+   "processes": [
+    {
+     "pid": 379407,
+     "comm": "cupbearer-webui",
+     "exe": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+     "cwd": "/www/wwwroot/cupbearer-webui",
+     "exe_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+     "exe_path_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2771",
+     "proc": "cupbearer-webui",
+     "pid": 379407
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2771/healthz",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"data\":{\"service\":\"cupbearer-webui\",\"time\":\"2026-12-14T05:24:13Z\"},\"message\":\"ok\",\"success\":true}"
+    },
+    {
+     "url": "http://127.0.0.1:2771/health",
+     "kind": "aux",
+     "status": 503,
+     "body_head": "{\"hint\":\"run npm install \\u0026\\u0026 npm run build in Cupbearer-WebUI/frontend (Cupbearer WebUI)\",\"message\":\"frontend b"
+    }
+   ]
+  },
+  "avalon": {
+   "project": "avalon",
+   "runtime_binary_path": "/www/wwwroot/avl/avalon",
+   "runtime_binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+   "processes": [
+    {
+     "pid": 336291,
+     "comm": "avalon",
+     "exe": "/www/wwwroot/avl/avalon",
+     "cwd": "/www/wwwroot/avl",
+     "exe_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+     "exe_path_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:5124",
+     "proc": "avalon",
+     "pid": 336291
+    },
+    {
+     "proto": "LISTEN",
+     "local_address": "127.0.0.1:5125",
+     "proc": "avalon",
+     "pid": 336291
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:5125/v1/rooms",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"backendId\":\"avalon-backend-a\",\"exactJumpRoomBinding\":true,\"exactRoomBinding\":true,\"exactRoomInstanceBinding\":true,\"gen"
+    },
+    {
+     "url": "http://127.0.0.1:5125/health",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found\n"
+    },
+    {
+     "url": "http://127.0.0.1:5125/healthz",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found\n"
+    },
+    {
+     "url": "http://127.0.0.1:5124/health",
+     "kind": "aux",
+     "status": null,
+     "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+    },
+    {
+     "url": "http://127.0.0.1:5124/healthz",
+     "kind": "aux",
+     "status": null,
+     "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+    }
+   ]
+  },
+  "cascade": {
+   "project": "cascade",
+   "runtime_binary_path": "/www/wwwroot/casc/cascade",
+   "runtime_binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+   "processes": [
+    {
+     "pid": 336485,
+     "comm": "cascade",
+     "exe": "/www/wwwroot/casc/cascade",
+     "cwd": "/www/wwwroot/casc",
+     "exe_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+     "exe_path_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:5123",
+     "proc": "cascade",
+     "pid": 336485
+    },
+    {
+     "proto": "LISTEN",
+     "local_address": "*:8080",
+     "proc": "cascade",
+     "pid": 336485
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:8080/healthz",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"status\":\"ok\"}"
+    },
+    {
+     "url": "http://127.0.0.1:8080/health",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "{\"success\":false,\"code\":\"route_not_found\",\"message\":\"no registered route matched the request\",\"meta\":{\"request_id\":\"98b5"
+    },
+    {
+     "url": "http://127.0.0.1:5123/health",
+     "kind": "aux",
+     "status": null,
+     "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+    },
+    {
+     "url": "http://127.0.0.1:5123/healthz",
+     "kind": "aux",
+     "status": null,
+     "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+    }
+   ]
+  },
+  "ha-cupbearer": {
+   "project": "ha-cupbearer",
+   "runtime_binary_path": "/www/wwwroot/hasd/hasd",
+   "runtime_binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+   "processes": [
+    {
+     "pid": 373133,
+     "comm": "hasd",
+     "exe": "/www/wwwroot/hasd/hasd (deleted)",
+     "cwd": "/www/wwwroot/hasd",
+     "exe_sha256": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398",
+     "exe_path_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda"
+    }
+   ],
+   "listeners": [
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2700",
+     "proc": "hasd",
+     "pid": 373133
+    },
+    {
+     "proto": "LISTEN",
+     "local_address": "*:2780",
+     "proc": "hasd",
+     "pid": 373133
+    }
+   ],
+   "health_probes": [
+    {
+     "url": "http://127.0.0.1:2700/healthz",
+     "kind": "delivery_plan_health",
+     "status": 200,
+     "body_head": "{\"data\":{\"distribution\":{\"enabled\":true,\"role\":\"root\",\"listen\":\"0.0.0.0:2780\"},\"service\":\"ha-cupbearer\",\"time\":\"2026-12-"
+    },
+    {
+     "url": "http://127.0.0.1:2700/health",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "{\"message\":\"route not found\",\"path\":\"/health\",\"success\":false}"
+    },
+    {
+     "url": "http://127.0.0.1:2780/health",
+     "kind": "aux",
+     "status": 404,
+     "body_head": "404 page not found"
+    },
+    {
+     "url": "http://127.0.0.1:2780/healthz",
+     "kind": "aux",
+     "status": 200,
+     "body_head": "{\"node\":\"root\",\"role\":\"root\",\"tier\":0,\"time\":\"2026-12-14T05:24:15Z\"}"
+    }
+   ]
+  }
+ },
+ "task2_self_update_proof": {
+  "published_version": "ci-c822413bec9d-911664265f4d",
+  "published_sha256": "81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723",
+  "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+  "delivery_seq": 13,
+  "disk_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+  "running_exe_sha256": {
+   "373133": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398"
+  },
+  "running_exe_links": {
+   "373133": "/www/wwwroot/hasd/hasd (deleted)"
+  },
+  "three_way_match": false,
+  "verdict": "apply 被拒（400 plan blocked），未产生 run、未重启 hasd：磁盘版 != 新产物，运行版仍是自迁后的内存镜像（磁盘旧版）。"
+ },
+ "labels_note": "文件名 t4-seqN-* 的 N 取自该交付详情 API 的 seq 字段，与任务书 seq→服务 映射逐条一致（见各 -detail-before.json 的 api_seq）。"
+}

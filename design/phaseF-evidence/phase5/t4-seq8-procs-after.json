@@ -1,0 +1,42 @@
+{
+ "project": "mca-server",
+ "runtime_binary_path": "/www/wwwroot/mca/mca",
+ "runtime_binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+ "processes": [
+  {
+   "pid": 379189,
+   "comm": "mca",
+   "exe": "/www/wwwroot/mca/mca",
+   "cwd": "/www/wwwroot/mca",
+   "exe_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:9178",
+   "proc": "mca",
+   "pid": 379189
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:9178/api/status",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"success\":true,\"message\":\"MatchCoreArena Server 运行中\",\"data\":{\"version\":\"1.14.0\"},\"meta\":{\"request_id\":\"cb6d9472-ec45-4f"
+  },
+  {
+   "url": "http://127.0.0.1:9178/health",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "404 page not found"
+  },
+  {
+   "url": "http://127.0.0.1:9178/healthz",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "404 page not found"
+  }
+ ]
+}

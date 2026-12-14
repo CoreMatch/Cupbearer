@@ -1,0 +1,419 @@
+{
+ "hrpauth": {
+  "project": "hrpauth",
+  "runtime_binary_path": "/www/wwwroot/ha/Armorial",
+  "runtime_binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+  "processes": [
+   {
+    "pid": 377473,
+    "comm": "Armorial",
+    "exe": "/www/wwwroot/ha/Armorial",
+    "cwd": "/www/wwwroot/ha",
+    "exe_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+    "exe_path_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2778",
+    "proc": "Armorial",
+    "pid": 377473
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2778/health",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"de0b6fad8cf0a178\"},\"success\":true}"
+   },
+   {
+    "url": "http://127.0.0.1:2778/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "{\"code\":\"route_not_found\",\"error\":\"route_not_found\",\"message\":\"Not Found\",\"meta\":{\"request_id\":\"45f035a04ea74850\"},\"succ"
+   }
+  ]
+ },
+ "hrpauth-yggdrasil-api": {
+  "project": "hrpauth-yggdrasil-api",
+  "runtime_binary_path": "/www/wwwroot/hay/HAygg",
+  "runtime_binary_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+  "processes": [
+   {
+    "pid": 378037,
+    "comm": "HAygg",
+    "exe": "/www/wwwroot/hay/HAygg",
+    "cwd": "/www/wwwroot/hay",
+    "exe_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73",
+    "exe_path_sha256": "8f0ada3b279251c9a3c67806be96e8af5c15c4c4c85a982b373c77b016963a73"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2770",
+    "proc": "HAygg",
+    "pid": 378037
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2770/health",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"d301b0815f4cafa9\"},\"success\":true}"
+   },
+   {
+    "url": "http://127.0.0.1:2770/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "{\"cause\":null,\"error\":\"Not Found\",\"errorMessage\":\"The requested endpoint does not exist.\"}"
+   }
+  ]
+ },
+ "haskinproxy": {
+  "project": "haskinproxy",
+  "runtime_binary_path": "/www/wwwroot/hasp/hasp",
+  "runtime_binary_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+  "processes": [
+   {
+    "pid": 378459,
+    "comm": "hasp",
+    "exe": "/www/wwwroot/hasp/hasp",
+    "cwd": "/www/wwwroot/hasp",
+    "exe_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063",
+    "exe_path_sha256": "87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2702",
+    "proc": "hasp",
+    "pid": 378459
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2702/health",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"status\":\"ok\"}"
+   },
+   {
+    "url": "http://127.0.0.1:2702/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": ""
+   }
+  ]
+ },
+ "ha-webui-sdkhandler": {
+  "project": "ha-webui-sdkhandler",
+  "runtime_binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "runtime_binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+  "processes": [
+   {
+    "pid": 378919,
+    "comm": "sdkhandler",
+    "exe": "/www/wwwroot/sdkh/sdkhandler",
+    "cwd": "/www/wwwroot/sdkh",
+    "exe_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+    "exe_path_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2704",
+    "proc": "sdkhandler",
+    "pid": 378919
+   },
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2705",
+    "proc": "sdkhandler",
+    "pid": 378919
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2704/health",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"status\":\"ok\"}"
+   },
+   {
+    "url": "http://127.0.0.1:2704/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found"
+   },
+   {
+    "url": "http://127.0.0.1:2705/health",
+    "kind": "aux",
+    "status": 401,
+    "body_head": "{\"error\":\"Authorization header required\"}"
+   },
+   {
+    "url": "http://127.0.0.1:2705/healthz",
+    "kind": "aux",
+    "status": 401,
+    "body_head": "{\"error\":\"Authorization header required\"}"
+   }
+  ]
+ },
+ "mca-server": {
+  "project": "mca-server",
+  "runtime_binary_path": "/www/wwwroot/mca/mca",
+  "runtime_binary_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+  "processes": [
+   {
+    "pid": 379189,
+    "comm": "mca",
+    "exe": "/www/wwwroot/mca/mca",
+    "cwd": "/www/wwwroot/mca",
+    "exe_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2",
+    "exe_path_sha256": "5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:9178",
+    "proc": "mca",
+    "pid": 379189
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:9178/api/status",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"success\":true,\"message\":\"MatchCoreArena Server 运行中\",\"data\":{\"version\":\"1.14.0\"},\"meta\":{\"request_id\":\"2a7435d0-ac5b-45"
+   },
+   {
+    "url": "http://127.0.0.1:9178/health",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found"
+   },
+   {
+    "url": "http://127.0.0.1:9178/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found"
+   }
+  ]
+ },
+ "cupbearer-webui": {
+  "project": "cupbearer-webui",
+  "runtime_binary_path": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+  "runtime_binary_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+  "processes": [
+   {
+    "pid": 379407,
+    "comm": "cupbearer-webui",
+    "exe": "/www/wwwroot/cupbearer-webui/cupbearer-webui",
+    "cwd": "/www/wwwroot/cupbearer-webui",
+    "exe_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042",
+    "exe_path_sha256": "fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2771",
+    "proc": "cupbearer-webui",
+    "pid": 379407
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2771/healthz",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"data\":{\"service\":\"cupbearer-webui\",\"time\":\"2026-12-14T05:24:13Z\"},\"message\":\"ok\",\"success\":true}"
+   },
+   {
+    "url": "http://127.0.0.1:2771/health",
+    "kind": "aux",
+    "status": 503,
+    "body_head": "{\"hint\":\"run npm install \\u0026\\u0026 npm run build in Cupbearer-WebUI/frontend (Cupbearer WebUI)\",\"message\":\"frontend b"
+   }
+  ]
+ },
+ "avalon": {
+  "project": "avalon",
+  "runtime_binary_path": "/www/wwwroot/avl/avalon",
+  "runtime_binary_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+  "processes": [
+   {
+    "pid": 336291,
+    "comm": "avalon",
+    "exe": "/www/wwwroot/avl/avalon",
+    "cwd": "/www/wwwroot/avl",
+    "exe_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67",
+    "exe_path_sha256": "fb395f4720b8fb1c79d4ee94cedb6eed4ac1e9b211ffd7c6b8b8159bd59bee67"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:5124",
+    "proc": "avalon",
+    "pid": 336291
+   },
+   {
+    "proto": "LISTEN",
+    "local_address": "127.0.0.1:5125",
+    "proc": "avalon",
+    "pid": 336291
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:5125/v1/rooms",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"backendId\":\"avalon-backend-a\",\"exactJumpRoomBinding\":true,\"exactRoomBinding\":true,\"exactRoomInstanceBinding\":true,\"gen"
+   },
+   {
+    "url": "http://127.0.0.1:5125/health",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found\n"
+   },
+   {
+    "url": "http://127.0.0.1:5125/healthz",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found\n"
+   },
+   {
+    "url": "http://127.0.0.1:5124/health",
+    "kind": "aux",
+    "status": null,
+    "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+   },
+   {
+    "url": "http://127.0.0.1:5124/healthz",
+    "kind": "aux",
+    "status": null,
+    "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+   }
+  ]
+ },
+ "cascade": {
+  "project": "cascade",
+  "runtime_binary_path": "/www/wwwroot/casc/cascade",
+  "runtime_binary_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+  "processes": [
+   {
+    "pid": 336485,
+    "comm": "cascade",
+    "exe": "/www/wwwroot/casc/cascade",
+    "cwd": "/www/wwwroot/casc",
+    "exe_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c",
+    "exe_path_sha256": "183d664b70fc01437f62f45c8905fb3b43e4014096726dda131217ec4d23fe6c"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:5123",
+    "proc": "cascade",
+    "pid": 336485
+   },
+   {
+    "proto": "LISTEN",
+    "local_address": "*:8080",
+    "proc": "cascade",
+    "pid": 336485
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:8080/healthz",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"status\":\"ok\"}"
+   },
+   {
+    "url": "http://127.0.0.1:8080/health",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "{\"success\":false,\"code\":\"route_not_found\",\"message\":\"no registered route matched the request\",\"meta\":{\"request_id\":\"98b5"
+   },
+   {
+    "url": "http://127.0.0.1:5123/health",
+    "kind": "aux",
+    "status": null,
+    "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+   },
+   {
+    "url": "http://127.0.0.1:5123/healthz",
+    "kind": "aux",
+    "status": null,
+    "error": "ConnectionResetError:[Errno 104] Connection reset by peer"
+   }
+  ]
+ },
+ "ha-cupbearer": {
+  "project": "ha-cupbearer",
+  "runtime_binary_path": "/www/wwwroot/hasd/hasd",
+  "runtime_binary_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda",
+  "processes": [
+   {
+    "pid": 373133,
+    "comm": "hasd",
+    "exe": "/www/wwwroot/hasd/hasd (deleted)",
+    "cwd": "/www/wwwroot/hasd",
+    "exe_sha256": "40cdaa083e6a226d33be80e0bd6abe584dd8e9b8d8477fdbc504cb598765c398",
+    "exe_path_sha256": "c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda"
+   }
+  ],
+  "listeners": [
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2700",
+    "proc": "hasd",
+    "pid": 373133
+   },
+   {
+    "proto": "LISTEN",
+    "local_address": "*:2780",
+    "proc": "hasd",
+    "pid": 373133
+   }
+  ],
+  "health_probes": [
+   {
+    "url": "http://127.0.0.1:2700/healthz",
+    "kind": "delivery_plan_health",
+    "status": 200,
+    "body_head": "{\"data\":{\"distribution\":{\"enabled\":true,\"role\":\"root\",\"listen\":\"0.0.0.0:2780\"},\"service\":\"ha-cupbearer\",\"time\":\"2026-12-"
+   },
+   {
+    "url": "http://127.0.0.1:2700/health",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "{\"message\":\"route not found\",\"path\":\"/health\",\"success\":false}"
+   },
+   {
+    "url": "http://127.0.0.1:2780/health",
+    "kind": "aux",
+    "status": 404,
+    "body_head": "404 page not found"
+   },
+   {
+    "url": "http://127.0.0.1:2780/healthz",
+    "kind": "aux",
+    "status": 200,
+    "body_head": "{\"node\":\"root\",\"role\":\"root\",\"tier\":0,\"time\":\"2026-12-14T05:24:15Z\"}"
+   }
+  ]
+ }
+}

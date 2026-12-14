@@ -1,0 +1,366 @@
+{
+ "deliveries": [
+  {
+   "seq": 13,
+   "delivery_id": "ci-265e494906d52c2f6647efaf9a9704a71a2a80b0",
+   "services": [
+    "ha-cupbearer"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:82f400d70865 has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+   "plan_digest": "sha256:82f400d7086553db3985cf3a27fc7c3a72aa09df5fcdedff9f958e1577825fc8",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-cupbearer",
+     "detail": "artifact ha-cupbearer/ci@ci-c822413bec9d-911664265f4d resolves from the upstream with digest sha256:81d1e835b9a1f2a799e4753fdb1090462c64cb30c6cb4e221841f744f0bbd723 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T05:09:56.161920646Z"
+  },
+  {
+   "seq": 12,
+   "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+   "services": [
+    "cascade"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:9d13575c29f5 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+   "plan_digest": "sha256:9d13575c29f5438296f1fc9cbe98f3551f4e379f2733409e5bf8b0bb80e3a5a7",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-cascade",
+     "detail": "artifact cascade/ci@ci-0f3f3d1eafe8-2936142cc844 resolves from the upstream with digest sha256:8925b387552fc2dbb93bf461eabdbed6fa19b757356fda6b835a9590f8765a97 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:30.85275175Z"
+  },
+  {
+   "seq": 11,
+   "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+   "services": [
+    "ha-cupbearer"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:3f04d3d629cf has 1 blocker(s); the adapter cannot express or satisfy them: preflight-self-update: deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no health/smoke from the old process); deploy it alone and re-run any pending projects afterwards",
+   "plan_digest": "sha256:3f04d3d629cfe4d78f7d35372fe5d51e228882dbd1ae308a6b3b098fa68636d8",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-cupbearer",
+     "detail": "artifact ha-cupbearer/ci@ci-a8ad4a030efd-c12d838b9bbb resolves from the upstream with digest sha256:c71f69b8e03e0552b6bb66e8ce08002dcf7f986861395362654794e8ed564bda (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:40.393947107Z"
+  },
+  {
+   "seq": 10,
+   "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+   "services": [
+    "cupbearer-webui"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:f762b1ab4694d849e590c464fcab7e522377f4f37c3a20b76386825d251d3fbf",
+   "plan_baseline": "delivery:ci-6c882065b2145339ff98a617952dd9079247026d@seq8",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-cupbearer-webui",
+     "detail": "artifact cupbearer-webui/ci@ci-a68403d5ad12-81e40002e01c resolves from the upstream with digest sha256:fac61801cbbff26580a4c2894737b89688c20e7aec9b2fa2a003cff1f780a042 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:f762b1ab4694d849e590c464fcab7e522377f4f37c3a20b76386825d251d3fbf",
+    "approved_at": "2026-12-14T04:59:57.995081924Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:17:49.945214897Z"
+  },
+  {
+   "seq": 9,
+   "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+   "services": [
+    "avalon"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_plan_blocked",
+   "pending_reason": "plan sha256:bc42bd16f344 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+   "plan_digest": "sha256:bc42bd16f34400356c5562fc03fbf6a7514c369c5ae7b6aab45f38a8710a24f1",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-avalon",
+     "detail": "artifact avalon/ci@ci-19e4f54e4622-55add7b37139 resolves from the upstream with digest sha256:6abd8b26433f43aec05ebe13f7d0843ede3bad7ce356883dc657014d05ade03d (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:17:59.578561838Z"
+  },
+  {
+   "seq": 8,
+   "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+   "services": [
+    "mca-server"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5",
+   "plan_baseline": "delivery:ci-84457f3521f15cfcd00f8828dcd7277598cd8db7@seq6",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-mca-server",
+     "detail": "artifact mca/ci@ci-eb194eb33232-2d2e7ad20f46 resolves from the upstream with digest sha256:5d0525a83d87d57fe742d452eeb1893adb03a83a4cdc9d454353211fb91477e2 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:99dd8bf2e23ad6a32583ce1b9a01bb409b792e03cdb11ba35d626f665218f2c5",
+    "approved_at": "2026-12-14T04:58:41.130040281Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:09.158727636Z"
+  },
+  {
+   "seq": 7,
+   "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+   "services": [
+    "winnerproxy"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:c56c39a24d6aa25c898381398f46acc8b2c80805538c5054205b63df6af307ef",
+   "plan_baseline": "none",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-winnerproxy",
+     "detail": "artifact winnerproxy/ci@ci-444187577af5-15b770908f33 resolves from the upstream with digest sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:c56c39a24d6aa25c898381398f46acc8b2c80805538c5054205b63df6af307ef",
+    "approved_at": "2026-12-14T03:55:28.457693308Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:18.748554608Z"
+  },
+  {
+   "seq": 6,
+   "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+   "services": [
+    "ha-webui-sdkhandler"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0",
+   "plan_baseline": "delivery:ci-789175a23d08dc534af4d5979ad6cfb632363a11@seq5",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-ha-webui-sdkhandler",
+     "detail": "artifact sdkhandler/ci@ci-84263619f263-b94b14e5e432 resolves from the upstream with digest sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0",
+    "approved_at": "2026-12-14T04:57:18.916604435Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:28.494217876Z"
+  },
+  {
+   "seq": 5,
+   "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+   "services": [
+    "haskinproxy"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2",
+   "plan_baseline": "delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-haskinproxy",
+     "detail": "artifact hasp/ci@ci-f7216bc47eb8-8fa0f54dc3b3 resolves from the upstream with digest sha256:87901198c0da7e668ae14160fdbb10de1f1da2f5d46f267aaaf74b07d90dc063 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:ef50a32ffb91af51128e8a761304fccae486bfe6252333ae5cd054064286d0c2",
+    "approved_at": "2026-12-14T04:55:50.69640243Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:38.096894289Z"
+  },
+  {
+   "seq": 4,
+   "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+   "services": [
+    "haskinlib"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:ba965b97a819441025f5e3da411d26f62394fa7665f17e51a77926e9ee9bbded",
+   "plan_baseline": "delivery:ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6@seq7",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-haskinlib",
+     "detail": "artifact hasl/ci@ci-4211300bbdfa-461505bab223 resolves from the upstream with digest sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:ba965b97a819441025f5e3da411d26f62394fa7665f17e51a77926e9ee9bbded",
+    "approved_at": "2026-12-14T03:57:48.213285087Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:47.632811954Z"
+  },
+  {
+   "seq": 3,
+   "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+   "services": [
+    "hrpauth-yggdrasil-api"
+   ],
+   "state": "failed",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_apply_failed",
+   "pending_reason": "step verify-health-hrpauth-yggdrasil-api failed: pipeline step restart failed after the switch: restart: panelguard: start_failed (面板 start_project 失败: Startup failure:<br>JOIN `haygg_profiles` p ON p.account_id = pk.account_id AND p.is_default = 'yes'<br>SET pk.profile_id = p.id;<br><br>ALTER TABLE `haygg_profile_keys`<br>  DROP FOREIGN KEY `profile_keys_ibfk_1`,<br>  DROP INDEX `uk_profile_keys_account_id`,<br>  DROP COLUMN `account_id`,<br>  MODIFY COLUMN `profile_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,<br>  ADD UNIQUE KEY `uk_profile_keys_profile_id` (`profile_id`),<br>  ADD CONSTRAINT `profile_keys_ibfk_2` FOREIGN KEY (`profile_id`) REFERENCES `haygg_profiles` (`id`) ON DELETE CASCADE;<br><br>-- Retire the account-level identity columns.<br>ALTER TABLE `haygg_accounts`<br>  DROP INDEX `uk_accounts_mojang_uuid`,<br>  DROP COLUMN `mojang_uuid`,<br>  DROP COLUMN `mbe`,<br>  DROP COLUMN `skin_sync`,<br>  DROP COLUMN `skin_sync_mark`;<br> (details: Error 1091 (42000): Can't DROP FOREIGN KEY `profile_keys_ibfk_1`; check that it exists))",
+   "plan_digest": "sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f",
+   "plan_baseline": "delivery:ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6@seq2",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth-yggdrasil-api",
+     "detail": "artifact haygg/ci@ci-23ebd484a8cb-280f227b1c04 resolves from the upstream with digest sha256:8b952ecf9ec639f0090726d3018030a362cfb996e79ca3c09a9cdd566541d7f1 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:7954401de773dad686ce5be5c90228580eedfb6b95f691c33b5cce0fcc642c6f",
+    "approved_at": "2026-12-14T04:53:54.644353528Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:18:57.226760019Z"
+  },
+  {
+   "seq": 2,
+   "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+   "services": [
+    "hrpauth"
+   ],
+   "state": "applied",
+   "policy_decision": "wait",
+   "pending_reason_code": null,
+   "pending_reason": null,
+   "plan_digest": "sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434",
+   "plan_baseline": "delivery:ci-b8b96f696e382b3b73aca43a53959c9e28709b0e@seq4",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth",
+     "detail": "artifact hrpauth/ci@ci-121ea5003102-3b93959590bf resolves from the upstream with digest sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": true,
+    "plan_digest": "sha256:17b2e2f62597a08e6de2caea99a698313fd09cce26f2e69b14c7e03f1cff3434",
+    "approved_at": "2026-12-14T04:47:20.019006868Z",
+    "approved_by": "127.0.0.1"
+   },
+   "discovered_at": "2026-12-14T03:19:06.749900038Z"
+  },
+  {
+   "seq": 1,
+   "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+   "services": [
+    "hrpauth"
+   ],
+   "state": "pending-approval",
+   "policy_decision": "wait",
+   "pending_reason_code": "delivery_awaiting_approval",
+   "pending_reason": "plan sha256:d4c8d383d2d9 derived; waiting for an approval call that carries this plan_digest",
+   "plan_digest": "sha256:d4c8d383d2d9d2d390393db751d25728a94b5136885b45c577868feabd9c75e7",
+   "plan_baseline": "delivery:ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab@seq10",
+   "plan_blockers": null,
+   "steps_not_ok": [],
+   "artifact_steps": [
+    {
+     "step": "verify-artifact-hrpauth",
+     "detail": "artifact hrpauth/ci@ci-121ea5003102-3b93959590bf resolves from the upstream with digest sha256:1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6 (signature chain verified)"
+    }
+   ],
+   "approval": {
+    "required": true,
+    "approved": false
+   },
+   "discovered_at": "2026-12-14T03:19:16.303577367Z"
+  }
+ ]
+}

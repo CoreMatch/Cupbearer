@@ -1,0 +1,231 @@
+{
+ "seq": 6,
+ "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+ "tag_prefix": "t4-seq6",
+ "detail_http_before": 200,
+ "state_before": "pending-approval",
+ "services": [
+  "ha-webui-sdkhandler"
+ ],
+ "pinned_version": "ci-84263619f263-b94b14e5e432",
+ "pinned_sha256": "sha256:c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+ "switch_detail": "current: 1.3.0 -> ci-84263619f263-b94b14e5e432 (artifact sdkhandler/ci@ci-84263619f263-b94b14e5e432 sha256:c70d16d91c9f, pinned by delivery ci-84457f3521f15cfcd00f8828dcd7277598cd8db7)",
+ "blockers_in_plan": [],
+ "plan_digest_used": "sha256:c574619b7153b129d1d2a6a96b76a9a8d1049f818ad860807098655122737d33",
+ "approve_http": 409,
+ "approve_409_retries": 1,
+ "approve_409_new_digest": "sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0",
+ "approve_http_final": 200,
+ "approve_body": "{\"data\":{\"delivery_id\":\"ci-84457f3521f15cfcd00f8828dcd7277598cd8db7\",\"seq\":6,\"environment\":\"production\",\"issued_at\":\"2026-12-14T00:53:05Z\",\"discovered_at\":\"2026-12-14T03:18:28.494217876Z\",\"state\":\"approved\",\"policy_decision\":\"wait\",\"matched_rule\":\"prod-ci-manual-approve\",\"services\":[\"ha-webui-sdkhandler\"],\"plan\":{\"plan_digest\":\"sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0\",\"baseline\":\"delivery:ci-789175a23d08dc534af4d5979ad6cfb632363a11@seq5\",\"policy_version\":\"sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8\",\"created_at\":\"2026-12-14T04:57:13.0",
+ "runs_seen_before": [
+  "20261206-145421",
+  "20261206-145449",
+  "20261206-145550-rb"
+ ],
+ "preflight_before": {
+  "http": 200,
+  "blockers": 0,
+  "warnings": 1
+ },
+ "pre_pids": [
+  334065
+ ],
+ "pre_exe_sha": {
+  "334065": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade"
+ },
+ "pre_ports": [
+  "*:2704",
+  "*:2705"
+ ],
+ "pre_health": [
+  [
+   "http://127.0.0.1:2704/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2704/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:2705/health",
+   401
+  ],
+  [
+   "http://127.0.0.1:2705/healthz",
+   401
+  ]
+ ],
+ "accounting_before": {
+  "project": "ha-webui-sdkhandler",
+  "kind": "service",
+  "group": "build",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0",
+  "active_version": "1.3.0",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "binary_sha256": "53d7f0c2c8857533ab41c3903b59c9b162f53410e6306abf323e0e589bf71ade",
+  "protected_paths": [
+   "config.yaml",
+   "state",
+   "artifacts"
+  ],
+  "rollback_available": false,
+  "rollback_reason_code": "run_rollback_no_retained_release",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "apply_http": 202,
+ "apply_body": "{\"data\":{\"id\":\"20261214-045746\",\"plan_digest\":\"sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0\",\"state\":\"running\",\"started_at\":\"2026-12-14T04:57:46.110077652Z\",\"notes\":[\"preconditions re-validated before execution against plan sha256:5fbc045a5aceb3cdcee8cbbccf911be623f563968fa10aebfd0f77f84aeca2c0\"]},\"message\":\"apply started\",\"success\":true}",
+ "run_id_apply_response": "20261214-045746",
+ "run_id": "20261214-045746",
+ "run_state": "done",
+ "run_polls": 8,
+ "run_finished_at": "2026-12-14T04:58:00.110899784Z",
+ "run_options": {
+  "projects": [
+   "ha-webui-sdkhandler"
+  ],
+  "target_versions": {
+   "ha-webui-sdkhandler": "ci-84263619f263-b94b14e5e432"
+  }
+ },
+ "run_results": {
+  "ha-webui-sdkhandler": {
+   "outcome": "deployed",
+   "detail": "version ci-84263619f263-b94b14e5e432 active and healthy (flat runtime dir)",
+   "declared_version": "1.3.0",
+   "active_version": "ci-84263619f263-b94b14e5e432",
+   "snapshot_ids": null,
+   "steps": [
+    {
+     "name": "resolve",
+     "ok": true,
+     "detail": "grail sdkhandler/ci -> version ci-84263619f263-b94b14e5e432"
+    },
+    {
+     "name": "artifact",
+     "ok": true,
+     "detail": "stage grail into cupbearer storage (sha256 c70d16d91c9f, changed=true)"
+    },
+    {
+     "name": "snapshot",
+     "ok": true,
+     "detail": "baseline snap-20261214T045749-ce95d3f7db captured from 3 protected path(s)"
+    },
+    {
+     "name": "verify-unit",
+     "ok": true,
+     "detail": "runtime dir /www/wwwroot/sdkh"
+    },
+    {
+     "name": "activate",
+     "ok": true,
+     "detail": "sdkhandler -> installed (same-volume rename, previous 1.3.0)"
+    },
+    {
+     "name": "ensure-script",
+     "ok": true,
+     "detail": "skipped (panel guard owns the launcher)"
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "detail": "restart via panel guard ha_webui_sdkhandler (pid 378919)"
+    },
+    {
+     "name": "health",
+     "ok": true,
+     "detail": "probe until healthy"
+    },
+    {
+     "name": "smoke",
+     "ok": true,
+     "detail": "1 smoke check(s)"
+    },
+    {
+     "name": "prune-storage-releases",
+     "ok": true,
+     "detail": "cupbearer storage keeps ci-84263619f263-b94b14e5e432, 1.3.0"
+    }
+   ]
+  }
+ },
+ "post_pids": [
+  378919
+ ],
+ "post_exe_sha": {
+  "378919": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f"
+ },
+ "post_ports": [
+  "*:2704",
+  "*:2705"
+ ],
+ "post_health": [
+  [
+   "http://127.0.0.1:2704/health",
+   200
+  ],
+  [
+   "http://127.0.0.1:2704/healthz",
+   404
+  ],
+  [
+   "http://127.0.0.1:2705/health",
+   401
+  ],
+  [
+   "http://127.0.0.1:2705/healthz",
+   401
+  ]
+ ],
+ "post_runtime_binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+ "healthy_after": "13/13",
+ "accounting_after": {
+  "project": "ha-webui-sdkhandler",
+  "kind": "service",
+  "group": "build",
+  "manager": "aapanel",
+  "foreign": false,
+  "declared_version": "1.3.0",
+  "active_version": "ci-84263619f263-b94b14e5e432",
+  "runtime_dir": "/www/wwwroot/sdkh",
+  "layout": "flat_runtime_dir",
+  "binary_path": "/www/wwwroot/sdkh/sdkhandler",
+  "binary_sha256": "c70d16d91c9ff35c4197f67ab310b493f3cc00254e6a89edee5e8fa60270db3f",
+  "protected_paths": [
+   "config.yaml",
+   "state",
+   "artifacts"
+  ],
+  "rollback_available": true,
+  "latest_snapshot_id": "snap-20261214T045749-ce95d3f7db",
+  "backend": "ordinary_dir",
+  "maintenance_window": {
+   "configured": false,
+   "enabled": false,
+   "state": "unconfigured"
+  },
+  "healthy": true
+ },
+ "exe_matches_pinned": true,
+ "state_after": "applied",
+ "preflight_after": {
+  "http": 200,
+  "blockers": [],
+  "warnings": [
+   "{\"project\": \"ha-cupbearer\", \"name\": \"self-update\", \"level\": \"warning\", \"ok\": false, \"detail\": \"deploying this project restarts the orchestrator itself: the run closes in place at the restart step (no "
+  ]
+ },
+ "outcome": "applied",
+ "pinned_step_name": "verify-artifact-ha-webui-sdkhandler",
+ "switch_step_detail": "current: 1.3.0 -> ci-84263619f263-b94b14e5e432 (artifact sdkhandler/ci@ci-84263619f263-b94b14e5e432 sha256:c70d16d91c9f, pinned by delivery ci-84457f3521f15cfcd00f8828dcd7277598cd8db7)",
+ "accounting_binary_matches_pinned": true
+}

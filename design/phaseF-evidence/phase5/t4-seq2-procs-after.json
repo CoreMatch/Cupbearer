@@ -1,0 +1,36 @@
+{
+ "project": "hrpauth",
+ "runtime_binary_path": "/www/wwwroot/ha/Armorial",
+ "runtime_binary_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6",
+ "processes": [
+  {
+   "pid": 377473,
+   "comm": "Armorial",
+   "exe": "/www/wwwroot/ha/Armorial",
+   "cwd": "/www/wwwroot/ha",
+   "exe_sha256": "1aadb9f3d9288352cd5be4fbab19088f71826739935579d9314cd9dbb8ea55c6"
+  }
+ ],
+ "listeners": [
+  {
+   "proto": "LISTEN",
+   "local_address": "*:2778",
+   "proc": "Armorial",
+   "pid": 377473
+  }
+ ],
+ "health_probes": [
+  {
+   "url": "http://127.0.0.1:2778/health",
+   "kind": "delivery_plan_health",
+   "status": 200,
+   "body_head": "{\"data\":{\"status\":\"ok\"},\"message\":\"ok\",\"meta\":{\"request_id\":\"912525120b8bf24f\"},\"success\":true}"
+  },
+  {
+   "url": "http://127.0.0.1:2778/healthz",
+   "kind": "aux",
+   "status": 404,
+   "body_head": "{\"code\":\"route_not_found\",\"error\":\"route_not_found\",\"message\":\"Not Found\",\"meta\":{\"request_id\":\"77d0341b81a06ecd\"},\"succ"
+  }
+ ]
+}
