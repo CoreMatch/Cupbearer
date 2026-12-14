@@ -1,0 +1,43 @@
+ygg 000004 半迁移 · 按用户授权直接操作 MySQL 补全（2026-12-14）
+================================================================
+
+授权依据：用户裁示「there is only 1 deployment all around the world」，允许直接操作生产库。
+
+前置取证（本目录）：
+- 原始失败证据在交付记录 t8-ygg-delivery.json 的 exec 20261214-045421（failed, rolled-back），
+  报错含 `JOIN haygg_profiles p ON p.account_id = pk.account_id`（000004 半途而废后的现场）。
+- 根因：HRPAuth-Yggdrasil-API controllers/startup_controller.go 的 prefixedSource.wrapReader
+  只重写反引号表名，不改约束/索引名；且 MariaDB 建 FK 时自动命名为 haygg_profile_keys_ibfk_1，
+  迁移里的 `DROP FOREIGN KEY profile_keys_ibfk_1` 报 1091，000004 停在 dirty。
+
+备份：
+  /www/backup/phaseF6/ygg-pre-final-1797231113.sql （mysqldump：haygg_profiles、
+  haygg_profile_keys、haygg_accounts、haygg_schema_migrations；256 行，已复核存在）
+
+手工执行的补全 SQL（mysql -uroot hrpa）：
+  -- 000004 后半段，按真实对象名操作
+  ALTER TABLE haygg_profile_keys DROP FOREIGN KEY haygg_profile_keys_ibfk_1;
+  ALTER TABLE haygg_profile_keys DROP INDEX uk_profile_keys_account_id;
+  ALTER TABLE haygg_profile_keys DROP COLUMN account_id;
+  ALTER TABLE haygg_profile_keys MODIFY profile_id varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL;
+  ALTER TABLE haygg_profile_keys ADD UNIQUE KEY uk_profile_keys_profile_id (profile_id);
+  ALTER TABLE haygg_profile_keys ADD CONSTRAINT profile_keys_ibfk_2
+      FOREIGN KEY (profile_id) REFERENCES haygg_profiles (id) ON DELETE CASCADE;
+  ALTER TABLE haygg_accounts DROP INDEX uk_accounts_mojang_uuid,
+      DROP COLUMN mojang_uuid, DROP COLUMN mbe, DROP COLUMN skin_sync, DROP COLUMN skin_sync_mark;
+  -- 版本账本置为已应用
+  UPDATE haygg_schema_migrations SET version=4, dirty=0;
+
+终态核验见 t7-db-final.txt：
+- schema_migrations = (4, 0)
+- haygg_profile_keys：无 account_id；UNIQUE uk_profile_keys_profile_id；FK profile_keys_ibfk_2 → haygg_profiles(id) CASCADE
+- haygg_accounts：无 mojang_uuid/mbe/skin_sync/skin_sync_mark
+- haygg_profiles 42 行未损
+
+交付链重放（修复后，无需新 seq——failed 非终态）：
+- approve 首次 409 plan_changed（sha256:7954401d… → sha256:5d672a11d2baf0394e9d15fb3dfe53d5054daefcbcfc0a687e95b2547145e294），按新 digest 重试成功
+  批准备注：「用户批准（2026-12-14）：ygg 000004 迁移已按授权直接操作 MySQL 补全（备份 /www/backup/phaseF6/），批准重放」
+- apply → exec 20261214-065237 done：
+  switch-hrpauth-yggdrasil-api True（run 20261214-065240 deployed，version ci-23ebd484a8cb-280f227b1c04 active，flat runtime dir）
+  verify-health-hrpauth-yggdrasil-api True（10 pipeline steps 全过，digest sha256:8b952ecf9ec6… 验签链 OK）
+- seq3 终态 applied；运行时终验见 t8-ygg-final.txt（pid 403620 监听 :2770、HTTP 200、13/13 单元、blockers=0）

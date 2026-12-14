@@ -1,0 +1,38 @@
+=== t9 void 5 pending deliveries 2026-12-14T06:58:50+00:00 ===
+ci-a6515a75518c256a769897f19dcc65a9b867a7f9 seq 1 state_before pending-approval
+  -> written rejected
+ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee seq 9 state_before pending-approval
+  -> written rejected
+ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75 seq 11 state_before pending-approval
+  -> written rejected
+ci-3a574570a656a04feeed99d71e0ca83bbb88a21a seq 12 state_before pending-approval
+  -> written rejected
+ci-265e494906d52c2f6647efaf9a9704a71a2a80b0 seq 13 state_before pending-approval
+  -> written rejected
+--- wait 40s for discovery refresh to settle ---
+--- recheck records after refresh ---
+ci-a6515a75518c2 state rejected decision reject
+ci-b5bdaef65255a state rejected decision reject
+ci-9931e90fbebc2 state rejected decision reject
+ci-3a574570a656a state rejected decision reject
+ci-265e494906d52 state rejected decision reject
+--- live list state distribution ---
+total 18 {'applied': 11, 'failed': 2, 'rejected': 5}
+ seq 18 applied ci-02b00d079ea71b47f
+ seq 17 applied ci-7d678da77393d4287
+ seq 16 applied ci-40ad4f2511a28aeaf
+ seq 15 failed ci-ec93c5a1ade24a9a4
+ seq 14 failed ci-d8143b1e2c11bcddd
+ seq 13 rejected ci-265e494906d52c2f6
+ seq 12 rejected ci-3a574570a656a04fe
+ seq 11 rejected ci-9931e90fbebc28f50
+ seq 10 applied ci-147db9b567e441c1c
+ seq 9 rejected ci-b5bdaef65255a164f
+ seq 8 applied ci-6c882065b2145339f
+ seq 7 applied ci-9fb7adb1458cdae8a
+ seq 6 applied ci-84457f3521f15cfcd
+ seq 5 applied ci-789175a23d08dc534
+ seq 4 applied ci-b8b96f696e382b3b7
+ seq 3 applied ci-c1716899c28469ec6
+ seq 2 applied ci-fe3002fb2f535ac85
+ seq 1 rejected ci-a6515a75518c256a7
