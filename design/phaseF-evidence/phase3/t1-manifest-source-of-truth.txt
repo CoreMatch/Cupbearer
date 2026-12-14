@@ -1,0 +1,21 @@
+第三段 T1：以仓内 deploy-manifest.yaml 为单一事实源补齐 protected_paths / timeout / panel 后的提交与门禁
+
+== 各仓原子提交（project branch commit）==
+hrpauth/Armorial-Core main 2dfb0ef
+hrpauth/HRPAuth-Yggdrasil-API main 9d1c77f
+hrpauth/HASkinLib main 3f32375
+hrpauth/HASkinProxy 10426 559ffca
+hrpauth/HA-WebUI-SDKHandler main 2c12d95
+hrpauth/WinnerProxy main 768fea0
+matchcore/MatchCoreArena-Server main 634d551
+matchcore/MatchCoreArena-VelocityGate main 747afa5
+matchcore/BedwarsRel-MCA master 6eb3061c
+rw/Avalon main 5c79ab5
+rw/Cascade main d94d1e8
+maintanance/Cupbearer main 854cb9c
+maintanance/Cupbearer-WebUI main 00179ec
+
+== 门禁 grail ci --validate-only ==
+汇总 rc 分布: {'0': 13}
+失败行(FAIL/rc=1): 0
+尾行: cupbearer-webui  validated     commit a68403d5ad122850bce0ebf8467a65182a2bef0c identity 324f7054d334 version ci-a68403d5ad12-324f7054d334-dirty

@@ -1,0 +1,329 @@
+{
+ "haskinlib": {
+  "delivery": {
+   "approval": {
+    "approved": true,
+    "approved_at": "2026-12-14T02:53:17.284320078Z",
+    "approved_by": "127.0.0.1",
+    "comment": null,
+    "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1"
+   },
+   "baseline": "delivery:ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6@seq7",
+   "blockers": 0,
+   "matched_rule": "prod-ci-manual-approve",
+   "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1",
+   "policy_decision": "wait",
+   "seq": 4,
+   "state": "applied",
+   "steps": 21
+  },
+  "download": {
+   "bytes": 1089,
+   "headers": {
+    "Content-Disposition": "attachment; filename=\"haskinlib-snap-20261214T025715-6d6e685015.tar.gz\"",
+    "Content-Type": "application/gzip",
+    "X-Snapshot-Logical-Bytes": "534"
+   },
+   "sha256": "180dd052deb32696139443563034795381bdb6e74f2d25baaad486559f98ddfa"
+  },
+  "exe_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+  "exe_size": 24150178,
+  "execution": {
+   "finished_at": null,
+   "id": null,
+   "notes": null,
+   "started_at": null,
+   "state": null
+  },
+  "health": [
+   200,
+   54
+  ],
+  "listen": "LISTEN 0      4096               *:2701             *:*    users:((\"hasl\",pid=353454,fd=7))",
+  "manifest_digest_check": {
+   "absent_paths": null,
+   "backend": "ordinary_dir",
+   "baseline_version": "",
+   "catalogue_digest": "sha256:4cbfaa5e10d8fa6fb5818464dbf4fe486ca115986266c652fe2d1ea8c921e3d6",
+   "catalogue_match": true,
+   "consistency": "live_copy",
+   "entries": [
+    {
+     "match": true,
+     "recomputed": "de25cde21dc78bc4250ebda4df9f2bdedf25662de93ce6454e3c9f5804b65400",
+     "recorded": "de25cde21dc78bc4250ebda4df9f2bdedf25662de93ce6454e3c9f5804b65400",
+     "rel": "config.yaml",
+     "size": 534
+    }
+   ],
+   "manifest_baseline_digest": "sha256:4cbfaa5e10d8fa6fb5818464dbf4fe486ca115986266c652fe2d1ea8c921e3d6",
+   "match": true,
+   "protected_paths": [
+    "config.yaml",
+    "data"
+   ],
+   "recomputed": "sha256:4cbfaa5e10d8fa6fb5818464dbf4fe486ca115986266c652fe2d1ea8c921e3d6"
+  },
+  "snapshot_detail": {
+   "audit": {},
+   "availability": "available",
+   "backend": "ordinary_dir",
+   "baseline_digest": "sha256:4cbfaa5e10d8fa6fb5818464dbf4fe486ca115986266c652fe2d1ea8c921e3d6",
+   "capture": {
+    "captured_entries": 4,
+    "consistency": "live_copy",
+    "symlinks_recorded": 0
+   },
+   "created_at": "2026-12-14T02:57:15.385149385Z",
+   "delete_available": true,
+   "download_available": true,
+   "logical_size": 534,
+   "project": "haskinlib",
+   "protected_paths": [
+    "config.yaml",
+    "data"
+   ],
+   "restore": {
+    "metadata_preserved": [
+     "mode",
+     "symlinks",
+     "entry_digest",
+     "ownership"
+    ],
+    "requires_writer_gate": true,
+    "source_platform": "linux/amd64"
+   },
+   "scope": {
+    "root_label": "runtime_dir"
+   },
+   "snapshot_id": "snap-20261214T025715-6d6e685015",
+   "source_run": "20261214-025714",
+   "target": "www"
+  },
+  "snapshots": [
+   {
+    "availability": "available",
+    "baseline_digest": "sha256:4cbfaa5e10d8fa6fb5818464dbf4fe486ca115986266c652fe2d1ea8c921e3d6",
+    "created_at": "2026-12-14T02:57:15.385149385Z",
+    "delete_available": true,
+    "download_available": true,
+    "logical_size": 534,
+    "project": "haskinlib",
+    "protected_paths": [
+     "config.yaml",
+     "data"
+    ],
+    "snapshot_id": "snap-20261214T025715-6d6e685015",
+    "source_run": "20261214-025714",
+    "target": "www"
+   }
+  ],
+  "status": {
+   "active_version": "ci-4211300bbdfa-461505bab223",
+   "binary_path": "/www/wwwroot/sl/hasl",
+   "binary_sha256": "0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+   "declared_version": "1.3.0",
+   "foreign": false,
+   "group": "satellite",
+   "healthy": true,
+   "kind": "service",
+   "latest_snapshot_id": "snap-20261214T025715-6d6e685015",
+   "layout": "flat_runtime_dir",
+   "maintenance_window": {
+    "configured": false,
+    "enabled": false,
+    "state": "unconfigured"
+   },
+   "manager": "aapanel",
+   "project": "haskinlib",
+   "protected_paths": [
+    "config.yaml",
+    "data"
+   ],
+   "rollback_available": false,
+   "rollback_reason_code": "run_rollback_no_retained_release",
+   "runtime_dir": "/www/wwwroot/sl"
+  },
+  "tar_entries": [
+   "manifest.json",
+   "payload/config.yaml",
+   "payload/data",
+   "payload/data/previews",
+   "payload/data/textures"
+  ]
+ },
+ "runs": {
+  "runs": [
+   {
+    "finished_at": "2026-12-14T02:57:18.802253869Z",
+    "id": "20261214-025714",
+    "outcomes": {
+     "deployed": 1
+    },
+    "started_at": "2026-12-14T02:57:14.40590353Z",
+    "state": "done",
+    "type": "deploy"
+   },
+   {
+    "finished_at": "2026-12-14T02:47:52.397788519Z",
+    "id": "20261214-024747",
+    "outcomes": {
+     "deployed": 1
+    },
+    "started_at": "2026-12-14T02:47:47.562574914Z",
+    "state": "done",
+    "type": "deploy"
+   }
+  ]
+ },
+ "winnerproxy": {
+  "delivery": {
+   "approval": {
+    "approved": true,
+    "approved_at": "2026-12-14T02:43:04.943954167Z",
+    "approved_by": "127.0.0.1",
+    "comment": null,
+    "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84"
+   },
+   "baseline": "none",
+   "blockers": 0,
+   "matched_rule": "prod-ci-manual-approve",
+   "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+   "policy_decision": "wait",
+   "seq": 7,
+   "state": "applied",
+   "steps": 21
+  },
+  "download": {
+   "bytes": 971,
+   "headers": {
+    "Content-Disposition": "attachment; filename=\"winnerproxy-snap-20261214T024748-fd798101bc.tar.gz\"",
+    "Content-Type": "application/gzip",
+    "X-Snapshot-Logical-Bytes": "801"
+   },
+   "sha256": "e22fb2512a492724cbc682ff4f2ff078e4c580d8e8cd538a025687c8c19f90d8"
+  },
+  "exe_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+  "exe_size": 15814818,
+  "execution": {
+   "finished_at": null,
+   "id": null,
+   "notes": null,
+   "started_at": null,
+   "state": null
+  },
+  "health": [
+   200,
+   15
+  ],
+  "listen": "LISTEN 0      4096               *:2777             *:*    users:((\"winnerproxy\",pid=351159,fd=8))",
+  "manifest_digest_check": {
+   "absent_paths": null,
+   "backend": "ordinary_dir",
+   "baseline_version": "",
+   "catalogue_digest": "sha256:a3e08b7465c0e0801c899d37278edbd0264a43a1550df62ad8664b1e5054f46d",
+   "catalogue_match": true,
+   "consistency": "live_copy",
+   "entries": [
+    {
+     "match": true,
+     "recomputed": "0714247a8bfa48d8894dfbaff912114c4e4619ed94e61ed18f72fb8478763066",
+     "recorded": "0714247a8bfa48d8894dfbaff912114c4e4619ed94e61ed18f72fb8478763066",
+     "rel": "config.yml",
+     "size": 801
+    }
+   ],
+   "manifest_baseline_digest": "sha256:a3e08b7465c0e0801c899d37278edbd0264a43a1550df62ad8664b1e5054f46d",
+   "match": true,
+   "protected_paths": [
+    "config.yml"
+   ],
+   "recomputed": "sha256:a3e08b7465c0e0801c899d37278edbd0264a43a1550df62ad8664b1e5054f46d"
+  },
+  "snapshot_detail": {
+   "audit": {
+    "last_download_at": "2026-12-14T02:51:12.655818588Z",
+    "last_download_operator": "deploy-token",
+    "last_download_outcome": "completed"
+   },
+   "availability": "available",
+   "backend": "ordinary_dir",
+   "baseline_digest": "sha256:a3e08b7465c0e0801c899d37278edbd0264a43a1550df62ad8664b1e5054f46d",
+   "capture": {
+    "captured_entries": 1,
+    "consistency": "live_copy",
+    "symlinks_recorded": 0
+   },
+   "created_at": "2026-12-14T02:47:48.172172338Z",
+   "delete_available": true,
+   "download_available": true,
+   "logical_size": 801,
+   "project": "winnerproxy",
+   "protected_paths": [
+    "config.yml"
+   ],
+   "restore": {
+    "metadata_preserved": [
+     "mode",
+     "symlinks",
+     "entry_digest",
+     "ownership"
+    ],
+    "requires_writer_gate": true,
+    "source_platform": "linux/amd64"
+   },
+   "scope": {
+    "root_label": "runtime_dir"
+   },
+   "snapshot_id": "snap-20261214T024748-fd798101bc",
+   "source_run": "20261214-024747",
+   "target": "www"
+  },
+  "snapshots": [
+   {
+    "availability": "available",
+    "baseline_digest": "sha256:a3e08b7465c0e0801c899d37278edbd0264a43a1550df62ad8664b1e5054f46d",
+    "created_at": "2026-12-14T02:47:48.172172338Z",
+    "delete_available": true,
+    "download_available": true,
+    "logical_size": 801,
+    "project": "winnerproxy",
+    "protected_paths": [
+     "config.yml"
+    ],
+    "snapshot_id": "snap-20261214T024748-fd798101bc",
+    "source_run": "20261214-024747",
+    "target": "www"
+   }
+  ],
+  "status": {
+   "active_version": "ci-444187577af5-15b770908f33",
+   "binary_path": "/www/wwwroot/wp/winnerproxy",
+   "binary_sha256": "328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+   "declared_version": "1.3.0-i18n.20261206",
+   "foreign": false,
+   "group": "satellite",
+   "healthy": true,
+   "kind": "service",
+   "latest_snapshot_id": "snap-20261214T024748-fd798101bc",
+   "layout": "flat_runtime_dir",
+   "maintenance_window": {
+    "configured": false,
+    "enabled": false,
+    "state": "unconfigured"
+   },
+   "manager": "aapanel",
+   "project": "winnerproxy",
+   "protected_paths": [
+    "config.yml"
+   ],
+   "rollback_available": false,
+   "rollback_reason_code": "run_rollback_no_retained_release",
+   "runtime_dir": "/www/wwwroot/wp"
+  },
+  "tar_entries": [
+   "manifest.json",
+   "payload/config.yml"
+  ]
+ }
+}

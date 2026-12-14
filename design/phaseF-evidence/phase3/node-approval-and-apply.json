@@ -1,0 +1,1054 @@
+{
+ "data": {
+  "approval": {
+   "approved": true,
+   "approved_at": "2026-12-14T02:43:04.943954167Z",
+   "approved_by": "127.0.0.1",
+   "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+   "required": true
+  },
+  "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+  "discovered_at": "2026-12-14T02:38:22.13857799Z",
+  "environment": "production",
+  "issued_at": "2026-12-14T00:53:05Z",
+  "matched_rule": "prod-ci-manual-approve",
+  "plan": {
+   "baseline": "none",
+   "created_at": "2026-12-14T02:43:00.828577649Z",
+   "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+   "policy_version": "sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8",
+   "steps": [
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "required capabilities [read modify start recover] checked against the declared adapters (tinyvisor, aapanel)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-capabilities",
+     "rollbackable": true
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-guard",
+     "rollbackable": true
+    },
+    {
+     "action": "read",
+     "data": false,
+     "detail": "project winnerproxy: manager=aapanel runtime=baremetal root=/www/wwwroot/wp active version=(none) panel project=winnerproxy",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "read-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "no declared dependencies",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-dependencies-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "desired state matches the local manifest and deployment context",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-topology-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "artifact winnerproxy/ci@ci-444187577af5-15b770908f33 resolves from the upstream with digest sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (signature chain verified)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-artifact-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "winnerproxy: exe=/www/wwwroot/wp/winnerproxy status=running",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-project",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-install-root",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-version-dir",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/wp/current"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-current-link",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "workdir /www/wwwroot/wp (/www/wwwroot/wp exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/wp",
+      "status": "/www/wwwroot/wp exists and is writable"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-workdir",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "merge interval 432000s (source: default)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-merge-declarations",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1602 bytes expected, consistency writers_gated",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-baremetal_backend",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-smoke-secrets",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "port 2777 (http) held by winnerproxy itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2777,
+      "port_name": "http",
+      "project": "winnerproxy"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-port",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "enough free space for artifact at /www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-disk-space",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-artifact",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth-yggdrasil-api (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth-yggdrasil-api",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency[2]",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "create",
+     "data": false,
+     "detail": "current: (none) -> ci-444187577af5-15b770908f33 (artifact winnerproxy/ci@ci-444187577af5-15b770908f33 sha256:328a2e304b46, pinned by delivery ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6)",
+     "downtime": true,
+     "manual_recovery": true,
+     "name": "switch-winnerproxy",
+     "rollbackable": false,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "health http /health expect status 200; verified by the deployment pipeline after the switch (health + smoke)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-health-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    }
+   ]
+  },
+  "policy_decision": "wait",
+  "seq": 7,
+  "services": [
+   "winnerproxy"
+  ],
+  "state": "approved"
+ },
+ "message": "plan approved",
+ "success": true
+}
+
+{
+ "data": {
+  "approval": {
+   "approved": true,
+   "approved_at": "2026-12-14T02:53:17.284320078Z",
+   "approved_by": "127.0.0.1",
+   "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1",
+   "required": true
+  },
+  "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+  "discovered_at": "2026-12-14T02:38:32.353243916Z",
+  "environment": "production",
+  "issued_at": "2026-12-14T00:53:05Z",
+  "matched_rule": "prod-ci-manual-approve",
+  "plan": {
+   "baseline": "delivery:ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6@seq7",
+   "created_at": "2026-12-14T02:53:13.196090566Z",
+   "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1",
+   "policy_version": "sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8",
+   "steps": [
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "required capabilities [read modify start recover] checked against the declared adapters (tinyvisor, aapanel)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-capabilities",
+     "rollbackable": true
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-guard",
+     "rollbackable": true
+    },
+    {
+     "action": "read",
+     "data": false,
+     "detail": "project haskinlib: manager=aapanel runtime=baremetal root=/www/wwwroot/sl active version=(none) panel project=haskinlib",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "read-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "no declared dependencies",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-dependencies-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "desired state matches the local manifest and deployment context",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-topology-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "artifact hasl/ci@ci-4211300bbdfa-461505bab223 resolves from the upstream with digest sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (signature chain verified)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-artifact-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "haskinlib: exe=/www/wwwroot/sl/hasl status=running",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-project",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-install-root",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-version-dir",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/sl/current"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-current-link",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "workdir /www/wwwroot/sl (/www/wwwroot/sl exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/sl",
+      "status": "/www/wwwroot/sl exists and is writable"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-workdir",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "merge interval 432000s (source: default)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-merge-declarations",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1068 bytes expected, consistency writers_gated",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-baremetal_backend",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-smoke-secrets",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "port 2701 (http) held by haskinlib itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2701,
+      "port_name": "http",
+      "project": "haskinlib"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-port",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "enough free space for artifact at /www/phaseF3/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/phaseF3/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-disk-space",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-artifact",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth (optional) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "optional"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency[2]",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "create",
+     "data": false,
+     "detail": "current: (none) -> ci-4211300bbdfa-461505bab223 (artifact hasl/ci@ci-4211300bbdfa-461505bab223 sha256:0e38d2f47f5e, pinned by delivery ci-b8b96f696e382b3b73aca43a53959c9e28709b0e)",
+     "downtime": true,
+     "manual_recovery": true,
+     "name": "switch-haskinlib",
+     "rollbackable": false,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "health http /health expect status 200; verified by the deployment pipeline after the switch (health + smoke)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-health-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    }
+   ]
+  },
+  "policy_decision": "wait",
+  "seq": 4,
+  "services": [
+   "haskinlib"
+  ],
+  "state": "approved"
+ },
+ "message": "plan approved",
+ "success": true
+}
+
+{
+ "data": {
+  "id": "20261214-024334",
+  "notes": [
+   "preconditions re-validated before execution against plan sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84"
+  ],
+  "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+  "started_at": "2026-12-14T02:43:34.057516036Z",
+  "state": "running"
+ },
+ "message": "apply started",
+ "success": true
+}
+
+{
+ "data": {
+  "id": "20261214-025342",
+  "notes": [
+   "preconditions re-validated before execution against plan sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1"
+  ],
+  "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1",
+  "started_at": "2026-12-14T02:53:42.267287387Z",
+  "state": "running"
+ },
+ "message": "apply started",
+ "success": true
+}
+
+{
+ "data": {
+  "approval": {
+   "approved": true,
+   "approved_at": "2026-12-14T02:43:04.943954167Z",
+   "approved_by": "127.0.0.1",
+   "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+   "required": true
+  },
+  "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+  "discovered_at": "2026-12-14T02:38:22.13857799Z",
+  "environment": "production",
+  "executions": [
+   {
+    "finished_at": "2026-12-14T02:48:09.845548848Z",
+    "id": "20261214-024334",
+    "notes": [
+     "preconditions re-validated before execution against plan sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84"
+    ],
+    "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+    "started_at": "2026-12-14T02:43:34.057516036Z",
+    "state": "done",
+    "steps": [
+     {
+      "detail": "required capabilities [read modify start recover] checked against the declared adapters (tinyvisor, aapanel)",
+      "name": "verify-capabilities",
+      "ok": true
+     },
+     {
+      "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard",
+      "name": "preflight-panel-guard",
+      "ok": true
+     },
+     {
+      "detail": "project winnerproxy: manager=aapanel runtime=baremetal root=/www/wwwroot/wp active version=(none) panel project=winnerproxy",
+      "name": "read-winnerproxy",
+      "ok": true
+     },
+     {
+      "detail": "no declared dependencies",
+      "name": "verify-dependencies-winnerproxy",
+      "ok": true
+     },
+     {
+      "detail": "desired state matches the local manifest and deployment context",
+      "name": "verify-topology-winnerproxy",
+      "ok": true
+     },
+     {
+      "detail": "artifact winnerproxy/ci@ci-444187577af5-15b770908f33 resolves from the upstream with digest sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (signature chain verified)",
+      "name": "verify-artifact-winnerproxy",
+      "ok": true
+     },
+     {
+      "detail": "winnerproxy: exe=/www/wwwroot/wp/winnerproxy status=running",
+      "name": "preflight-panel-project",
+      "ok": true
+     },
+     {
+      "detail": "/www/wwwroot/wp exists and is writable",
+      "detail_code": "preflight_path_writable",
+      "detail_params": {
+       "path": "/www/wwwroot/wp"
+      },
+      "name": "preflight-install-root",
+      "ok": true
+     },
+     {
+      "detail": "/www/wwwroot/wp exists and is writable",
+      "detail_code": "preflight_path_writable",
+      "detail_params": {
+       "path": "/www/wwwroot/wp"
+      },
+      "name": "preflight-version-dir",
+      "ok": true
+     },
+     {
+      "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+      "detail_code": "preflight_current_link_absent",
+      "detail_params": {
+       "path": "/www/wwwroot/wp/current"
+      },
+      "name": "preflight-current-link",
+      "ok": true
+     },
+     {
+      "detail": "workdir /www/wwwroot/wp (/www/wwwroot/wp exists and is writable); created by pipeline before script registration",
+      "detail_code": "preflight_workdir_ok",
+      "detail_params": {
+       "path": "/www/wwwroot/wp",
+       "status": "/www/wwwroot/wp exists and is writable"
+      },
+      "name": "preflight-workdir",
+      "ok": true
+     },
+     {
+      "detail": "merge interval 432000s (source: default)",
+      "name": "preflight-merge-declarations",
+      "ok": true
+     },
+     {
+      "detail": "backend ordinary_dir on ext4: atomic rename true, 1602 bytes expected, consistency writers_gated",
+      "name": "preflight-baremetal_backend",
+      "ok": true
+     },
+     {
+      "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+      "detail_code": "preflight_smoke_secrets_ok",
+      "detail_params": {
+       "count": 1
+      },
+      "name": "preflight-smoke-secrets",
+      "ok": true
+     },
+     {
+      "detail": "port 2777 (http) held by winnerproxy itself (running; will be restarted/recreated)",
+      "detail_code": "preflight_port_held_self",
+      "detail_params": {
+       "port": 2777,
+       "port_name": "http",
+       "project": "winnerproxy"
+      },
+      "name": "preflight-port",
+      "ok": true
+     },
+     {
+      "detail": "enough free space for artifact at /www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33",
+      "detail_code": "preflight_disk_space_ok",
+      "detail_params": {
+       "path": "/www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33"
+      },
+      "name": "preflight-disk-space",
+      "ok": true
+     },
+     {
+      "detail": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)",
+      "detail_code": "preflight_artifact_grail_ok",
+      "detail_params": {
+       "status": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)"
+      },
+      "name": "preflight-artifact",
+      "ok": true
+     },
+     {
+      "detail": "dependency hrpauth (required) reachable",
+      "detail_code": "preflight_dependency_ok",
+      "detail_params": {
+       "dependency": "hrpauth",
+       "kind": "required"
+      },
+      "name": "preflight-dependency",
+      "ok": true
+     },
+     {
+      "detail": "dependency hrpauth-yggdrasil-api (required) reachable",
+      "detail_code": "preflight_dependency_ok",
+      "detail_params": {
+       "dependency": "hrpauth-yggdrasil-api",
+       "kind": "required"
+      },
+      "name": "preflight-dependency[2]",
+      "ok": true
+     },
+     {
+      "detail": "orchestration run 20261214-024747: outcome deployed (version ci-444187577af5-15b770908f33 active and healthy (flat runtime dir)); pipeline resolve=ok, artifact=ok, snapshot=ok, verify-unit=ok, activate=ok, ensure-script=ok, restart=ok, health=ok, smoke=ok, prune-storage-releases=ok",
+      "detail_code": "delivery_step_deployed",
+      "detail_params": {
+       "run_id": "20261214-024747"
+      },
+      "name": "switch-winnerproxy",
+      "ok": true
+     },
+     {
+      "detail": "health and smoke verification passed (10 pipeline step(s))",
+      "detail_code": "delivery_step_verified",
+      "name": "verify-health-winnerproxy",
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "issued_at": "2026-12-14T00:53:05Z",
+  "matched_rule": "prod-ci-manual-approve",
+  "plan": {
+   "baseline": "none",
+   "created_at": "2026-12-14T02:43:29.90875927Z",
+   "plan_digest": "sha256:baa0c039c6ce28699a9a7807e8e0264a97b5a8643139fa5751fa93de6b20da84",
+   "policy_version": "sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8",
+   "steps": [
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "required capabilities [read modify start recover] checked against the declared adapters (tinyvisor, aapanel)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-capabilities",
+     "rollbackable": true
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-guard",
+     "rollbackable": true
+    },
+    {
+     "action": "read",
+     "data": false,
+     "detail": "project winnerproxy: manager=aapanel runtime=baremetal root=/www/wwwroot/wp active version=(none) panel project=winnerproxy",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "read-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "no declared dependencies",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-dependencies-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "desired state matches the local manifest and deployment context",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-topology-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "artifact winnerproxy/ci@ci-444187577af5-15b770908f33 resolves from the upstream with digest sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a (signature chain verified)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-artifact-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "winnerproxy: exe=/www/wwwroot/wp/winnerproxy status=running",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-project",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-install-root",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/wp exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/wp"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-version-dir",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/wp/current"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-current-link",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "workdir /www/wwwroot/wp (/www/wwwroot/wp exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/wp",
+      "status": "/www/wwwroot/wp exists and is writable"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-workdir",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "merge interval 432000s (source: default)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-merge-declarations",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1602 bytes expected, consistency writers_gated",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-baremetal_backend",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-smoke-secrets",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "port 2777 (http) held by winnerproxy itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2777,
+      "port_name": "http",
+      "project": "winnerproxy"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-port",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "enough free space for artifact at /www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/phaseF3/deploy/baremetal/releases/winnerproxy/ci-444187577af5-15b770908f33"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-disk-space",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail winnerproxy/ci resolved version=ci-444187577af5-15b770908f33 (digest sha256:328a2e304b46…, signature chain verified)"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-artifact",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth-yggdrasil-api (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth-yggdrasil-api",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency[2]",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "create",
+     "data": false,
+     "detail": "current: (none) -> ci-444187577af5-15b770908f33 (artifact winnerproxy/ci@ci-444187577af5-15b770908f33 sha256:328a2e304b46, pinned by delivery ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6)",
+     "downtime": true,
+     "manual_recovery": true,
+     "name": "switch-winnerproxy",
+     "rollbackable": false,
+     "target": "winnerproxy"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "health http /health expect status 200; verified by the deployment pipeline after the switch (health + smoke)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-health-winnerproxy",
+     "rollbackable": true,
+     "target": "winnerproxy"
+    }
+   ]
+  },
+  "policy_decision": "wait",
+  "seq": 7,
+  "services": [
+   "winnerproxy"
+  ],
+  "state": "applied"
+ },
+ "message": "delivery loaded",
+ "success": true
+}

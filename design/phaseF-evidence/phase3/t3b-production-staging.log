@@ -1,0 +1,7 @@
+root key_id=root-1 public_key_len=44 sha256_8=08567f85
+read token name=ci-read channels=['ci'] len=64 sha256_8=9c562101
+backup /www/wwwroot/hasd/config.yaml -> /www/wwwroot/hasd/config.yaml.bak.phase3-20261214-025524 (mode 600)
+config: delivery block inserted, rules=2, decisions=['preview-pending-approval', 'register-only'], top-level keys unchanged (6)
+credentials keys before: ['deploy_token', 'github_token', 'smoke_secrets', 'tinyvisor_api_key']
+backup /www/wwwroot/hasd/data/credentials.yaml -> /www/wwwroot/hasd/data/credentials.yaml.bak.phase3-20261214-025524 (mode 600)
+credentials keys after: ['deploy_token', 'github_token', 'grail_read_token', 'grail_root_public_key', 'smoke_secrets', 'tinyvisor_api_key'] | root_pub_len=44 read_token_len=64 | deploy_token intact=True | smoke_secrets intact=True

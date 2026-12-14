@@ -1,0 +1,149 @@
+{
+ "payload": {
+  "constraints": {
+   "approval_required": false,
+   "baseline": "",
+   "change_scope": [
+    "binary"
+   ],
+   "required_capabilities": [
+    "read",
+    "modify",
+    "start",
+    "recover"
+   ],
+   "verification": [
+    "health /health 200",
+    "smoke texture-listpreview"
+   ]
+  },
+  "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+  "env_manifest": {
+   "digest": "sha256:57cb3f46fb5001c1c609285a16abb5a77cee2b3a986c4358fceb0bfb7bb129f7",
+   "path": "../../maintanance/Cupbearer/deploy/environments/production.yaml",
+   "revision": "a8ad4a030efdede3236f06a0a824d9d32db39df5"
+  },
+  "environment": "production",
+  "issued_at": "2026-12-14T00:53:05Z",
+  "issuer": "ci-publish",
+  "migrations": [],
+  "seq": 4,
+  "services": [
+   {
+    "artifact": {
+     "channel": "ci",
+     "digest": "sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7",
+     "platform": "linux-amd64",
+     "project": "hasl",
+     "resource": "hasl",
+     "size": 24150178,
+     "version": "ci-4211300bbdfa-461505bab223"
+    },
+    "commit": "4211300bbdfaa4a0bd44751dac5cca8ad33d5320",
+    "desired": {
+     "binary_name": "hasl",
+     "config_refs": [
+      "config.yaml"
+     ],
+     "health": {
+      "expect_status": 200,
+      "kind": "http",
+      "target": "/health"
+     },
+     "install_root": "/www/wwwroot/sl",
+     "manager": "aapanel",
+     "ports": [
+      {
+       "name": "http",
+       "port": 2701
+      }
+     ],
+     "work_dir": ""
+    },
+    "git_repo": "CoreMatch/HASkinLib",
+    "panel_name": "haskinlib",
+    "service_id": "haskinlib"
+   }
+  ]
+ },
+ "signature": {
+  "alg": "ed25519",
+  "key_id": "root-1",
+  "value": "65UOLx2AFOiqgKm9Xv4XhmbE+SGBRML82dPI/K/ELG2gC/Nb1uIWa3QTfCUOoYAl2vKejd1w3ZPVmGHmlZ1bAA=="
+ }
+}
+
+{
+ "payload": {
+  "constraints": {
+   "approval_required": false,
+   "baseline": "",
+   "change_scope": [
+    "binary"
+   ],
+   "required_capabilities": [
+    "read",
+    "modify",
+    "start",
+    "recover"
+   ],
+   "verification": [
+    "health /health 200",
+    "smoke hasjoined-probe"
+   ]
+  },
+  "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+  "env_manifest": {
+   "digest": "sha256:57cb3f46fb5001c1c609285a16abb5a77cee2b3a986c4358fceb0bfb7bb129f7",
+   "path": "../../maintanance/Cupbearer/deploy/environments/production.yaml",
+   "revision": "a8ad4a030efdede3236f06a0a824d9d32db39df5"
+  },
+  "environment": "production",
+  "issued_at": "2026-12-14T00:53:05Z",
+  "issuer": "ci-publish",
+  "migrations": [],
+  "seq": 7,
+  "services": [
+   {
+    "artifact": {
+     "channel": "ci",
+     "digest": "sha256:328a2e304b46f3d5015d9540afb9982ccc0990e9da6d8aa47802d34922e23a3a",
+     "platform": "linux-amd64",
+     "project": "winnerproxy",
+     "resource": "winnerproxy",
+     "size": 15814818,
+     "version": "ci-444187577af5-15b770908f33"
+    },
+    "commit": "444187577af54f9d9b9a14924dde7e6b2da362ac",
+    "desired": {
+     "binary_name": "winnerproxy",
+     "config_refs": [
+      "config.yml"
+     ],
+     "health": {
+      "expect_status": 200,
+      "kind": "http",
+      "target": "/health"
+     },
+     "install_root": "/www/wwwroot/wp",
+     "manager": "aapanel",
+     "ports": [
+      {
+       "name": "http",
+       "port": 2777
+      }
+     ],
+     "work_dir": ""
+    },
+    "git_repo": "CoreMatch/WinnerProxy",
+    "panel_name": "winnerproxy",
+    "service_id": "winnerproxy"
+   }
+  ]
+ },
+ "signature": {
+  "alg": "ed25519",
+  "key_id": "root-1",
+  "value": "b1xQUxCHFlPhDrjt1R1i0DbVmD2Xqq3NBXgfzgXDF6QS5sH6bg8xLf7EtfGImUBJWeEZ0MCob4gZd1g5g/EFAw=="
+ }
+}

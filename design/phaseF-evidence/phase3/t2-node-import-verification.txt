@@ -1,0 +1,55 @@
+第三段 T2：清单导入 hasd 节点后的逐单元核对
+数据源（生产 hasd :2700，只读面）：GET /api/v1/deploy/manifests、GET /api/v1/deploy/status、GET /api/v1/deploy/preflight
+导入方式：清单直接写盘 /www/wwwroot/hasd/data/deploy/imported-manifests/<project>.yaml（既有口径）
+导入前备份：/www/wwwroot/hasd/data/deploy/imported-manifests.bak.phase3-20261214-102136（11 份原始副本，未删除任何文件）
+
+== /deploy/manifests：装载与产物源（count=13 errors=[]）==
+project            kind      import   artifact_source  declared               manager   can_deploy source_path
+avalon             service   True     grail            90751f9                aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/avalon.yaml
+cascade            service   True     grail            74ac38d-cutover        aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/cascade.yaml
+cupbearer-webui    service   True     grail            2026.12.08-origin.1    aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/cupbearer-webui.yaml
+ha-cupbearer       service   True     grail            2026.12.13-retention.fb60b9e aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/ha-cupbearer.yaml
+ha-webui-sdkhandler service   True     grail            1.3.0                  aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/ha-webui-sdkhandler.yaml
+haskinlib          service   True     grail            1.3.0                  aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/haskinlib.yaml
+haskinproxy        service   True     grail            1.3.0-i18n.20261206    aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/haskinproxy.yaml
+hrpauth            service   True     grail            62b6145f697a-1aadb9f3d928 aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/hrpauth.yaml
+hrpauth-yggdrasil-api service   True     grail            1.3.0                  aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/hrpauth-yggdrasil-api.yaml
+mca-server         service   True     grail            1.11.0                 aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/mca-server.yaml
+mysql              external  False    -                -                      -         False      /www/wwwroot/hasd/data/manifest/external/mysql.yaml
+redis              external  False    -                -                      -         False      /www/wwwroot/hasd/data/manifest/external/redis.yaml
+winnerproxy        service   True     grail            1.3.0-i18n.20261206    aapanel   True       /www/wwwroot/hasd/data/deploy/imported-manifests/winnerproxy.yaml
+
+== /deploy/status：布局 / 声明 / 在位版本 / protected_paths 生效 ==
+project            layout             declared_version       active_version           healthy   manager protected_paths
+avalon             flat_runtime_dir   90751f9                90751f9                  True      aapanel shared/data
+cascade            flat_runtime_dir   74ac38d-cutover        74ac38d-cutover          True      aapanel config.yaml,Plugins.json,data
+cupbearer-webui    flat_runtime_dir   2026.12.08-origin.1    2026.12.08-origin.1      True      aapanel config.yaml,data
+ha-cupbearer       legacy_releases_current 2026.12.13-retention.fb60b9e ci-a8ad4a030efd-c12d838b9bbb True      aapanel data/deploy/imported-manifests,data/deploy/state.json,data/deploy/settings.json
+ha-webui-sdkhandler flat_runtime_dir   1.3.0                  1.3.0                    True      aapanel config.yaml,state,artifacts
+haskinlib          flat_runtime_dir   1.3.0                  1.3.0                    True      aapanel config.yaml,data
+haskinproxy        flat_runtime_dir   1.3.0-i18n.20261206    1.3.0-i18n.20261206      True      aapanel config.yaml
+hrpauth            flat_runtime_dir   62b6145f697a-1aadb9f3d928 0a569656a8fd-1aadb9f3d928 True      aapanel config.yaml,data,cache
+hrpauth-yggdrasil-api flat_runtime_dir   1.3.0                  1.3.0                    True      aapanel config.yaml,storage
+mca-server         flat_runtime_dir   1.11.0                 1.11.0                   True      aapanel config/config.yaml,config/tokens.yaml
+mysql              None               -                      -                        True      external -
+redis              None               -                      -                        True      external -
+winnerproxy        flat_runtime_dir   1.3.0-i18n.20261206    1.3.0-i18n.20261206      True      aapanel config.yml
+
+== 导入前后 /deploy/status 差异（11 个单元变化）==
+  avalon             {"protected_paths": [null, ["shared/data"]]}
+  cascade            {"protected_paths": [null, ["config.yaml", "Plugins.json", "data"]]}
+  cupbearer-webui    {"protected_paths": [null, ["config.yaml", "data"]]}
+  ha-cupbearer       {"protected_paths": [null, ["data/deploy/imported-manifests", "data/deploy/state.json", "data/deploy/settings.json"]]}
+  ha-webui-sdkhandler {"protected_paths": [null, ["config.yaml", "state", "artifacts"]]}
+  haskinlib          {"protected_paths": [null, ["config.yaml", "data"]]}
+  haskinproxy        {"protected_paths": [null, ["config.yaml"]]}
+  hrpauth            {"protected_paths": [null, ["config.yaml", "data", "cache"]]}
+  hrpauth-yggdrasil-api {"protected_paths": [null, ["config.yaml", "storage"]]}
+  mca-server         {"protected_paths": [null, ["config/config.yaml", "config/tokens.yaml"]]}
+  winnerproxy        {"protected_paths": [null, ["config.yml"]]}
+
+== 顶层：process_managers=[{"manager": "aapanel", "reachable": true}] tinyvisor_reachable=False 单元数=13
+== /deploy/preflight 实测（导入后）：blockers=23 warnings=1 results=146 ==
+  阻断码分布: {"preflight_disk_space_failed": 11, "preflight_artifact_grail_invalid": 11, "layout_migration_required": 1}
+  其中 22 项同根因＝生产节点凭据缺 grail_root_public_key（详情含该键名的条目 22 条）
+  结论：生产 hasd 在补凭据并重启前不可部署任何 grail 源单元；本轮红线不重启，故交付链由 /www/phaseF3 同版临时实例执行。

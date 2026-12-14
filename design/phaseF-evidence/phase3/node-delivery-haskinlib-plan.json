@@ -1,0 +1,287 @@
+{
+ "data": {
+  "approval": {
+   "approved": false,
+   "required": true
+  },
+  "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+  "discovered_at": "2026-12-14T02:38:32.353243916Z",
+  "environment": "production",
+  "issued_at": "2026-12-14T00:53:05Z",
+  "matched_rule": "prod-ci-manual-approve",
+  "pending_reason": "plan sha256:fa1776550147 derived; waiting for an approval call that carries this plan_digest",
+  "pending_reason_code": "delivery_awaiting_approval",
+  "pending_reason_params": {
+   "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1"
+  },
+  "plan": {
+   "baseline": "delivery:ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6@seq7",
+   "created_at": "2026-12-14T02:51:04.714018958Z",
+   "plan_digest": "sha256:fa1776550147a4b68b606f04864cde37e571b906192d333032692b53552e9ad1",
+   "policy_version": "sha256:f8ccbe293acef1a2f7ceb91045408eea868b81d6f32f1910443139bd0e682eb8",
+   "steps": [
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "required capabilities [read modify start recover] checked against the declared adapters (tinyvisor, aapanel)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-capabilities",
+     "rollbackable": true
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "guard self-test (panel) passed: /www/server/panel/plugin/ha_service_guard",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-guard",
+     "rollbackable": true
+    },
+    {
+     "action": "read",
+     "data": false,
+     "detail": "project haskinlib: manager=aapanel runtime=baremetal root=/www/wwwroot/sl active version=(none) panel project=haskinlib",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "read-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "no declared dependencies",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-dependencies-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "desired state matches the local manifest and deployment context",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-topology-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "artifact hasl/ci@ci-4211300bbdfa-461505bab223 resolves from the upstream with digest sha256:0e38d2f47f5e25f16b57a43995fad54b2029cf59ca5996b1464233a59fbad5f7 (signature chain verified)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-artifact-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "haskinlib: exe=/www/wwwroot/sl/hasl status=running",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-panel-project",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-install-root",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "/www/wwwroot/sl exists and is writable",
+     "detail_code": "preflight_path_writable",
+     "detail_params": {
+      "path": "/www/wwwroot/sl"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-version-dir",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "flat runtime dir: activates the in-place binary, no current pointer is used",
+     "detail_code": "preflight_current_link_absent",
+     "detail_params": {
+      "path": "/www/wwwroot/sl/current"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-current-link",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "workdir /www/wwwroot/sl (/www/wwwroot/sl exists and is writable); created by pipeline before script registration",
+     "detail_code": "preflight_workdir_ok",
+     "detail_params": {
+      "path": "/www/wwwroot/sl",
+      "status": "/www/wwwroot/sl exists and is writable"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-workdir",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "merge interval 432000s (source: default)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-merge-declarations",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "backend ordinary_dir on ext4: atomic rename true, 1068 bytes expected, consistency writers_gated",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-baremetal_backend",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "all smoke secrets for 1 check(s) resolve from credentials file",
+     "detail_code": "preflight_smoke_secrets_ok",
+     "detail_params": {
+      "count": 1
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-smoke-secrets",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "port 2701 (http) held by haskinlib itself (running; will be restarted/recreated)",
+     "detail_code": "preflight_port_held_self",
+     "detail_params": {
+      "port": 2701,
+      "port_name": "http",
+      "project": "haskinlib"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-port",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "enough free space for artifact at /www/phaseF3/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223",
+     "detail_code": "preflight_disk_space_ok",
+     "detail_params": {
+      "path": "/www/phaseF3/deploy/baremetal/releases/haskinlib/ci-4211300bbdfa-461505bab223"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-disk-space",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)",
+     "detail_code": "preflight_artifact_grail_ok",
+     "detail_params": {
+      "status": "grail hasl/ci resolved version=ci-4211300bbdfa-461505bab223 (digest sha256:0e38d2f47f5e…, signature chain verified)"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-artifact",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency mysql (required) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "mysql",
+      "kind": "required"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "dependency hrpauth (optional) reachable",
+     "detail_code": "preflight_dependency_ok",
+     "detail_params": {
+      "dependency": "hrpauth",
+      "kind": "optional"
+     },
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "preflight-dependency[2]",
+     "rollbackable": true,
+     "target": "haskinlib"
+    },
+    {
+     "action": "create",
+     "data": false,
+     "detail": "current: (none) -> ci-4211300bbdfa-461505bab223 (artifact hasl/ci@ci-4211300bbdfa-461505bab223 sha256:0e38d2f47f5e, pinned by delivery ci-b8b96f696e382b3b73aca43a53959c9e28709b0e)",
+     "downtime": true,
+     "manual_recovery": true,
+     "name": "switch-haskinlib",
+     "rollbackable": false,
+     "target": "haskinlib"
+    },
+    {
+     "action": "verify",
+     "data": false,
+     "detail": "health http /health expect status 200; verified by the deployment pipeline after the switch (health + smoke)",
+     "downtime": false,
+     "manual_recovery": false,
+     "name": "verify-health-haskinlib",
+     "rollbackable": true,
+     "target": "haskinlib"
+    }
+   ]
+  },
+  "policy_decision": "wait",
+  "seq": 4,
+  "services": [
+   "haskinlib"
+  ],
+  "state": "pending-approval"
+ },
+ "message": "delivery loaded",
+ "success": true
+}

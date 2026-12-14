@@ -1,0 +1,17 @@
+  # 第三段（2026-12-14）：交付发现与策略。规则先行、无 auto-apply。
+  # 生效需重启 hasd（本轮红线不重启），此处仅登记待生效配置。
+  delivery:
+    upstream_base_url: "http://127.0.0.1:2780"
+    poll_interval_seconds: 300
+    state_dir: "/www/wwwroot/hasd/data/deploy/deliveries"
+    baseline_dir: "/www/wwwroot/hasd/data/deploy/delivery-baselines"
+    trusted_issuers: ["ci-publish"]
+    environments: ["production"]
+    rules:
+      - name: "prod-ci-manual-approve"
+        environment: "production"
+        channel: "ci"
+        issuer: "ci-publish"
+        decision: "preview-pending-approval"
+      - name: "fallback-register-only"
+        decision: "register-only"

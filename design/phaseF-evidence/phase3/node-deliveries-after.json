@@ -1,0 +1,208 @@
+{
+ "data": {
+  "count": 12,
+  "deliveries": [
+   {
+    "delivery_id": "ci-3a574570a656a04feeed99d71e0ca83bbb88a21a",
+    "discovered_at": "2026-12-14T02:38:09.703887218Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T01:04:57Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:dfa15b88682d has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "verify-capabilities: service cascade: manager \"tinyvisor\" has no available adapter on this instance",
+      "read-cascade: service \"cascade\" has no local project (looked up by service_id, install_root \"/www/wwwroot/casc\" and panel project \"cascade\")"
+     ],
+     "plan_digest": "sha256:dfa15b88682d1d8bce5a2eeb066cb72bf22aa6cfd3c1f21c75360034a46dd996"
+    },
+    "policy_decision": "wait",
+    "seq": 12,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-9931e90fbebc28f50a7d5d354a1c08fe21c8bd75",
+    "discovered_at": "2026-12-14T02:38:12.166235869Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:06Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:194cd465fa20 has 1 blocker(s); the adapter cannot express or satisfy them: read-ha-cupbearer: service \"ha-cupbearer\" has no local project (looked up by service_id, install_root \"/www/wwwroot/hasd\" and panel project \"cupbearer\")",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "read-ha-cupbearer: service \"ha-cupbearer\" has no local project (looked up by service_id, install_root \"/www/wwwroot/hasd\" and panel project \"cupbearer\")"
+     ],
+     "plan_digest": "sha256:194cd465fa20d4b82d9f0c7ca0c909df0ae8e34699bd9a23134fe768fb0051ca"
+    },
+    "policy_decision": "wait",
+    "seq": 11,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-147db9b567e441c1c1f6b8b44c11c6b7319d54ab",
+    "discovered_at": "2026-12-14T02:38:14.704865776Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:06Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:c775a5a4c576 has 1 blocker(s); the adapter cannot express or satisfy them: read-cupbearer-webui: service \"cupbearer-webui\" has no local project (looked up by service_id, install_root \"/www/wwwroot/cupbearer-webui\" and panel project \"cupbearer-webui\")",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "read-cupbearer-webui: service \"cupbearer-webui\" has no local project (looked up by service_id, install_root \"/www/wwwroot/cupbearer-webui\" and panel project \"cupbearer-webui\")"
+     ],
+     "plan_digest": "sha256:c775a5a4c576aef7013c5c9b05caf99e0e2c5cfd64da85169b72b669d842651c"
+    },
+    "policy_decision": "wait",
+    "seq": 10,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-b5bdaef65255a164f85fc03d9bb5bdb497a522ee",
+    "discovered_at": "2026-12-14T02:38:17.187519088Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:3c1b48e1b174 has 2 blocker(s); the adapter cannot express or satisfy them: verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "verify-capabilities: service avalon: manager \"tinyvisor\" has no available adapter on this instance",
+      "read-avalon: service \"avalon\" has no local project (looked up by service_id, install_root \"/www/wwwroot/avl\" and panel project \"avalon\")"
+     ],
+     "plan_digest": "sha256:3c1b48e1b174fa580e67cda70c040d1ce194918d00dce10fa14baf1b0a3780e7"
+    },
+    "policy_decision": "wait",
+    "seq": 9,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-6c882065b2145339ff98a617952dd9079247026d",
+    "discovered_at": "2026-12-14T02:38:19.640855208Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:c33dc074ca7f has 1 blocker(s); the adapter cannot express or satisfy them: read-mca-server: service \"mca-server\" has no local project (looked up by service_id, install_root \"/www/wwwroot/mca\" and panel project \"mca-server\")",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "read-mca-server: service \"mca-server\" has no local project (looked up by service_id, install_root \"/www/wwwroot/mca\" and panel project \"mca-server\")"
+     ],
+     "plan_digest": "sha256:c33dc074ca7f04b23f9ca849059eb620a3d55252b27597b360800445f675e92e"
+    },
+    "policy_decision": "wait",
+    "seq": 8,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-9fb7adb1458cdae8ae495302757c3c41090ab2d6",
+    "discovered_at": "2026-12-14T02:38:22.13857799Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "policy_decision": "wait",
+    "seq": 7,
+    "state": "applied"
+   },
+   {
+    "delivery_id": "ci-84457f3521f15cfcd00f8828dcd7277598cd8db7",
+    "discovered_at": "2026-12-14T02:38:27.392080663Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:67312e2aa9cc has 1 blocker(s); the adapter cannot express or satisfy them: read-ha-webui-sdkhandler: service \"ha-webui-sdkhandler\" has no local project (looked up by service_id, install_root \"/www/wwwroot/sdkh\" and panel project \"ha-webui-sdkhandler\")",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "read-ha-webui-sdkhandler: service \"ha-webui-sdkhandler\" has no local project (looked up by service_id, install_root \"/www/wwwroot/sdkh\" and panel project \"ha-webui-sdkhandler\")"
+     ],
+     "plan_digest": "sha256:67312e2aa9cc44372f9d03b98774d01a61c841d3ead70a0d6545cf2e4333e16d"
+    },
+    "policy_decision": "wait",
+    "seq": 6,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-789175a23d08dc534af4d5979ad6cfb632363a11",
+    "discovered_at": "2026-12-14T02:38:29.879267688Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:d5b5495bb23e has 1 blocker(s); the adapter cannot express or satisfy them: read-haskinproxy: service \"haskinproxy\" has no local project (looked up by service_id, install_root \"/www/wwwroot/hasp\" and panel project \"haskinproxy\")",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "read-haskinproxy: service \"haskinproxy\" has no local project (looked up by service_id, install_root \"/www/wwwroot/hasp\" and panel project \"haskinproxy\")"
+     ],
+     "plan_digest": "sha256:d5b5495bb23ec3c603925bcadf4c935933fd224b841ed21ca1006c200687440e"
+    },
+    "policy_decision": "wait",
+    "seq": 5,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-b8b96f696e382b3b73aca43a53959c9e28709b0e",
+    "discovered_at": "2026-12-14T02:38:32.353243916Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "policy_decision": "wait",
+    "seq": 4,
+    "state": "applied"
+   },
+   {
+    "delivery_id": "ci-c1716899c28469ec65b6cf4193ea03e49e97b93d",
+    "discovered_at": "2026-12-14T02:38:37.634132474Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:017aec114037 derived; waiting for an approval call that carries this plan_digest",
+    "pending_reason_code": "delivery_awaiting_approval",
+    "pending_reason_params": {
+     "plan_digest": "sha256:017aec114037e1f7dfbdbc009aec58c5c56cb5d2536a8168d6059e9add9d1897"
+    },
+    "policy_decision": "wait",
+    "seq": 3,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-fe3002fb2f535ac851e95b7fe5b78829b47753f6",
+    "discovered_at": "2026-12-14T02:38:42.918600442Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:05Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:aa40dd8eea36 has 1 blocker(s); the adapter cannot express or satisfy them: preflight-smoke-secrets: smoke secret(s) [hrpauth_smoke_client_id hrpauth_smoke_client_secret] referenced by facts.smoke not configured in credentials file (smoke_secrets)",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "preflight-smoke-secrets: smoke secret(s) [hrpauth_smoke_client_id hrpauth_smoke_client_secret] referenced by facts.smoke not configured in credentials file (smoke_secrets)"
+     ],
+     "plan_digest": "sha256:aa40dd8eea3607dfbd6543c61e83db8494e10ece9685dc5098ba64ee63763a4e"
+    },
+    "policy_decision": "wait",
+    "seq": 2,
+    "state": "pending-approval"
+   },
+   {
+    "delivery_id": "ci-a6515a75518c256a769897f19dcc65a9b867a7f9",
+    "discovered_at": "2026-12-14T02:38:48.213772412Z",
+    "environment": "production",
+    "issued_at": "2026-12-14T00:53:02Z",
+    "matched_rule": "prod-ci-manual-approve",
+    "pending_reason": "plan sha256:fcc9cc165bab has 1 blocker(s); the adapter cannot express or satisfy them: preflight-smoke-secrets: smoke secret(s) [hrpauth_smoke_client_id hrpauth_smoke_client_secret] referenced by facts.smoke not configured in credentials file (smoke_secrets)",
+    "pending_reason_code": "delivery_plan_blocked",
+    "pending_reason_params": {
+     "blockers": [
+      "preflight-smoke-secrets: smoke secret(s) [hrpauth_smoke_client_id hrpauth_smoke_client_secret] referenced by facts.smoke not configured in credentials file (smoke_secrets)"
+     ],
+     "plan_digest": "sha256:fcc9cc165bab446b8ebeaa392c96c48c63ebe88c184a0b16153369805d49235b"
+    },
+    "policy_decision": "wait",
+    "seq": 1,
+    "state": "pending-approval"
+   }
+  ]
+ },
+ "message": "deliveries listed",
+ "success": true
+}
