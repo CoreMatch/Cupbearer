@@ -49,7 +49,8 @@ services:
       manager: aapanel
       install_root: /www/wwwroot/hay
       binary_name: HAygg
-      panel_name: hrpauth-yggdrasil-api
+      # 宝塔面板 Go 项目名（sites 表实测，下划线），不等于 service_id。
+      panel_name: hrpauth_yggdrasil_api
       ports: [{name: http, port: 2770}]
       health: {kind: http, target: /health, expect_status: 200}
       config_refs: [config.yaml]
@@ -92,7 +93,8 @@ services:
       manager: aapanel
       install_root: /www/wwwroot/sdkh
       binary_name: sdkhandler
-      panel_name: ha-webui-sdkhandler
+      # 宝塔面板 Go 项目名（sites 表实测，下划线），不等于 service_id。
+      panel_name: ha_webui_sdkhandler
       ports: [{name: http, port: 2704}, {name: maintenance, port: 2705}]
       health: {kind: http, target: /health, expect_status: 200}
       config_refs: [config.yaml]
@@ -120,7 +122,8 @@ services:
       manager: aapanel
       install_root: /www/wwwroot/mca
       binary_name: mca
-      panel_name: mca-server
+      # 宝塔面板 Go 项目名（sites 表实测，下划线），不等于 service_id。
+      panel_name: mca_server
       ports: [{name: http, port: 9178}]
       health: {kind: http, target: /api/status, expect_status: 200}
       config_refs: [config/config.yaml]

@@ -65,6 +65,22 @@ facts:
   static_assets: ""
 
 baremetal:
+  # 受保护路径（契约 1.19.0 / 规格 §9 D4）：交付物替换前捕获为基线快照，相对
+  # 安装根 /www/wwwroot/hasd。编排器自交付不经守卫自动回滚（本单元被红线排除：
+  # 重启对象就是编排器自身），这里的声明是「若将来经外部编排执行自更新，什么必须
+  # 先保全」的登记面。口径按现场实测取细项，不整树声明 `data`：盘上 data/ 共
+  # ~1.2G，其中 data/deploy/baremetal 828M + retained-local-sources 214M +
+  # armorial-candidates 48M 是 Cupbearer 自有的产物/释放存储与留痕——恢复它们
+  # 本就是编排器自己的职责（releases/ + current 软链），写进快照纯属自我复制。
+  # 不纳入：config.yaml（含部署令牌与面板/DB 凭据，人工维护，快照载荷可经部署
+  # 令牌下载，不入基线）；data/credentials.yaml、grail-origin.yaml（同上，凭据）；
+  # data/deploy/baremetal、retained-local-sources、armorial-candidates、runs、
+  # staging、rollbacks、artifacts、manifest（编排器自有记账与产物存储）；
+  # .cupbearer* 前缀条目本就被 protectedDeclaration 拒绝。
+  protected_paths:
+    - data/deploy/imported-manifests
+    - data/deploy/state.json
+    - data/deploy/settings.json
   process:
     manager: aapanel
     panel:
