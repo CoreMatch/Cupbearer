@@ -325,9 +325,13 @@ func (o *Orchestrator) migrationPlan(m *manifest.Manifest) *MigrationPlanView {
 
 // alreadyRunningFromStablePath 判定本进程是否就是被迁单元、且已经从稳定路径
 // 运行。自迁（编排器迁自己）时守卫强重启会杀掉发起请求的进程本身，复验跑不到
-// verified；一旦有人工外部重启把进程带到平面路径，重跑迁移就该承认现状、跳过
-// 重启，而不是再自杀一次。判定保守：两侧解析软链后必须同一路径——非自迁单元
-// （本进程是编排器，BinaryPath 属于别的服务）不可能相等，自然照旧走重启。
+// verified；一旦有外部重启把进程带到稳定路径，重跑迁移就该承认现状、跳过重启，
+// 而不是再自杀一次。判定保守：两侧解析软链后必须同一路径——非自迁单元（本进程
+// 是编排器，BinaryPath 属于别的服务）不可能相等，自然照旧走重启验证。
+//
+// 复验时落平步骤已经把新字节 rename 到稳定路径、在位 inode 被换掉，此处仍比得
+// 出相等：内核在 /proc/self/exe 末尾标注的 " (deleted)" 由 os.Executable() 剥除
+// （见 syscall 版 executable_procfs.go），留下的就是启动时的稳定路径。
 func alreadyRunningFromStablePath(binaryPath string) bool {
 	if binaryPath == "" {
 		return false
@@ -336,10 +340,6 @@ func alreadyRunningFromStablePath(binaryPath string) bool {
 	if err != nil {
 		return false
 	}
-	// 落平步骤把新字节 rename 到稳定路径后，内核可能在 /proc/self/exe 末尾
-	// 标注 " (deleted)"（在位 inode 已被替换，进程还在跑旧 inode）；剥掉标注
-	// 才比得出"本进程就是从稳定路径启动的"这一事实。
-	exe = strings.TrimSuffix(exe, " (deleted)")
 	return sameRealPath(exe, binaryPath)
 }
 

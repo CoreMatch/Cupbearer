@@ -306,9 +306,9 @@ func TestAlreadyRunningFromStablePath(t *testing.T) {
 	if !alreadyRunningFromStablePath(exe) {
 		t.Fatal("本进程自己的路径必须算「已在稳定路径运行」")
 	}
-	// 注：os.Executable() 侧的 " (deleted)" 容错（落平把新字节换进稳定路径后
-	// 内核可能标注在位 inode 已替换）无法在测试里伪造——测试进程的 /proc/self/exe
-	// 总是干净路径，容错只在真机上生效，不构成本断言的前提。
+	// 注：复验时稳定路径的 inode 已被落平步骤换掉（/proc/pid/exe 对外显示
+	// "…(deleted)"），但 os.Executable() 由标准库剥除该标注，判定照常成立——
+	// 该剥离无法在测试里伪造，生产复跑已取证（restart 步为 skipping 文案）。
 	dir := t.TempDir()
 	link := filepath.Join(dir, "hasd")
 	if err := os.Symlink(exe, link); err != nil {
