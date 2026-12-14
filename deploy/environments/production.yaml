@@ -164,31 +164,34 @@ services:
     state: planned
     grail: {project: avalon, channel: ci, version: latest}
     target:
-      manager: tinyvisor
+      manager: aapanel
       install_root: /www/wwwroot/avl
       binary_name: avalon
-      # 进程归 Tinyvisor，无面板项目；此名仅满足交付字段要求，取服务 ID。
+      # 面板 Go 项目 avalon（生产现场核对 2026-12-14：面板 id 10 在位）。
       panel_name: avalon
       ports: [{name: game, port: 5124}, {name: control, port: 5125}]
       health: {kind: http, target: /v1/rooms, expect_status: 200}
       config_refs: [data/Config.json]
     depends_on: []
-    # 生产尚未部署：安装根为计划值。项目索引记载生产经 overrides 切到守卫纳管，
-    # 与清单的 tinyvisor 通道不一致，首次实际部署前须以现场为准统一。
+    # Tinyvisor 从未部署。现场实况：avalon 以裸进程在位并已由面板守卫纳管，
+    # 生产 overrides 已声明 manager: aapanel；本条目 2026-12-14 与现场统一。
 
   - service_id: cascade
     repo: CoreMatch/Cascade
     state: planned
     grail: {project: cascade, channel: ci, version: latest}
     target:
-      manager: tinyvisor
+      manager: aapanel
       install_root: /www/wwwroot/casc
       binary_name: cascade
+      # 面板 Go 项目 cascade（生产现场核对 2026-12-14：面板 id 11 在位）。
       panel_name: cascade
       ports: [{name: game, port: 5123}, {name: http, port: 8080}]
       health: {kind: http, target: /healthz, expect_status: 200}
       config_refs: [config.yaml]
     depends_on: [avalon]
+    # Tinyvisor 从未部署；现场实况为面板守卫纳管的裸进程，
+    # 生产 overrides 已声明 manager: aapanel，本条目 2026-12-14 与现场统一。
 
   - service_id: velocitygate
     repo: CoreMatch/MatchCoreArena-VelocityGate
