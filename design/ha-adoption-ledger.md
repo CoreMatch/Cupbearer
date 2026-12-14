@@ -178,7 +178,7 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 | --- | --- | --- |
 | 守卫插件 1.0.1 → 1.2.0 | 经面板官方 ZIP 机制升级：ZIP sha256 `c3e28a41…f16c5` 与 GitHub Release v1.2.0 资产逐字节一致；旧插件目录整体备份 `/www/backup/panel-plugins/ha_service_guard.v1.0.1.20261214010445`；装后 `self_test` 报 `plugin_version: 1.2.0`，本机 ZIP 与安装目录逐文件摘要都留了档 | `phase2/f5a-upgrade.log`、`phase2/guard-local.sha`、`phase2/guard-installed.sha` |
 | `http_enabled` | 升级当时为 `false`，随后置 `true`，`config.json` 读回 `http_enabled: true`。但 HTTP 面在面板 nginx 下没有对外路由：`/plugin/ha_service_guard/{get_status,status,ping,self_test}` 实测全 404 → 编排器实际仍走 `python_bin + cli.py` 本地调用链，`http_enabled` 只作能力开关留痕 | `phase2/f5a-config.log`、`phase2/f5a-http-proof.log`、`phase2/final-capture.log` |
-| allowlist | 16 项，覆盖全部面板 Go 项目（面板自报 `go_projects: 16`）：11 个编排单元（含面板项目 `cupbearer`）＋ `vicar_go_{ha,mc,bridge}` ＋ `samuel_portal_{go,pybot}` | `phase2/f5a-config.log`、`phase2/panel-sites.txt` |
+| allowlist | 16 项，覆盖全部面板 Go 项目（面板自报 `go_projects: 16`）：11 个编排单元（含面板项目 `cupbearer`）＋ `vicar_go_{ha,mc,bridge}` ＋ `samuel_portal_{go,pybot}`。键名是 `project_allowlist`（另有 `ip_allowlist: [127.0.0.1]`），按 `allowlist` 取键会误读为空 | `phase2/f5a-config.log`、`phase2/panel-sites.txt`、`phase2/final-recheck.log` |
 | hasd / vicar 三件 / samuel 两件核对 | **全部已在册，无需补建或改指**：站点 id 1 `cupbearer` = `/www/wwwroot/hasd`（编排器本体，`project_exe` 仍指 `current/hasd`，与它未落平一致）；id 20–22 `vicar_go_*` 指扁平目录、run_user `botbridge`；id 23–24 `samuel_portal_*` 经 `current` 软链与 `start-portal` 包装。逐个与 `/proc/<pid>/exe`、命令行、监听端口对齐 | `phase2/panel-sites.txt`、`phase2/f5b-procs.log`、`phase2/f5b-pidfiles.log` |
 | avalon/cascade 环境清单 | 本仓 `deploy/environments/production.yaml` 目标通道 `tinyvisor → aapanel` 原子提交 **06aff9b** 推送（留痕）；生产 `config.yaml` 的 `orchestration.overrides.{avalon,cascade}` 同步为 `manager: aapanel`、`panel_managed: true` | `phase2/hasd-config.txt`、本仓 git 历史 |
 | 已死单元 | `cupbearer-distribution.service`（disabled、inactive，Dec 7 遗留）单元文件**移位**留证到 `/www/backup/dead-units.20261214011150/`，`systemctl is-enabled` 现报 `not-found`；**未新建任何 systemd 服务** | `phase2/f5d-unitfile.log`、`phase2/recon0.txt` |
@@ -229,6 +229,9 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 - 本台账逐项翻状态（见上表「生产验收」列）；新增本节与「第三段待办」。
 - 第一段与第二段的全部验收日志从 `/tmp` 归档到 `design/phaseF-evidence/`，与台账同批提交推送。
 - `/tmp/phaseF1/clean` 下 14 个发布用 worktree 清理完毕：13 个经 `git worktree remove`；`maintanance/Cupbearer-WebUI` 因含子模块 `ha-ui` 被 git 拒绝（`working trees containing submodules cannot be moved or removed`），已整体移到 `/tmp/phaseF1/clean-retired/Cupbearer-WebUI` 后在主仓 `git worktree prune`，未手删任何目录。各仓既有脏文件未裹入提交。
+
+- 收尾后再取一次现场（01:46 UTC，与第一段 F4 采集同一口径）：hasd 仍是 pid 322989、启动时刻 Dec 14 00:46:00、exe `releases/ci-a8ad4a030efd-c12d838b9bbb/hasd`；`/api/v1/deploy/status` 13 项目 **healthy 13 / frozen 0 / flat 10**；守卫 `info.json` 版本 `1.2.0`、`http_enabled: true`、`project_allowlist` 16 项全名在册、`ip_allowlist` 仅 `127.0.0.1`；`/www/backup/old-traces` 9 个归档目录，`/www/backup/dead-units.20261214011150/cupbearer-distribution.service` 在位。全量输出见 `phase2/final-recheck.log`（脱敏，不含守卫 secret 与部署令牌）。
+- 一处读法教训：`final-capture.log` 里 `active_version` 一列全空是我解析取错字段造成的假象（在位版本取自 `versions`/激活指针，不是顶层 `active_version`），不代表单元无在位版；`phase2/final-recheck.log` 用同一 payload 的正确字段复核，13 项的 `declared/active` 均有值。
 
 ### 第三段待办
 
