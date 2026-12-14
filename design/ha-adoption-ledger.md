@@ -134,7 +134,9 @@ F3 每仓只 `git add deploy-manifest.yaml` 原子提交并 push（`f3-commits.l
 - 备份：`/www/wwwroot/hasd.2026.12.13-retention.fb60b9e.old-20261214004556`（sha256 `774dac19…4882`，未删除任何文件），旧二进制另存 `releases/2026.12.13-retention.fb60b9e/`。
 - 切换：安装到 `releases/ci-a8ad4a030efd-c12d838b9bbb/hasd` → `current` 符号链接改指 → `kill -TERM` 旧 pid 268106（1 秒退出、端口释放）→ 原工作目录 `/www/wwwroot/hasd`、原命令行 `./current/hasd`（无参数）、同一日志目标 `setsid nohup` 重启，新 pid 322989。**未新建 systemd 单元**，配置与数据目录未动。
 - 后置验收（`f4-post/snapshot.log` 对照 `f4-pre/`）：:2780 与 :2700 监听正常；`/healthz` 均 200；keyring 仍 16 项目、根公钥 `Xhhey4yY1D2jLv9HSCutMcZWqfihBuY4ObNNtFXcyH0=` 不变；`/api/v1/deploy/status` **13/13 healthy** 且 `ha-cupbearer.active_version = ci-a8ad4a030efd-c12d838b9bbb`（`declared_version` 仍是旧基线，人工路径不改声明）；原点存量不变（blobs 32 / data 578,558,932 字节 / meta 15 / journal 38 行；`states.env.json` 与 `keyring.env.json` 摘要与重启前逐字节相同）；`GET /v1/deliveries` 由 404 变 200（新能力到位）。
-- 观察项：重启后 00:47:46 日志里出现过一次额外的 hasd 启动尝试，因端口占用立即退出（`bind: address already in use`），在跑实例未受影响、之后未复现；来源未坐实（面板任务日志、cron、插件 `restart.log` 当刻均无记录，插件也无定时守护），最可能是上一段会话遗留的一次性重启命令。同一时刻 `/var/tmp/gopids/cupbearer.pid` 被清掉，已按原口径补写为当前 pid（`www:www` 644），使面板守卫的 `pid_file_state` 恢复 present。
+- 观察项：重启后 00:47:46 日志里出现过一次额外的 hasd 启动尝试，因端口占用立即退出（`bind: address already in use`），在跑实例未受影响、之后未复现；面板任务日志、cron、插件 `restart.log` 当刻均无记录，插件也无定时守护，来源未坐实。上一段会话遗留的后台命令已确认并停止（`bash /tmp/phaseF1/f1-publish.sh`，该脚本只经 ssh 只读取令牌、无任何启停 hasd 的步骤，故可排除）。同一时刻 `/var/tmp/gopids/cupbearer.pid` 被清掉，已按原口径补写为当前 pid（`www:www` 644），使面板守卫的 `pid_file_state` 恢复 present。
+
+- F1b 之后的增量核对（同一采集面）：blobs 仍 32、`states.env.json` 与 `keyring.env.json` 摘要与 F4 前逐字节相同、hasd 仍是 pid 322989 未重启；变化只有 `journal.jsonl` 38 → 49 行（正好 11 条交付写入）与 data 体积 +47,944 字节（交付记录落盘）——全是追加写，无删除、无覆盖。
 
 ### 失败、跳过与工具缺口
 
