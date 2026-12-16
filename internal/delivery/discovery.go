@@ -340,7 +340,21 @@ func (s *Service) evaluate(ctx context.Context, rec *Record) error {
 			Group:   groups[svc.ServiceID],
 		})
 	}
-	decision, rule := s.policy.decide(in)
+	var decision, rule string
+	if len(rec.Manifest.Services) > 0 {
+		decision, rule = s.policy.decide(in)
+	}
+	// 站点面：发现即登记绑定；站点规则独立裁决，与服务结论取最严格者。
+	// 旧服务规则绝不隐式授权站点（无命中 → wait + 计划阻断）。
+	if len(rec.Manifest.Sites) > 0 {
+		if err := s.registerSites(rec); err != nil {
+			return err
+		}
+		siteDecision, siteRule := s.siteAggregateDecision(rec)
+		if moreRestrictive(siteDecision, decision) {
+			decision, rule = siteDecision, siteRule
+		}
+	}
 	rec.Policy.Decision = decision
 	rec.Policy.MatchedRule = rule
 

@@ -53,14 +53,18 @@ func siteTestManifest(id string, seq int64) model.DeliveryManifest {
 }
 
 // TestSitesOnlyDeliveryIsAccepted 证明 sites-only 交付能被发现、验签并
-// 落盘（旧行为拒绝无服务交付，新形状必须接受）。
+// 落盘（旧行为拒绝无服务交付，新形状必须接受）。无站点规则命中时计划
+// 如实阻断（绝不隐式授权），记录停在待批准而不是被拒绝。
 func TestSitesOnlyDeliveryIsAccepted(t *testing.T) {
 	f := newFixture(t)
 	f.node.publish(t, siteTestManifest("20261216-sites", 1))
 	if err := f.svc.Discover(context.Background()); err != nil {
 		t.Fatalf("discover: %v", err)
 	}
-	f.waitState("20261216-sites", StateRegistered)
+	detail := f.waitState("20261216-sites", StatePendingApproval)
+	if detail.PendingReasonCode != "delivery_plan_blocked" {
+		t.Fatalf("sites-only delivery without a site rule must be blocked, got %q", detail.PendingReasonCode)
+	}
 	rec, err := f.svc.store.Load("20261216-sites")
 	if err != nil || rec == nil {
 		t.Fatalf("record must persist the sites-only manifest: %+v %v", rec, err)
@@ -68,6 +72,14 @@ func TestSitesOnlyDeliveryIsAccepted(t *testing.T) {
 	if len(rec.Manifest.Sites) != 1 || rec.Manifest.Sites[0].ServiceID != "portal-web" ||
 		rec.Manifest.EffectiveSchemaVersion() != 2 {
 		t.Fatalf("sites-only manifest must be preserved: %+v", rec.Manifest)
+	}
+	// 发现即登记：站点绑定必须已写入站点存储。
+	st, err := f.svc.sites.Load("portal-web")
+	if err != nil || st == nil {
+		t.Fatalf("site binding must be registered at discovery: %+v %v", st, err)
+	}
+	if st.PrimaryDomain != "portal-web.example.com" || st.ContentSource != "grail" || st.Desired == nil {
+		t.Fatalf("registered site state must carry the signed binding: %+v", st)
 	}
 }
 

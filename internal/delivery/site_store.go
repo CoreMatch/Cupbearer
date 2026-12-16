@@ -22,6 +22,7 @@ import (
 	"sort"
 	"time"
 
+	"HA-Cupbearer/internal/distribution/model"
 	diststore "HA-Cupbearer/internal/distribution/store"
 )
 
@@ -53,6 +54,127 @@ type SiteState struct {
 	LastBackupDir     string    `json:"last_backup_dir,omitempty"`
 	Retired           bool      `json:"retired,omitempty"`
 	UpdatedAt         time.Time `json:"updated_at"`
+
+	// Ownership 是所有权判定：owned（本实例创建/收养）| foreign（面板已有
+	// 非本实例条目）| absent（可创建）| pending（尚未核对）。
+	Ownership string `json:"ownership,omitempty"`
+	PanelID   int64  `json:"panel_id,omitempty"`
+	PanelName string `json:"panel_name,omitempty"`
+	// State 是契约站点状态：pending | healthy | degraded | unmanaged | retired。
+	State               string         `json:"state,omitempty"`
+	PendingReason       string         `json:"pending_reason,omitempty"`
+	PendingReasonCode   string         `json:"pending_reason_code,omitempty"`
+	PendingReasonParams map[string]any `json:"pending_reason_params,omitempty"`
+	// Desired 是最近一份签名交付声明的期望状态快照（只读投影同源）。
+	Desired *SiteDesired `json:"desired,omitempty"`
+	// Plan/Approval/Executions 复用交付的计划与执行形状（站点级计划：
+	// adopt/retire/rollback/certificate 或交付混合计划的站点切片）。
+	Plan       *Plan       `json:"plan,omitempty"`
+	PlanOrigin string      `json:"plan_origin,omitempty"`
+	Approval   Approval    `json:"approval"`
+	Executions []Execution `json:"executions,omitempty"`
+	// Releases 是 grail 来源的不可变发布目录清单（保留最近两个已验证版本）。
+	Releases          []SiteRelease `json:"releases,omitempty"`
+	RollbackCandidate string        `json:"rollback_candidate,omitempty"`
+	// CreationIntent 在调用插件创建之前持久化：崩溃/超时后据此只读回查，
+	// 绝不盲目重建（同名可能已被面板实际创建）。
+	CreationIntent *SiteCreationIntent `json:"creation_intent,omitempty"`
+	// Observed 是最近一次 site-inspect 的事实投影。
+	Observed *SiteObserved `json:"observed,omitempty"`
+	// TLS 公开元数据（绝不存私钥）：指纹之外补充颁发者/有效期/SAN。
+	CertIssuer     string     `json:"cert_issuer,omitempty"`
+	CertSubject    string     `json:"cert_subject,omitempty"`
+	CertNames      []string   `json:"cert_names,omitempty"`
+	CertNotBefore  *time.Time `json:"cert_not_before,omitempty"`
+	CertNotAfter   *time.Time `json:"cert_not_after,omitempty"`
+	RedirectHTTPS  bool       `json:"redirect_https,omitempty"`
+	LastVerifiedAt *time.Time `json:"last_verified_at,omitempty"`
+}
+
+// SiteDesired 是契约 DeploySiteDesired（期望状态投影，字段名不得改动）。
+type SiteDesired struct {
+	Routing   string          `json:"routing"`
+	Index     string          `json:"index"`
+	Redirects []SiteRedirect  `json:"redirects"`
+	Probes    []SiteProbeView `json:"probes"`
+	DependsOn []string        `json:"depends_on"`
+	TLS       SiteTLSIntent   `json:"tls"`
+	Intent    string          `json:"intent"`
+}
+
+// SiteRedirect 是契约里的一条显式重定向。
+type SiteRedirect struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Status int    `json:"status"`
+}
+
+// SiteProbeView 是契约里的一条探测声明。
+type SiteProbeView struct {
+	Path   string `json:"path"`
+	Status int    `json:"status"`
+	File   string `json:"file,omitempty"`
+}
+
+// SiteTLSIntent 是契约里的 TLS 期望（mode: http|existing|uploaded）。
+type SiteTLSIntent struct {
+	Mode          string `json:"mode"`
+	CertRef       string `json:"cert_ref,omitempty"`
+	RedirectHTTPS bool   `json:"redirect_https,omitempty"`
+}
+
+// SiteObserved 是契约 DeploySiteObserved（只填核实过的事实）。
+type SiteObserved struct {
+	PanelID          int64    `json:"panel_id,omitempty"`
+	Domains          []string `json:"domains,omitempty"`
+	Root             string   `json:"root,omitempty"`
+	RunPath          string   `json:"run_path,omitempty"`
+	Handlers         []string `json:"handlers,omitempty"`
+	OverridesAllowed bool     `json:"overrides_allowed"`
+	RedirectHTTPS    bool     `json:"redirect_https"`
+	TLSFingerprint   string   `json:"tls_fingerprint,omitempty"`
+}
+
+// SiteRelease 是契约 DeploySiteRelease：一个不可变发布目录。
+type SiteRelease struct {
+	Digest     string    `json:"digest"`
+	VerifiedAt time.Time `json:"verified_at"`
+	Active     bool      `json:"active"`
+	SizeBytes  int64     `json:"size_bytes,omitempty"`
+}
+
+// SiteCreationIntent 是创建前持久化的意图（恢复回查的唯一依据）。
+type SiteCreationIntent struct {
+	Domain        string    `json:"domain"`
+	Root          string    `json:"root"`
+	ProducerBound bool      `json:"producer_bound"`
+	ExecutionID   string    `json:"execution_id"`
+	StepID        string    `json:"step_id"`
+	StartedAt     time.Time `json:"started_at"`
+}
+
+// desiredFromSite 把签名交付里的站点声明快照成期望投影。
+func desiredFromSite(site model.DeliverySite) *SiteDesired {
+	d := &SiteDesired{
+		Routing:   site.Desired.Routing,
+		Index:     site.Desired.Index,
+		Redirects: make([]SiteRedirect, 0, len(site.Desired.Redirects)),
+		Probes:    make([]SiteProbeView, 0, len(site.Desired.Probes)),
+		DependsOn: append([]string{}, site.Desired.DependsOn...),
+		TLS: SiteTLSIntent{
+			Mode:          site.Binding.TLS.Mode,
+			CertRef:       site.Binding.TLS.CertRef,
+			RedirectHTTPS: site.Binding.TLS.RedirectHTTPS,
+		},
+		Intent: site.Binding.Intent,
+	}
+	for _, r := range site.Desired.Redirects {
+		d.Redirects = append(d.Redirects, SiteRedirect{From: r.From, To: r.To, Status: r.Status})
+	}
+	for _, p := range site.Desired.Probes {
+		d.Probes = append(d.Probes, SiteProbeView{Path: p.Path, Status: p.Status, File: p.File})
+	}
+	return d
 }
 
 // siteStateFile 是落盘信封：payload 的 base64 原文 + 完整性标签。

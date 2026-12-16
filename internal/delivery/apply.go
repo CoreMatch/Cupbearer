@@ -335,6 +335,11 @@ func (s *Service) seedRuns(runs map[string]*orchestrator.Run, rec *Record, steps
 func (s *Service) runStep(ctx context.Context, step Step, stepID string, runs map[string]*orchestrator.Run) ExecutionStep {
 	result := ExecutionStep{ID: stepID, Name: step.Name}
 
+	// 站点步骤走站点执行器（插件 + 本地发布目录），不走服务部署引擎。
+	if step.Site != nil {
+		return s.runSiteStep(ctx, step, stepID)
+	}
+
 	switch step.Check {
 	case "deploy":
 		run, err := s.engine.DeployTarget(ctx, step.Project, step.Version)

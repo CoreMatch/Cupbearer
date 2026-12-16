@@ -124,6 +124,9 @@ type Step struct {
 	Project string `json:"project,omitempty"`
 	Version string `json:"version,omitempty"`
 	Check   string `json:"check,omitempty"`
+	// Site 非空表示这是静态站点步骤（Check 形如 "site:<op>"）。站点步骤
+	// 由 site_apply.go 执行，不走服务部署引擎；参数参与计划摘要。
+	Site *SiteStepSpec `json:"site,omitempty"`
 }
 
 // Approval 是当前计划的批准状态。

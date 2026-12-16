@@ -16,6 +16,7 @@ import (
 	"HA-Cupbearer/internal/manifest"
 	"HA-Cupbearer/internal/models"
 	"HA-Cupbearer/internal/orchestrator"
+	"HA-Cupbearer/internal/panelguard"
 )
 
 // Engine 是交付侧对编排引擎的依赖面（生产实现 = *orchestrator.Orchestrator）。
@@ -98,6 +99,11 @@ type Options struct {
 	Upstream Upstream
 	// ResolveArtifact 覆盖产物解析（测试注入）。
 	ResolveArtifact ArtifactResolver
+	// PanelGuard 是面板守卫配置（站点操作经插件 CLI）；Enabled=false 时
+	// 不装配站点客户端，含站点的交付会被规划器阻断。
+	PanelGuard models.PanelGuardConfig
+	// SiteRunner 覆盖站点插件执行器（测试注入）。
+	SiteRunner panelguard.SiteRunner
 }
 
 // Service 是交付版本发现、处置、计划与执行的本地门面。
@@ -114,6 +120,10 @@ type Service struct {
 	policy   *policySet
 	upstream Upstream
 	resolve  ArtifactResolver
+
+	sites      *SiteStore
+	siteClient *panelguard.SiteClient
+	sitePolicy *sitePolicy
 
 	mu         sync.Mutex // 保护记录/基线的磁盘读改写（短暂持有，绝不覆盖计划推导）
 	discoverMu sync.Mutex // 串行化发现
@@ -175,6 +185,31 @@ func New(opts Options) (*Service, error) {
 	s.upstream = opts.Upstream
 	if s.upstream == nil && opts.Config.UpstreamBaseURL != "" {
 		s.upstream = newNodeUpstream(opts.Config.UpstreamBaseURL, opts.Credentials)
+	}
+	// 站点面：状态存储恒装配（只读端点要用）；插件客户端仅在面板守卫
+	// 启用时装配，未启用时含站点的交付由规划器如实阻断。
+	sitePolicy, err := newSitePolicy(opts.Config.SiteRules)
+	if err != nil {
+		return nil, err
+	}
+	s.sitePolicy = sitePolicy
+	s.sites, err = NewSiteStore(filepath.Join(filepath.Dir(dir), "sites"))
+	if err != nil {
+		return nil, err
+	}
+	if opts.PanelGuard.Enabled {
+		pgOpt := panelguard.Options{
+			PythonBin:  opts.PanelGuard.PythonBin,
+			PluginDir:  opts.PanelGuard.PluginDir,
+			ConfigPath: opts.PanelGuard.ConfigPath,
+			StartMode:  opts.PanelGuard.StartMode,
+			Timeout:    time.Duration(opts.PanelGuard.TimeoutSeconds) * time.Second,
+		}
+		if opts.SiteRunner != nil {
+			s.siteClient = panelguard.NewSiteClientWithRunner(pgOpt, opts.SiteRunner)
+		} else {
+			s.siteClient = panelguard.NewSiteClient(pgOpt)
+		}
 	}
 	return s, nil
 }
@@ -464,6 +499,12 @@ func (s *Service) disposition(rec *Record, plan *Plan) {
 	blocked := len(plan.Blockers) > 0
 	approvalRequired := rec.Manifest.Constraints.ApprovalRequired || rec.Policy.Decision == DecisionWait ||
 		blocked || rec.RequiresHumanApproval
+	// 退役永远需要人工批准：站点策略的 auto-apply 不能授权删除公网入口。
+	for _, site := range rec.Manifest.Sites {
+		if site.Binding.Intent == "retire" {
+			approvalRequired = true
+		}
+	}
 	rec.Approval.Required = approvalRequired
 	rec.Approval.Approved = false
 	rec.Approval.PlanDigest = ""
