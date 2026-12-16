@@ -21,6 +21,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -105,6 +107,58 @@ func (a *GrailArtifact) Resource() string { return a.resourceName }
 
 // Size 返回清单声明的资源字节数。
 func (a *GrailArtifact) Size() int64 { return a.size }
+
+// FetchTo 把已解析资源的字节流式取到 dst（同目录临时文件 → 长度与
+// SHA-256 双校验 → 原子改名）。签名链在解析时已验过；这里保证落盘字节
+// 与钉住的 digest/size 完全一致，任何不符都显式失败并清理临时文件。
+func (a *GrailArtifact) FetchTo(ctx context.Context, creds *config.Credentials, dst string) error {
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".grail-fetch-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	token := ""
+	if creds != nil {
+		token = creds.GrailReadToken
+	}
+	if err := downloadStream(ctx, a.fetchURL, token, tmp); err != nil {
+		tmp.Close()
+		return fmt.Errorf("fetch grail resource %s: %w", a.resourceName, err)
+	}
+	info, err := tmp.Stat()
+	if err != nil {
+		tmp.Close()
+		return err
+	}
+	if a.size > 0 && info.Size() != a.size {
+		tmp.Close()
+		return fmt.Errorf("grail resource %s: fetched %d bytes, signed manifest declares %d", a.resourceName, info.Size(), a.size)
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		tmp.Close()
+		return err
+	}
+	sum, err := hashStream(tmp)
+	if err != nil {
+		tmp.Close()
+		return err
+	}
+	if sum != a.digestHex {
+		tmp.Close()
+		return fmt.Errorf("grail resource %s: sha256 %s does not match pinned digest %s", a.resourceName, sum, a.digestHex)
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), dst)
+}
 
 // grailClient 是面向单个 Grail 节点的最小客户端。
 type grailClient struct {

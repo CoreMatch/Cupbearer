@@ -225,7 +225,7 @@ func (s *Service) execute(id, execID string) {
 				DetailParams: map[string]any{"execution_id": prior},
 			}
 		} else {
-			result = s.runStep(ctx, step, stepID, runs)
+			result = s.runStep(ctx, step, stepID, digest, runs)
 		}
 
 		s.mu.Lock()
@@ -331,13 +331,14 @@ func (s *Service) seedRuns(runs map[string]*orchestrator.Run, rec *Record, steps
 	}
 }
 
-// runStep 执行一步并返回记录（失败如实返回，不降级）。
-func (s *Service) runStep(ctx context.Context, step Step, stepID string, runs map[string]*orchestrator.Run) ExecutionStep {
+// runStep 执行一步并返回记录（失败如实返回，不降级）。planDigest 供站点
+// 退役步骤携带审批证据（插件要求 retirement.plan_digest）。
+func (s *Service) runStep(ctx context.Context, step Step, stepID, planDigest string, runs map[string]*orchestrator.Run) ExecutionStep {
 	result := ExecutionStep{ID: stepID, Name: step.Name}
 
 	// 站点步骤走站点执行器（插件 + 本地发布目录），不走服务部署引擎。
 	if step.Site != nil {
-		return s.runSiteStep(ctx, step, stepID)
+		return s.runSiteStep(ctx, step, stepID, planDigest)
 	}
 
 	switch step.Check {

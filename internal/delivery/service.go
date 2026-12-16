@@ -63,6 +63,20 @@ func defaultArtifactResolver(ctx context.Context, m *manifest.Manifest, creds *c
 	}, nil
 }
 
+// SiteArtifactFetcher 把交付钉死的站点归档字节取到本地文件 dst（解析
+// 签名链 + 流式下载 + digest/长度校验都在其中）。生产实现 = 既有解析 +
+// GrailArtifact.FetchTo；测试注入本地归档，不依赖真实 Grail 节点。
+type SiteArtifactFetcher func(ctx context.Context, m *manifest.Manifest, creds *config.Credentials, dst string) error
+
+// defaultSiteArtifactFetcher 走既有产物解析与取件，不另起一套。
+func defaultSiteArtifactFetcher(ctx context.Context, m *manifest.Manifest, creds *config.Credentials, dst string) error {
+	art, err := artifact.ResolveGrailArtifact(ctx, m, creds)
+	if err != nil {
+		return err
+	}
+	return art.FetchTo(ctx, creds, dst)
+}
+
 // 生产实现即编排器本体；接口漂移在编译期暴露。
 var _ Engine = (*orchestrator.Orchestrator)(nil)
 
@@ -104,6 +118,8 @@ type Options struct {
 	PanelGuard models.PanelGuardConfig
 	// SiteRunner 覆盖站点插件执行器（测试注入）。
 	SiteRunner panelguard.SiteRunner
+	// FetchSiteArtifact 覆盖站点归档取件（测试注入）。
+	FetchSiteArtifact SiteArtifactFetcher
 }
 
 // Service 是交付版本发现、处置、计划与执行的本地门面。
@@ -124,6 +140,7 @@ type Service struct {
 	sites      *SiteStore
 	siteClient *panelguard.SiteClient
 	sitePolicy *sitePolicy
+	fetchSite  SiteArtifactFetcher
 
 	mu         sync.Mutex // 保护记录/基线的磁盘读改写（短暂持有，绝不覆盖计划推导）
 	discoverMu sync.Mutex // 串行化发现
@@ -181,6 +198,10 @@ func New(opts Options) (*Service, error) {
 	}
 	if s.resolve == nil {
 		s.resolve = defaultArtifactResolver
+	}
+	s.fetchSite = opts.FetchSiteArtifact
+	if s.fetchSite == nil {
+		s.fetchSite = defaultSiteArtifactFetcher
 	}
 	s.upstream = opts.Upstream
 	if s.upstream == nil && opts.Config.UpstreamBaseURL != "" {

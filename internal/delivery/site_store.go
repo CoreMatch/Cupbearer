@@ -79,6 +79,15 @@ type SiteState struct {
 	// CreationIntent 在调用插件创建之前持久化：崩溃/超时后据此只读回查，
 	// 绝不盲目重建（同名可能已被面板实际创建）。
 	CreationIntent *SiteCreationIntent `json:"creation_intent,omitempty"`
+	// ServedRoot 是执行期核实过的服务根目录（grail=<base>/current，
+	// producer=producer 输出目录）。终验的文件摘要据此解析。
+	ServedRoot string `json:"served_root,omitempty"`
+	// ActivationIntent 在 current 指针改名之前持久化（old/candidate）：
+	// 终验失败或崩溃后据此把指针恢复回旧发布，绝不凭空猜测。
+	ActivationIntent *SiteActivationIntent `json:"activation_intent,omitempty"`
+	// PendingBackupDir 是本次执行里 configure 刚产生的配置备份（终验
+	// 失败恢复用它；LastBackupDir 可能是历史备份，不能拿来盲目回滚）。
+	PendingBackupDir string `json:"pending_backup_dir,omitempty"`
 	// Observed 是最近一次 site-inspect 的事实投影。
 	Observed *SiteObserved `json:"observed,omitempty"`
 	// TLS 公开元数据（绝不存私钥）：指纹之外补充颁发者/有效期/SAN。
@@ -151,6 +160,15 @@ type SiteCreationIntent struct {
 	ExecutionID   string    `json:"execution_id"`
 	StepID        string    `json:"step_id"`
 	StartedAt     time.Time `json:"started_at"`
+}
+
+// SiteActivationIntent 是 current 指针切换前持久化的意图（恢复的唯一依据）。
+type SiteActivationIntent struct {
+	OldDigest   string    `json:"old_digest,omitempty"`
+	NewDigest   string    `json:"new_digest"`
+	ExecutionID string    `json:"execution_id"`
+	StepID      string    `json:"step_id"`
+	StartedAt   time.Time `json:"started_at"`
 }
 
 // desiredFromSite 把签名交付里的站点声明快照成期望投影。

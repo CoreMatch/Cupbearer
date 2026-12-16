@@ -431,11 +431,11 @@ func (s *Service) siteRootFor(site model.DeliverySite, m model.DeliveryManifest,
 	return "", "", fmt.Errorf("producer service %q has no deployed output for site %q", site.ProducerServiceID, site.ServiceID)
 }
 
-// sitePinArtifact 用既有产物解析核对 grail 站点产物钉死（签名链 + digest）。
-func (s *Service) sitePinArtifact(ctx context.Context, site model.DeliverySite) (ResolvedArtifact, error) {
-	art := site.Artifact
-	syn := &manifest.Manifest{
-		Project: site.ServiceID,
+// siteArtifactManifest 把站点产物钉死合成一份最小本地清单（platform 恒为
+// static：站点归档独立于环境二进制平台选择）。规划核对与执行取件共用。
+func (s *Service) siteArtifactManifest(siteID string, art *model.DeliveryArtifact) *manifest.Manifest {
+	return &manifest.Manifest{
+		Project: siteID,
 		Baremetal: manifest.Baremetal{Artifact: manifest.ArtifactSpec{
 			Source: "grail",
 			Grail: manifest.GrailSpec{
@@ -447,7 +447,11 @@ func (s *Service) sitePinArtifact(ctx context.Context, site model.DeliverySite) 
 			},
 		}},
 	}
-	return s.resolve(ctx, syn, s.creds)
+}
+
+// sitePinArtifact 用既有产物解析核对 grail 站点产物钉死（签名链 + digest）。
+func (s *Service) sitePinArtifact(ctx context.Context, site model.DeliverySite) (ResolvedArtifact, error) {
+	return s.resolve(ctx, s.siteArtifactManifest(site.ServiceID, site.Artifact), s.creds)
 }
 
 // addOneSiteSteps 为一个站点生成核对与变更步骤。
@@ -716,16 +720,6 @@ func (ins *siteInspectData) HasSSL() bool {
 		}
 	}
 	return false
-}
-
-// runSiteStep 是站点步骤的执行入口（完整执行器见 site_apply.go）。
-func (s *Service) runSiteStep(_ context.Context, step Step, stepID string) ExecutionStep {
-	return ExecutionStep{
-		ID:         stepID,
-		Name:       step.Name,
-		Detail:     "site executor is not available on this instance",
-		DetailCode: "site_capability_unsupported",
-	}
 }
 
 // domainDiff 计算期望域名集相对观察域名集的增删（主域名永不删除）。
