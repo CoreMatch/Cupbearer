@@ -126,6 +126,7 @@ func main() {
 			Config:      cfg.Orchestration.Delivery,
 			Credentials: creds,
 			Engine:      orch,
+			PanelGuard:  cfg.Orchestration.PanelGuard,
 		})
 		if err != nil {
 			log.Fatalf("load delivery config: %v", err)
@@ -151,7 +152,7 @@ func main() {
 	webui.Start(context.Background())
 	defer webui.Stop()
 
-	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus, distributionNode, deliveries)
+	router := server.NewRouter(cfg, orch, creds.DeployToken, boot, webUIAdapter{webui}, distributionStatus, distributionNode, deliveries, creds.OperatorToken)
 	log.Printf("Armorial Cupbearer listening on %s", cfg.Server.Listen)
 
 	// 优雅退出：信号到达时先停 HTTP 面，再经 defer 停受管的面板。

@@ -15,7 +15,10 @@ import (
 type Credentials struct {
 	TinyvisorAPIKey string `json:"tinyvisor_api_key"`
 	DeployToken     string `json:"deploy_token"`
-	GithubToken     string `json:"github_token"`
+	// OperatorToken 是目标侧操作员批准权威（站点收养/退役的 X-Operator-Token），
+	// 与 deploy_token 独立：CI 令牌与部署令牌都无法满足它（契约 1.23.0）。
+	OperatorToken string `json:"operator_token,omitempty"`
+	GithubToken   string `json:"github_token"`
 	// GrailRootPublicKey 是验证 Grail 签名的信任锚（根公钥，base64）。
 	// 带外分发、本地钉住；绝不进 Manifest（公钥不是机密，但信任锚必须
 	// 与其他凭据同渠道管理，避免清单成为攻击面）。
