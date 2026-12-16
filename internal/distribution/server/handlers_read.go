@@ -113,7 +113,8 @@ type deliverySummary struct {
 	Issuer      string   `json:"issuer"`
 	IssuedAt    string   `json:"issued_at"`
 	Environment string   `json:"environment"`
-	Services    []string `json:"services"` // 按清单顺序的 service_id
+	Services    []string `json:"services"`          // 按清单顺序的 service_id
+	Sites       []string `json:"sites,omitempty"`   // 按清单顺序的站点 service_id（schema 2 起）
 }
 
 // handleListDeliveries 按 seq 倒序返回 since 之后的交付摘要与下一页游标。
@@ -142,14 +143,21 @@ func (s *Server) handleListDeliveries(c *gin.Context) {
 		for _, svc := range rec.Manifest.Services {
 			ids = append(ids, svc.ServiceID)
 		}
-		out = append(out, deliverySummary{
+		sum := deliverySummary{
 			DeliveryID:  rec.Manifest.DeliveryID,
 			Seq:         rec.Manifest.Seq,
 			Issuer:      rec.Manifest.Issuer,
 			IssuedAt:    rec.Manifest.IssuedAt,
 			Environment: rec.Manifest.Environment,
 			Services:    ids,
-		})
+		}
+		if len(rec.Manifest.Sites) > 0 {
+			sum.Sites = make([]string, 0, len(rec.Manifest.Sites))
+			for _, site := range rec.Manifest.Sites {
+				sum.Sites = append(sum.Sites, site.ServiceID)
+			}
+		}
+		out = append(out, sum)
 	}
 	// 游标 = 本批最高的 seq；没有更新时原样回显调用方给的 since。
 	cursor := c.Query("since")

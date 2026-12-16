@@ -11,6 +11,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"reflect"
+	"regexp"
+	"strings"
 )
 
 // Signature 是对负载规范化 JSON 的 Ed25519 签名。
@@ -222,10 +225,25 @@ type DeliveryManifest struct {
 	Issuer      string              `json:"issuer"` // 提交它的发布令牌名
 	IssuedAt    string              `json:"issued_at"`
 	Environment string              `json:"environment"`
-	EnvManifest DeliveryEnvManifest `json:"env_manifest"`
-	Services    []DeliveryService   `json:"services"`
-	Migrations  []MigrationIntent   `json:"migrations"`
-	Constraints DeployConstraints   `json:"constraints"`
+	// SchemaVersion 声明清单形状（grail.yaml 0.6.0）：缺省/1 = 旧的服务
+	// 交付形状（字节级不变，不得携带 sites）；2 = 可携带 sites[]，允许
+	// sites-only 交付。其它值一律拒收（dist_delivery_schema_unsupported）。
+	SchemaVersion int                 `json:"schema_version,omitempty"`
+	EnvManifest   DeliveryEnvManifest `json:"env_manifest"`
+	Services      []DeliveryService   `json:"services"`
+	// Sites 是本次交付携带的静态站点（schema_version 2 起；omitempty 保证
+	// 旧负载的签名字节与 0.5.0 完全一致，参照 Artifacts 的 additive 先例）。
+	Sites       []DeliverySite    `json:"sites,omitempty"`
+	Migrations  []MigrationIntent `json:"migrations"`
+	Constraints DeployConstraints `json:"constraints"`
+}
+
+// EffectiveSchemaVersion 返回生效的清单形状版本：缺省（0）按 1 处理。
+func (m DeliveryManifest) EffectiveSchemaVersion() int {
+	if m.SchemaVersion == 0 {
+		return 1
+	}
+	return m.SchemaVersion
 }
 
 // ContentDigest 返回调用方内容的摘要：剔除原站分配的 seq 与 issuer 后
@@ -245,13 +263,15 @@ func (m DeliveryManifest) ContentDigest() (string, error) {
 // SubmitDeliveryRequest 是提交交付记录的请求体：与 DeliveryManifest 同构，
 // 少了服务端分配的 seq 与 issuer。
 type SubmitDeliveryRequest struct {
-	DeliveryID  string              `json:"delivery_id"`
-	IssuedAt    string              `json:"issued_at"`
-	Environment string              `json:"environment"`
-	EnvManifest DeliveryEnvManifest `json:"env_manifest"`
-	Services    []DeliveryService   `json:"services"`
-	Migrations  []MigrationIntent   `json:"migrations"`
-	Constraints DeployConstraints   `json:"constraints"`
+	DeliveryID    string              `json:"delivery_id"`
+	IssuedAt      string              `json:"issued_at"`
+	Environment   string              `json:"environment"`
+	SchemaVersion int                 `json:"schema_version,omitempty"`
+	EnvManifest   DeliveryEnvManifest `json:"env_manifest"`
+	Services      []DeliveryService   `json:"services"`
+	Sites         []DeliverySite      `json:"sites,omitempty"`
+	Migrations    []MigrationIntent   `json:"migrations"`
+	Constraints   DeployConstraints   `json:"constraints"`
 }
 
 // Manifest 把请求体补成完整清单（seq 与 issuer 由原站另行填入）。
@@ -262,13 +282,15 @@ func (r SubmitDeliveryRequest) Manifest() DeliveryManifest {
 		migrations = []MigrationIntent{}
 	}
 	return DeliveryManifest{
-		DeliveryID:  r.DeliveryID,
-		IssuedAt:    r.IssuedAt,
-		Environment: r.Environment,
-		EnvManifest: r.EnvManifest,
-		Services:    r.Services,
-		Migrations:  migrations,
-		Constraints: r.Constraints,
+		DeliveryID:    r.DeliveryID,
+		IssuedAt:      r.IssuedAt,
+		Environment:   r.Environment,
+		SchemaVersion: r.SchemaVersion,
+		EnvManifest:   r.EnvManifest,
+		Services:      r.Services,
+		Sites:         r.Sites,
+		Migrations:    migrations,
+		Constraints:   r.Constraints,
 	}
 }
 
@@ -277,6 +299,240 @@ type DeliveryEnvManifest struct {
 	Path     string `json:"path"`
 	Revision string `json:"revision"`
 	Digest   string `json:"digest"` // sha256:<64hex>
+	// Sites 是环境侧已解析的站点绑定（grail.yaml 0.6.0，每个交付站点一条；
+	// 旧环境清单不带此字段，镜像与部署实例必须容忍缺失）。
+	Sites []DeliverySiteBinding `json:"sites,omitempty"`
+}
+
+// DeliverySite 是交付携带的一个静态站点（grail.yaml 0.6.0）。站点与服务
+// 共享 service_id 命名空间：grail 源钉住一个 static 平台产物，producer 源
+// 指名同交付 services[] 里的生产者服务、绝不携带产物坐标。
+type DeliverySite struct {
+	ServiceID         string             `json:"service_id"`
+	ContentSource     string             `json:"content_source"` // grail | producer
+	GitRepo           string             `json:"git_repo,omitempty"`
+	Commit            string             `json:"commit,omitempty"`
+	ProducerServiceID string              `json:"producer_service_id,omitempty"`
+	Artifact          *DeliveryArtifact   `json:"artifact,omitempty"`
+	Desired           DeliverySiteDesired `json:"desired"`
+	Binding           DeliverySiteBinding `json:"binding"`
+}
+
+// DeliverySiteDesired 是站点期望的托管形态（路由/索引/跳转/探针/依赖）。
+type DeliverySiteDesired struct {
+	Routing   string               `json:"routing"` // static | spa
+	Index     string               `json:"index"`
+	Redirects []DeliverySiteRedirect `json:"redirects,omitempty"`
+	Probes    []DeliverySiteProbe  `json:"probes"`
+	DependsOn []string             `json:"depends_on,omitempty"` // 同交付的 service/site id
+}
+
+// DeliverySiteRedirect 是一条本地路径跳转（from/to 只允许站内路径）。
+type DeliverySiteRedirect struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Status int    `json:"status"` // 301 | 302 | 307 | 308
+}
+
+// DeliverySiteProbe 是站点的一个验收探针。
+type DeliverySiteProbe struct {
+	Path   string `json:"path"`
+	Status int    `json:"status"`
+	File   string `json:"file,omitempty"`
+}
+
+// DeliverySiteBinding 是环境清单解析出的站点绑定（目标身份）。
+type DeliverySiteBinding struct {
+	ServiceID     string         `json:"service_id"`
+	Manager       string         `json:"manager"` // aapanel | bt
+	Server        string         `json:"server"`  // apache
+	InstallRoot   string         `json:"install_root,omitempty"`
+	PrimaryDomain string         `json:"primary_domain"`
+	Aliases       []string       `json:"aliases,omitempty"`
+	TLS           DeliverySiteTLS `json:"tls"`
+	Intent        string         `json:"intent"` // present | retire
+}
+
+// DeliverySiteTLS 是站点的证书形态：http 明文 / existing 沿用既有 /
+// uploaded 由 operator 经独立证书接口上传（绝不进签名清单）。
+type DeliverySiteTLS struct {
+	Mode          string `json:"mode"` // http | existing | uploaded
+	CertRef       string `json:"cert_ref,omitempty"`
+	RedirectHTTPS bool   `json:"redirect_https"`
+}
+
+var siteDigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// localSitePath 报告 p 是否为站内本地路径（跳转与探针只允许这种形状）。
+func localSitePath(p string) bool {
+	return strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "//") && !strings.Contains(p, "://")
+}
+
+// ValidateSiteTargets 校验 schema 2 交付的站点目标（grail.yaml 0.6.0）：
+// services+sites 共享命名空间唯一、内容源与产物配对、desired 形状、绑定
+// 解析（env_manifest.sites 恰有一条同 id 条目且逐字一致）、依赖存在且无环。
+// 失败返回肇事 site id 与原因（dist_delivery_sites_invalid 的 params）。
+func ValidateSiteTargets(services []DeliveryService, sites []DeliverySite, env DeliveryEnvManifest) (siteID, reason string, ok bool) {
+	all := make(map[string]bool, len(services)+len(sites))
+	serviceIDs := make(map[string]bool, len(services))
+	adj := make(map[string][]string, len(services)+len(sites))
+	for _, svc := range services {
+		if all[svc.ServiceID] {
+			return svc.ServiceID, "duplicate id in services+sites namespace", false
+		}
+		all[svc.ServiceID] = true
+		serviceIDs[svc.ServiceID] = true
+		adj[svc.ServiceID] = svc.Desired.DependsOn
+	}
+	for _, site := range sites {
+		id := site.ServiceID
+		if id == "" {
+			return "", "site without service_id", false
+		}
+		if all[id] {
+			return id, "duplicate id in services+sites namespace", false
+		}
+		all[id] = true
+		adj[id] = site.Desired.DependsOn
+
+		switch site.ContentSource {
+		case "grail":
+			if site.ProducerServiceID != "" {
+				return id, "grail site must not name a producer_service_id", false
+			}
+			a := site.Artifact
+			if a == nil || a.Project == "" || a.Channel == "" || a.Version == "" || a.Resource == "" {
+				return id, "grail site requires artifact coordinates", false
+			}
+			if a.Platform != "static" {
+				return id, "grail site artifact platform must be static", false
+			}
+			if !siteDigestRe.MatchString(a.Digest) {
+				return id, "grail site artifact digest is not sha256:<64hex>", false
+			}
+		case "producer":
+			if site.Artifact != nil {
+				return id, "producer site must not carry artifact coordinates", false
+			}
+			if site.GitRepo != "" || site.Commit != "" {
+				return id, "producer site must not carry git_repo/commit", false
+			}
+			if !serviceIDs[site.ProducerServiceID] {
+				return id, "producer_service_id names no services[] member", false
+			}
+		default:
+			return id, "content_source must be grail or producer", false
+		}
+
+		d := site.Desired
+		if d.Routing != "static" && d.Routing != "spa" {
+			return id, "desired.routing must be static or spa", false
+		}
+		if d.Index == "" {
+			return id, "desired.index is required", false
+		}
+		if d.Probes == nil {
+			return id, "desired.probes is required", false
+		}
+		for _, p := range d.Probes {
+			if !localSitePath(p.Path) || p.Status < 100 || p.Status > 599 {
+				return id, "desired.probes entry must be a local path with a valid status", false
+			}
+		}
+		for _, r := range d.Redirects {
+			if !localSitePath(r.From) || !localSitePath(r.To) {
+				return id, "desired.redirects from/to must be local paths", false
+			}
+			switch r.Status {
+			case 301, 302, 307, 308:
+			default:
+				return id, "desired.redirects status must be 301/302/307/308", false
+			}
+		}
+
+		b := site.Binding
+		if b.ServiceID != id {
+			return id, "binding.service_id must equal the site service_id", false
+		}
+		if b.Manager != "aapanel" && b.Manager != "bt" {
+			return id, "binding.manager must be aapanel or bt", false
+		}
+		if b.Server != "apache" {
+			return id, "binding.server must be apache", false
+		}
+		if b.PrimaryDomain == "" {
+			return id, "binding.primary_domain is required", false
+		}
+		switch b.TLS.Mode {
+		case "http":
+			if b.TLS.RedirectHTTPS {
+				return id, "tls.redirect_https must be false in http mode", false
+			}
+		case "existing", "uploaded":
+		default:
+			return id, "binding.tls.mode must be http/existing/uploaded", false
+		}
+		if b.Intent != "present" && b.Intent != "retire" {
+			return id, "binding.intent must be present or retire", false
+		}
+		if site.ContentSource == "grail" && b.InstallRoot == "" {
+			return id, "grail site binding requires install_root", false
+		}
+		if site.ContentSource == "producer" && b.InstallRoot != "" {
+			return id, "producer site binding must not declare an independent install_root", false
+		}
+
+		matches := 0
+		var entry DeliverySiteBinding
+		for _, eb := range env.Sites {
+			if eb.ServiceID == id {
+				matches++
+				entry = eb
+			}
+		}
+		if matches == 0 {
+			return id, "no env_manifest.sites binding for this site", false
+		}
+		if matches > 1 {
+			return id, "ambiguous env_manifest.sites binding for this site", false
+		}
+		if !reflect.DeepEqual(b, entry) {
+			return id, "binding differs from the resolved env_manifest.sites entry", false
+		}
+	}
+
+	// 依赖必须指名同交付目标，且整图无环（服务与站点一起判）。
+	for id, deps := range adj {
+		for _, dep := range deps {
+			if !all[dep] {
+				return id, "depends_on names an unknown target: " + dep, false
+			}
+		}
+	}
+	color := make(map[string]int, len(adj)) // 0 未访问 / 1 在栈 / 2 完成
+	var visit func(string) bool
+	visit = func(id string) bool {
+		switch color[id] {
+		case 1:
+			return false
+		case 2:
+			return true
+		}
+		color[id] = 1
+		for _, dep := range adj[id] {
+			if !visit(dep) {
+				return false
+			}
+		}
+		color[id] = 2
+		return true
+	}
+	for id := range adj {
+		if !visit(id) {
+			return id, "dependency cycle across services+sites", false
+		}
+	}
+	return "", "", true
 }
 
 // DeliveryService 是交付携带的一个服务。

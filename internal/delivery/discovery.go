@@ -29,6 +29,7 @@ type UpstreamSummary struct {
 	IssuedAt    string   `json:"issued_at"`
 	Environment string   `json:"environment"`
 	Services    []string `json:"services"`
+	Sites       []string `json:"sites,omitempty"` // schema 2 起的站点 id 投影
 }
 
 // Upstream 是交付记录的发现源（生产实现走 Grail 节点的 /v1/deliveries）。
@@ -255,8 +256,22 @@ func (s *Service) verify(id string, env *model.Envelope) (model.DeliveryManifest
 	if m.Environment == "" {
 		return m, "", fmt.Errorf("delivery declares no environment")
 	}
-	if len(m.Services) == 0 {
+	// schema 2 起允许 sites-only 交付；旧形状（缺省/1）仍要求至少一个
+	// 服务且不得携带 sites。验签只用信封原始字节，绝不重序列化。
+	sv := m.EffectiveSchemaVersion()
+	if sv != 1 && sv != 2 {
+		return m, "", fmt.Errorf("delivery declares unsupported schema_version %d", m.SchemaVersion)
+	}
+	if sv == 1 && (len(m.Sites) > 0 || len(m.EnvManifest.Sites) > 0) {
+		return m, "", fmt.Errorf("delivery carries sites without schema_version 2")
+	}
+	if len(m.Services) == 0 && !(sv == 2 && len(m.Sites) > 0) {
 		return m, "", fmt.Errorf("delivery declares no services")
+	}
+	if sv == 2 && len(m.Sites) > 0 {
+		if siteID, reason, ok := model.ValidateSiteTargets(m.Services, m.Sites, m.EnvManifest); !ok {
+			return m, "", fmt.Errorf("delivery site %s invalid: %s", siteID, reason)
+		}
 	}
 	if m.EnvManifest.Path == "" || m.EnvManifest.Revision == "" {
 		return m, "", fmt.Errorf("delivery pins no environment manifest (path %q, revision %q)", m.EnvManifest.Path, m.EnvManifest.Revision)

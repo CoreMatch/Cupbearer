@@ -229,8 +229,25 @@ func RunWithOpts(ctx context.Context, cfg *config.Config, creds *config.Credenti
 		if err := signing.VerifyEnvelope(env, anchor, &m); err != nil {
 			return nil, fmt.Errorf("delivery signature: %w", err)
 		}
-		if !store.DeliveryIDRe.MatchString(m.DeliveryID) || m.Environment == "" || len(m.Services) == 0 {
+		if !store.DeliveryIDRe.MatchString(m.DeliveryID) || m.Environment == "" {
 			return nil, fmt.Errorf("invalid delivery record: %q", m.DeliveryID)
+		}
+		// schema 2 起允许 sites-only；旧形状（缺省/1）仍要求至少一个服务，
+		// 且不得携带 sites。信封字节原样入库，绝不重序列化。
+		sv := m.EffectiveSchemaVersion()
+		if sv != 1 && sv != 2 {
+			return nil, fmt.Errorf("delivery %q: unsupported schema_version %d", m.DeliveryID, m.SchemaVersion)
+		}
+		if sv == 1 && (len(m.Sites) > 0 || len(m.EnvManifest.Sites) > 0) {
+			return nil, fmt.Errorf("delivery %q: sites require schema_version 2", m.DeliveryID)
+		}
+		if len(m.Services) == 0 && !(sv == 2 && len(m.Sites) > 0) {
+			return nil, fmt.Errorf("invalid delivery record: %q", m.DeliveryID)
+		}
+		if sv == 2 && len(m.Sites) > 0 {
+			if siteID, reason, ok := model.ValidateSiteTargets(m.Services, m.Sites, m.EnvManifest); !ok {
+				return nil, fmt.Errorf("delivery %q: site %s: %s", m.DeliveryID, siteID, reason)
+			}
 		}
 		digest, err := m.ContentDigest()
 		if err != nil {
