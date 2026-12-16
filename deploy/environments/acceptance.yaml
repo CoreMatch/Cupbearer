@@ -1,0 +1,31 @@
+# 验收环境清单（cupbearer-static-sites.md §8 Stage 5/6 试点绑定）。
+#
+# 目标是本机 fixture 容器（aaPanel 8.0.8 与 BT 13.2.0 双族 provider proof
+# 已通过，proof 保留在容器 /www/server/panel/plugin/ha_service_guard/data/
+# ha_site_proof.json），不是生产。环境归属字段（manager/域名/install_root/
+# TLS）只在环境清单声明；服务意图（routing/index/probes）在各服务仓
+# delivery.yaml 的 site 块，两处不重复（Grail 严格解析会拒绝越界字段）。
+environment: acceptance
+platform: linux-amd64
+
+origins:
+  grail: http://www.lan:2780
+  # 验收 Cupbearer 跑在 fixture 容器内，端口取 ha-cupbearer 清单声明的 2700。
+  cupbearer: http://127.0.0.1:2700
+
+# 站点部署绑定（schema 2 交付的 sites 条目）。
+sites:
+  - service_id: matchcore-portal
+    manager: aapanel
+    server: apache
+    primary_domain: portal.acceptance.test
+    install_root: /www/wwwroot/matchcore-portal
+    tls: {mode: http}
+    intent: present
+
+# 验收环境不部署业务服务：producer 试点（SDKHandler + Armorial）复用
+# 本清单时再追加对应 sites/services 条目。
+services: []
+migrations: []
+retirements: []
+domains: []
