@@ -55,7 +55,7 @@ func (o *Orchestrator) composeFilePath() string {
 func publishedImageRefs(ms []*manifest.Manifest) map[string]string {
 	refs := make(map[string]string)
 	for _, m := range ms {
-		if m.IsExternal() || m.IsPlugin() {
+		if m.IsExternal() || m.IsPlugin() || m.IsStaticSite() {
 			continue
 		}
 		if m.Container.Image.Source != "registry" || m.Container.Image.Repo == "" {

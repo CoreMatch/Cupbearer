@@ -182,7 +182,7 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 		applyTarget(m, targets[name])
 		resolved = append(resolved, m)
 		eff := o.effective(m)
-		if m.IsExternal() {
+		if m.IsExternal() || m.IsStaticSite() {
 			continue
 		}
 		if eff.runtime == "container" {
@@ -223,6 +223,12 @@ func (o *Orchestrator) preflightScope(ctx context.Context, ms []*manifest.Manife
 			// 也就没有可检查的写入面；如实报登记结论即可。
 			report.add(CheckResult{Project: m.Project, Name: "plugin", OK: true, Detail: pluginDetail(m),
 				DetailCode: "preflight_plugin_registered"})
+			continue
+		}
+		if m.IsStaticSite() {
+			report.add(CheckResult{Project: m.Project, Name: "static_site", OK: true,
+				Detail:     "static site: registered; managed by the sites subsystem",
+				DetailCode: "preflight_static_site_registered"})
 			continue
 		}
 		eff := o.effective(m)

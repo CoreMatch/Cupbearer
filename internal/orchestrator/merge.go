@@ -295,7 +295,7 @@ func (o *Orchestrator) resolveMergeInterval(m *manifest.Manifest) MergeIntervalV
 func (o *Orchestrator) MergeIntervals(ms []*manifest.Manifest) []MergeIntervalView {
 	out := make([]MergeIntervalView, 0, len(ms))
 	for _, m := range ms {
-		if m.IsExternal() || m.IsPlugin() || m.Baremetal.Install.Root == "" {
+		if m.IsExternal() || m.IsPlugin() || m.IsStaticSite() || m.Baremetal.Install.Root == "" {
 			continue
 		}
 		view := o.resolveMergeInterval(m)
@@ -431,7 +431,7 @@ type MaintenanceWindowEntry struct {
 func (o *Orchestrator) MaintenanceWindows(ms []*manifest.Manifest) []MaintenanceWindowEntry {
 	out := make([]MaintenanceWindowEntry, 0, len(ms))
 	for _, m := range ms {
-		if m.IsExternal() || m.IsPlugin() || m.Baremetal.Install.Root == "" {
+		if m.IsExternal() || m.IsPlugin() || m.IsStaticSite() || m.Baremetal.Install.Root == "" {
 			continue
 		}
 		view := o.maintenanceWindow(m, time.Now())

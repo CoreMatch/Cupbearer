@@ -65,6 +65,7 @@ const (
 	OutcomeSkipped    ProjectOutcome = "skipped"
 	OutcomeForeign    ProjectOutcome = "foreign"
 	OutcomePlugin     ProjectOutcome = "plugin" // 插件型产物：只登记，不部署
+	OutcomeStaticSite ProjectOutcome = "static_site" // 静态站点：只登记，站点子系统管配置
 	OutcomeDryRun     ProjectOutcome = "dry-run"
 	// OutcomeRestarting 是自更新就地收尾的终态：重启已发出、记录已落盘，
 	// 新版本实例的健康由重启后的状态页与 Tinyvisor 实况说话（旧进程里验不了）。
@@ -495,6 +496,9 @@ func (o *Orchestrator) Rollback(project, to string, cascade bool) (*Run, error) 
 	if rawM.IsPlugin() {
 		return nil, fmt.Errorf("project %q is a plugin artifact: no version directory or process to roll back", project)
 	}
+	if rawM.IsStaticSite() {
+		return nil, fmt.Errorf("project %q is a static site: rollback goes through the sites subsystem, not the service pipeline", project)
+	}
 	m := o.resolveManifest(rawM)
 	eff := o.effective(m)
 	if !eff.managed() {
@@ -751,6 +755,15 @@ func (o *Orchestrator) executeProject(ctx context.Context, run *Run, raw *manife
 	if m.IsPlugin() {
 		res.Outcome = OutcomePlugin
 		res.Detail, res.DetailCode, res.DetailParams = pluginDetailFor(m)
+		return res
+	}
+
+	// 静态站点：只登记、不走服务流水线。站点的内容与面板配置由站点
+	// 子系统（/deploy/sites）管理，这里没有进程可部署。
+	if m.IsStaticSite() {
+		res.Outcome = OutcomeStaticSite
+		res.Detail = "static site: registered; content and panel configuration are managed by the sites subsystem"
+		res.DetailCode = "static_site_registered"
 		return res
 	}
 
