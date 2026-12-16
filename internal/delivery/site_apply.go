@@ -114,6 +114,8 @@ func (s *Service) runSiteStep(ctx context.Context, step Step, stepID, planDigest
 		detail, err = s.execSiteVerify(ctx, spec, stepID, step.Name)
 	case "site:remove":
 		detail, err = s.execSiteRemove(ctx, spec, stepID, step.Name, planDigest)
+	case "site:restore":
+		detail, params, err = s.execSiteRestore(ctx, spec, stepID, step.Name)
 	case "site:retire-verify":
 		detail, err = s.execSiteRetireVerify(ctx, spec)
 	default:
@@ -819,4 +821,40 @@ func (s *Service) execSiteRetireVerify(ctx context.Context, spec *SiteStepSpec) 
 		return "", siteErr("site_removal_unsafe", "site %s is absent but the retirement marker is missing; cannot prove a controlled retirement", spec.SiteID)
 	}
 	return "panel registration absent and retirement marker present", nil
+}
+
+// execSiteRestore 恢复一次配置备份（回滚路径）：成功后清悬置备份目录。
+func (s *Service) execSiteRestore(ctx context.Context, spec *SiteStepSpec, stepID, stepName string) (string, map[string]any, error) {
+	if spec.BackupDir == "" {
+		return "", nil, siteErr("site_recovery_failed", "restore step carries no backup dir")
+	}
+	st, err := s.siteState(spec.SiteID)
+	if err != nil {
+		return "", nil, siteErr("site_ownership_conflict", "read site state: %v", err)
+	}
+	var checks []panelguard.SiteVerifyCheck
+	if st != nil && len(spec.Checks) > 0 {
+		checks, err = s.siteChecksFor(spec, st)
+		if err != nil {
+			return "", nil, err
+		}
+	}
+	env, err := s.siteClient.Restore(ctx, spec.SiteID, spec.BackupDir, checks, stepID, stepName)
+	if err != nil {
+		return "", nil, sitePluginErr("site-restore", err)
+	}
+	var data struct {
+		Action string `json:"action"`
+	}
+	if err := panelguard.DecodeSiteData(env, &data); err != nil {
+		return "", nil, siteErr("site_capability_unsupported", "site-restore returned an unreadable envelope: %v", err)
+	}
+	if err := s.mutateSite(spec.SiteID, func(cur *SiteState) error {
+		cur.PendingBackupDir = ""
+		return nil
+	}); err != nil {
+		return "", nil, err
+	}
+	return fmt.Sprintf("configuration backup restored (%s)", spec.BackupDir),
+		map[string]any{"backup_dir": spec.BackupDir}, nil
 }

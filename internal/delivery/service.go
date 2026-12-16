@@ -94,8 +94,10 @@ func (e *ErrPlanChanged) Error() string {
 }
 
 // ErrRefused 表示应用被拒绝（400）：未批准、策略拒绝、计划有阻断项或计划漂移。
+// Code 是站点面的稳定错误码（契约 message_code）；服务交付面留空。
 type ErrRefused struct {
 	Reason  string
+	Code    string
 	Current string // 计划漂移时返回当前 plan_digest
 	Drift   bool
 }
@@ -152,6 +154,9 @@ type Service struct {
 
 	refreshedMu sync.Mutex           // 保护计划重导冷却窗口
 	refreshedAt map[string]time.Time // 每条记录上一次被认领重导计划的时间
+
+	siteMu   sync.Mutex    // 保护站点操作单飞表
+	siteBusy map[string]bool
 }
 
 // refreshCooldown 是一条待批准记录两次计划重导的最小间隔；refreshConcurrency

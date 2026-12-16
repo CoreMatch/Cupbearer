@@ -37,6 +37,7 @@ type applyPanel struct {
 	restoreDirs   []string
 	retirement    map[string]any
 	retiredMarker bool
+	certCalls     int
 }
 
 func (p *applyPanel) runner() panelguard.SiteRunner {
@@ -127,6 +128,15 @@ func (p *applyPanel) runner() panelguard.SiteRunner {
 			p.created = false
 			return envelope(map[string]any{"action": "removed", "panel_id": 7,
 				"content_preserved": true}), nil, nil
+		case "site-cert":
+			p.certCalls++
+			return envelope(map[string]any{"action": "installed", "domains": p.domains,
+				"backup_dir": "/fake/recovery/cert",
+				"certificate": map[string]any{
+					"public_key_sha256": "ab12cd34", "san": p.domains,
+					"not_before": "Jan  1 00:00:05 2026 GMT",
+					"not_after":  "Jan  1 00:00:05 2027 GMT",
+				}}), nil, nil
 		}
 		return nil, nil, fmt.Errorf("apply fake: unexpected op %q", op)
 	}

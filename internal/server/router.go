@@ -17,6 +17,7 @@ type Handler struct {
 	cfg              *models.Config
 	orch             *orchestrator.Orchestrator // nil = 编排关闭（零回归）
 	deployToken      string
+	operatorToken    string // 站点收养/退役的操作员批准令牌（契约 1.23.0）
 	boot             *bootstrap.Engine // nil = 初始化层未装配
 	webui            WebUIStatusSource // nil = 面板监督未装配
 	distribution     DistributionStatus
@@ -28,9 +29,12 @@ func NewHandler(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken
 	return &Handler{cfg: cfg, orch: orch, deployToken: deployToken, boot: boot, webui: webui}
 }
 
-func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus, distributionNode *distributionserver.Server, deliveries *delivery.Service) *gin.Engine {
+func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken string, boot *bootstrap.Engine, webui WebUIStatusSource, distribution DistributionStatus, distributionNode *distributionserver.Server, deliveries *delivery.Service, operatorTokens ...string) *gin.Engine {
 	router := gin.Default()
 	handler := NewHandler(cfg, orch, deployToken, boot, webui)
+	if len(operatorTokens) > 0 {
+		handler.operatorToken = operatorTokens[0]
+	}
 	handler.distribution = distribution
 	handler.distributionNode = distributionNode
 	handler.deliveries = deliveries
@@ -94,6 +98,19 @@ func NewRouter(cfg *models.Config, orch *orchestrator.Orchestrator, deployToken 
 			deploy.GET("/deliveries/:delivery", handler.GetDeployDelivery)
 			deploy.POST("/deliveries/:delivery/approve", handler.deployAuth, handler.PostDeployDeliveryApprove)
 			deploy.POST("/deliveries/:delivery/apply", handler.deployAuth, handler.PostDeployDeliveryApply)
+			// 静态站点面（契约 1.23.0）：只读清单/详情不加鉴权；adopt/retire
+			// 只派生计划（deployAuth）；批准走独立的 X-Operator-Token
+			// （siteOperatorAuth，fail-closed）；apply/rollback/certificate/
+			// verify 走 deployAuth。
+			deploy.GET("/sites", handler.GetDeploySites)
+			deploy.GET("/sites/:site", handler.GetDeploySite)
+			deploy.POST("/sites/:site/adopt", handler.deployAuth, handler.PostDeploySiteAdopt)
+			deploy.POST("/sites/:site/approve", handler.siteOperatorAuth, handler.PostDeploySiteApprove)
+			deploy.POST("/sites/:site/apply", handler.deployAuth, handler.PostDeploySiteApply)
+			deploy.POST("/sites/:site/certificate", handler.deployAuth, handler.PostDeploySiteCertificate)
+			deploy.POST("/sites/:site/rollback", handler.deployAuth, handler.PostDeploySiteRollback)
+			deploy.POST("/sites/:site/retire", handler.deployAuth, handler.PostDeploySiteRetire)
+			deploy.POST("/sites/:site/verify", handler.deployAuth, handler.PostDeploySiteVerify)
 		}
 
 		// 首次运行初始化面（独立于 orchestration.enabled；变更面经
