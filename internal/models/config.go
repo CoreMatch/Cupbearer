@@ -153,6 +153,9 @@ type DeliveryConfig struct {
 	Environments []string `yaml:"environments" json:"environments"`
 	// Rules 按声明顺序匹配，首条命中者决定处置；无规则命中时为 register-only。
 	Rules []DeliveryRule `yaml:"rules" json:"rules"`
+	// SiteRules 按声明顺序匹配站点处置；无命中即阻断（fail-closed：站点是
+	// 公网入口，未声明的站点变更一律不执行，与服务规则的 register-only 不同）。
+	SiteRules []SiteRule `yaml:"site_rules" json:"site_rules"`
 }
 
 // DeliveryRule 是一条交付处置规则。空字段 = 不约束该维度。
@@ -168,6 +171,20 @@ type DeliveryRule struct {
 	ChangeClass  []string `yaml:"change_class" json:"change_class"`
 	// Decision 取值：auto-apply | preview-pending-approval | register-only。
 	Decision string `yaml:"decision" json:"decision"`
+}
+
+// SiteRule 是一条站点处置规则。空字段 = 不约束该维度；decision 取值与
+// 服务规则一致（auto-apply | preview-pending-approval | register-only）。
+type SiteRule struct {
+	Name          string `yaml:"name" json:"name"`
+	Environment   string `yaml:"environment" json:"environment"`
+	Issuer        string `yaml:"issuer" json:"issuer"`
+	ServiceID     string `yaml:"service_id" json:"service_id"`
+	Manager       string `yaml:"manager" json:"manager"`
+	Server        string `yaml:"server" json:"server"`
+	Intent        string `yaml:"intent" json:"intent"`
+	ContentSource string `yaml:"content_source" json:"content_source"`
+	Decision      string `yaml:"decision" json:"decision"`
 }
 
 // PanelGuardConfig 描述如何调用面板守卫插件。插件只接受 CLI 调用，

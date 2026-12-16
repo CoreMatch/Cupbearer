@@ -147,6 +147,8 @@ func (s *Service) derivePlan(ctx context.Context, rec *Record, baseline Baseline
 		}
 	}
 	s.addMigrationSteps(b, m, index)
+	// 站点步骤在服务步骤之后：混合计划里 producer 先部署、站点后配置。
+	s.addSiteSteps(ctx, b, rec, index)
 
 	digest, err := computePlanDigest(plan.DeliveryDigest, plan.Baseline, plan.PolicyVersion, plan.Steps)
 	if err != nil {
@@ -206,7 +208,13 @@ func (s *Service) addCapabilityStep(b *planBuilder, m model.DeliveryManifest) {
 	for _, cap := range s.engine.AdapterCapabilities() {
 		caps[cap.Manager] = cap
 	}
-	required := m.Constraints.RequiredCapabilities
+	// 站点能力动词由站点规划器对照插件声明裁决，服务适配器不参与。
+	var required []string
+	for _, action := range m.Constraints.RequiredCapabilities {
+		if !isSiteCapability(action) {
+			required = append(required, action)
+		}
+	}
 	var missing []string
 	for _, svc := range m.Services {
 		cap, known := caps[svc.Desired.Manager]

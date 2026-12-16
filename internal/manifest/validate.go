@@ -138,9 +138,9 @@ func validateSingle(rep *Report, m *Manifest) {
 			ps("at", ctx, "required", SchemaVersion, "current", m.ManifestVersion), ctx, SchemaVersion, m.ManifestVersion)
 	}
 	switch m.Kind {
-	case "service", "external", "plugin":
+	case "service", "external", "plugin", "static_site":
 	default:
-		rep.addf("validate_kind_invalid", "%s: kind 必须为 service、external 或 plugin（当前 %q）",
+		rep.addf("validate_kind_invalid", "%s: kind 必须为 service、external、plugin 或 static_site（当前 %q）",
 			ps("at", ctx, "current", m.Kind), ctx, m.Kind)
 	}
 	if m.Project == "" {
@@ -182,6 +182,11 @@ func validateSingle(rep *Report, m *Manifest) {
 		validateExternal(rep, m)
 		return
 	}
+	if m.IsStaticSite() {
+		validateStaticSiteFacts(rep, m)
+		return
+	}
+	validateStaticSiteFacts(rep, m)
 
 	if m.DisplayName == "" {
 		rep.addf("validate_display_name_empty", "%s: display_name 不能为空", ps("at", ctx), ctx)
@@ -523,6 +528,72 @@ func validateExternal(rep *Report, m *Manifest) {
 	}
 	if m.Facts.External == nil || m.Facts.External.Host == "" {
 		rep.addf("validate_external_host_required", "%s: external 清单必须声明 facts.external.host", ps("project", ctx), ctx)
+	}
+}
+
+// validateStaticSiteFacts 校验 facts.static_site 声明（形状与 Grail 侧
+// producerSiteFacts 对齐）。producer 站点由 producer 服务清单声明
+//（content_source 必须 producer，且必须有 static_assets 输出目录）；
+// kind=static_site 条目必须带 static_site 事实。裸 static_assets 不产生
+// 站点，这里不强制——只有显式声明 static_site 才进入站点编排。
+func validateStaticSiteFacts(rep *Report, m *Manifest) {
+	ctx := m.Project
+	if ctx == "" {
+		ctx = m.SourcePath
+	}
+	ss := m.Facts.StaticSite
+	if ss == nil {
+		if m.IsStaticSite() {
+			rep.addf("validate_static_site_facts_required", "%s: static_site 清单必须声明 facts.static_site", ps("at", ctx), ctx)
+		}
+		return
+	}
+	switch {
+	case m.IsStaticSite():
+		if ss.ContentSource != "grail" && ss.ContentSource != "producer" {
+			rep.addf("validate_static_site_content_source", "%s: facts.static_site.content_source 必须为 grail 或 producer（当前 %q）",
+				ps("at", ctx, "current", ss.ContentSource), ctx, ss.ContentSource)
+		}
+	case m.Kind == "service":
+		if ss.ContentSource != "producer" {
+			rep.addf("validate_static_site_content_source", "%s: 服务清单的 facts.static_site.content_source 必须为 producer（当前 %q）",
+				ps("at", ctx, "current", ss.ContentSource), ctx, ss.ContentSource)
+		}
+	default:
+		rep.addf("validate_static_site_kind", "%s: facts.static_site 只对 service 或 static_site 清单有效（kind %q）",
+			ps("at", ctx, "kind", m.Kind), ctx, m.Kind)
+	}
+	if strings.TrimSpace(ss.ServiceID) == "" {
+		rep.addf("validate_static_site_service_id", "%s: facts.static_site.service_id 不能为空", ps("at", ctx), ctx)
+	}
+	switch ss.Routing {
+	case "", "static", "spa":
+	default:
+		rep.addf("validate_static_site_routing", "%s: facts.static_site.routing 必须为 static 或 spa（当前 %q）",
+			ps("at", ctx, "current", ss.Routing), ctx, ss.Routing)
+	}
+	if len(ss.Probes) == 0 {
+		rep.addf("validate_static_site_probes_required", "%s: facts.static_site.probes 至少要有一条探针", ps("at", ctx), ctx)
+	}
+	for i, probe := range ss.Probes {
+		if !strings.HasPrefix(probe.Path, "/") {
+			rep.addf("validate_static_site_probe_path", "%s: facts.static_site.probes[%d].path 必须以 / 开头（当前 %q）",
+				ps("at", ctx, "index", i, "path", probe.Path), ctx, i, probe.Path)
+		}
+		if probe.Status < 100 || probe.Status > 599 {
+			rep.addf("validate_static_site_probe_status", "%s: facts.static_site.probes[%d].status 必须在 100-599（当前 %d）",
+				ps("at", ctx, "index", i, "status", probe.Status), ctx, i, probe.Status)
+		}
+	}
+	if m.Kind == "service" {
+		assets := strings.TrimSpace(m.Facts.StaticAssets)
+		if assets == "" {
+			rep.addf("validate_static_site_assets_required", "%s: 声明 facts.static_site 的服务必须同时声明 facts.static_assets（站点根=install_root+输出目录）",
+				ps("at", ctx), ctx)
+		} else if filepath.IsAbs(assets) {
+			rep.addf("validate_static_site_assets_absolute", "%s: facts.static_assets 必须相对 producer install_root（当前 %q）",
+				ps("at", ctx, "assets", assets), ctx, assets)
+		}
 	}
 }
 

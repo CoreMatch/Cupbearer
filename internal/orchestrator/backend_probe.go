@@ -134,7 +134,7 @@ func (o *Orchestrator) BatchGuard(order []string) error {
 func (o *Orchestrator) BackendCapabilities(ms []*manifest.Manifest) []StorageBackendCapabilities {
 	out := make([]StorageBackendCapabilities, 0, len(ms))
 	for _, m := range ms {
-		if m.IsExternal() || m.IsPlugin() {
+		if m.IsExternal() || m.IsPlugin() || m.IsStaticSite() {
 			continue
 		}
 		eff := o.effective(m)
@@ -695,7 +695,7 @@ func ArtifactRefs(m *manifest.Manifest) []ArtifactRef {
 
 // ManifestBaremetalFace 按清单实际声明与盘上布局给出上述字段。
 func (o *Orchestrator) ManifestBaremetalFace(m *manifest.Manifest) BaremetalFace {
-	if m == nil || m.IsExternal() || m.IsPlugin() {
+	if m == nil || m.IsExternal() || m.IsPlugin() || m.IsStaticSite() {
 		return BaremetalFace{}
 	}
 	eff := o.effective(m)

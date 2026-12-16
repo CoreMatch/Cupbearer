@@ -91,6 +91,10 @@ type Facts struct {
 	DataDirs     []string     `yaml:"data_dirs" json:"data_dirs"`
 	Config       []ConfigFile `yaml:"config" json:"config"`
 	StaticAssets string       `yaml:"static_assets" json:"static_assets"`
+	// StaticSite 是 producer 服务声明的静态站点事实（单一事实源；Grail 把
+	// 它展开成交付的 sites[]，Cupbearer 据此推导站点根与期望形态）。裸
+	// static_assets 不产生站点——必须显式声明 static_site 才参与站点编排。
+	StaticSite *StaticSiteFacts `yaml:"static_site,omitempty" json:"static_site,omitempty"`
 	// Smoke 可选：部署后冒烟验证请求列表。健康探测只证明进程活着，
 	// 冒烟用真实请求证明服务"真的在干活"。未声明的项目维持只看健康。
 	Smoke []SmokeCheck `yaml:"smoke,omitempty" json:"smoke,omitempty"`
@@ -139,6 +143,41 @@ type SmokeAssert struct {
 
 type ExternalFacts struct {
 	Host string `yaml:"host" json:"host"`
+}
+
+// StaticSiteFacts 是 deploy-manifest.yaml 的 facts.static_site 块，字段名
+// 与 Grail 侧 producerSiteFacts 逐一对齐（service_id/content_source/routing/
+// index/probes）。环境归属字段（域名/install_root/TLS）只来自环境清单的
+// sites 绑定，不在此声明。
+type StaticSiteFacts struct {
+	ServiceID     string            `yaml:"service_id" json:"service_id"`
+	ContentSource string            `yaml:"content_source" json:"content_source"` // producer
+	Routing       string            `yaml:"routing" json:"routing"`               // static（缺省）| spa
+	Index         string            `yaml:"index" json:"index"`                   // 缺省 index.html
+	Probes        []StaticSiteProbe `yaml:"probes" json:"probes"`
+}
+
+// StaticSiteProbe 是站点的一个验收探针。
+type StaticSiteProbe struct {
+	Path   string `yaml:"path" json:"path"`
+	Status int    `yaml:"status" json:"status"`
+	File   string `yaml:"file,omitempty" json:"file,omitempty"`
+}
+
+// RoutingOrDefault 返回生效的路由形态（缺省 static）。
+func (s *StaticSiteFacts) RoutingOrDefault() string {
+	if s == nil || s.Routing == "" {
+		return "static"
+	}
+	return s.Routing
+}
+
+// IndexOrDefault 返回生效的索引文件（缺省 index.html）。
+func (s *StaticSiteFacts) IndexOrDefault() string {
+	if s == nil || s.Index == "" {
+		return "index.html"
+	}
+	return s.Index
 }
 
 type Port struct {
@@ -490,6 +529,11 @@ func (m *Manifest) IsExternal() bool {
 // IsPlugin 报告该清单是否为插件型产物（装进别人进程、无自身健康面）。
 func (m *Manifest) IsPlugin() bool {
 	return m.Kind == "plugin"
+}
+
+// IsStaticSite 报告该清单是否为静态站点条目（无进程、无产物安装语义）。
+func (m *Manifest) IsStaticSite() bool {
+	return m.Kind == "static_site"
 }
 
 // PanelManaged 报告该项目是否走 aaPanel 守卫重启路径：manager=aapanel 且

@@ -571,7 +571,21 @@ func (s *Server) handleSubmitDelivery(c *gin.Context) {
 		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_environment_required", "environment is required", nil))
 		return
 	}
-	if len(req.Services) == 0 {
+	// 清单形状版本（grail.yaml 0.6.0）：缺省/1 = 旧服务交付（字节级不变，
+	// 不得携带 sites）；2 = 允许 sites[]（含 sites-only）；其它一律拒收。
+	schemaVersion := req.SchemaVersion
+	if schemaVersion == 0 {
+		schemaVersion = 1
+	}
+	if schemaVersion != 1 && schemaVersion != 2 {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_schema_unsupported", "unsupported delivery schema_version", map[string]any{"schema_version": req.SchemaVersion}))
+		return
+	}
+	if schemaVersion == 1 && (len(req.Sites) > 0 || len(req.EnvManifest.Sites) > 0) {
+		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_sites_invalid", "sites require schema_version 2", map[string]any{"site": "", "reason": "sites require schema_version 2"}))
+		return
+	}
+	if len(req.Services) == 0 && !(schemaVersion == 2 && len(req.Sites) > 0) {
 		abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_no_services", "at least one service required", nil))
 		return
 	}
@@ -597,6 +611,12 @@ func (s *Server) handleSubmitDelivery(c *gin.Context) {
 				abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_artifact_digest_malformed", "service "+svc.ServiceID+": malformed artifact digest", map[string]any{"service_id": svc.ServiceID, "digest": ref.Digest}))
 				return
 			}
+		}
+	}
+	if schemaVersion == 2 && len(req.Sites) > 0 {
+		if siteID, reason, ok := model.ValidateSiteTargets(req.Services, req.Sites, req.EnvManifest); !ok {
+			abortMsg(c, http.StatusBadRequest, models.Msg("dist_delivery_sites_invalid", "site "+siteID+": "+reason, map[string]any{"site": siteID, "reason": reason}))
+			return
 		}
 	}
 
