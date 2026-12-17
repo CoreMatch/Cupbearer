@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync CoreMatch release evidence to the private offsite archive
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

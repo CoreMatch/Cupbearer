@@ -1,0 +1,17 @@
+[Unit]
+Description=Archive signed Grail releases and Cupbearer deployment evidence offsite
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/bin/sh /opt/corematch-release-evidence/sync.sh
+TimeoutStartSec=120
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+StateDirectory=corematch-release-evidence
+StateDirectoryMode=0700
