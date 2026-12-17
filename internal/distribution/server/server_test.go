@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -427,6 +428,78 @@ func TestReleaseRetentionKeepsLatestAndRollback(t *testing.T) {
 	}
 	if len(state.Grace) != 1 || state.Grace[0].Version != "1.1" {
 		t.Fatalf("expected a single signed grace entry for candidate 1.1, got %+v", state.Grace)
+	}
+}
+
+func TestExpiredVersionPreservesVerifiableEvidence(t *testing.T) {
+	f := newRootFixture(t)
+	registerProject(t, f, "demo")
+	payload := []byte("artifact eligible for removal")
+	digest := uploadBlob(t, f, "author-tok", payload)
+	resp, body := publish(t, f, "author-tok", "demo", "release", "1.0", digest, int64(len(payload)), model.Provenance{Commit: "test-commit"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("publish: %s", body)
+	}
+	resp, body = doJSON(t, http.MethodPost, f.url+"/v1/projects/demo/channels/release/versions/1.0/deprecate", "admin-tok", map[string]int64{"grace_seconds": 1})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("deprecate: %s", body)
+	}
+	rec, err := f.store.GetVersion("demo", "release", "1.0")
+	if err != nil || rec == nil {
+		t.Fatalf("read version before removal: %v", err)
+	}
+	removeAt, err := time.Parse(time.RFC3339, rec.State.RemoveAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Until(removeAt))
+	if err := f.srv.SweepExpiredGrace(); err != nil {
+		t.Fatal(err)
+	}
+	if rec, err := f.store.GetVersion("demo", "release", "1.0"); err != nil || rec != nil || f.store.HasBlob(digest) {
+		t.Fatalf("version or blob remains selectable after removal: %v", err)
+	}
+
+	readEnvelope := func(parts ...string) *model.Envelope {
+		t.Helper()
+		entries, err := filepath.Glob(filepath.Join(append([]string{f.store.DataDir(), "evidence"}, parts...)...))
+		if err != nil || len(entries) != 1 {
+			t.Fatalf("expected one preserved envelope, got %v: %v", entries, err)
+		}
+		raw, err := os.ReadFile(entries[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var envelope model.Envelope
+		if err := json.Unmarshal(raw, &envelope); err != nil {
+			t.Fatal(err)
+		}
+		// The store indents RawMessages on disk, so recover the signed bytes.
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, envelope.Payload); err != nil {
+			t.Fatal(err)
+		}
+		envelope.Payload = compact.Bytes()
+		return &envelope
+	}
+	root, err := signing.DecodePublicKey(f.rootPubB64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ring model.KeyringPayload
+	if err := signing.VerifyEnvelope(readEnvelope("keyrings", "*.json"), root, &ring); err != nil {
+		t.Fatal(err)
+	}
+	key, err := signing.DecodePublicKey(ring.Projects["demo"].PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest model.VersionManifest
+	if err := signing.VerifyEnvelope(readEnvelope("versions", "demo", "release", "1.0", "*.json"), key, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Provenance.Commit != "test-commit" || len(manifest.Resources) != 1 || manifest.Resources[0].Digest != digest {
+		t.Fatalf("incomplete preserved provenance: %+v", manifest)
 	}
 }
 

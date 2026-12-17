@@ -13,6 +13,7 @@
 //	nodes/<node-id>.json               已登记的下游节点身份
 //	deliveries/<delivery-id>.json      交付记录（信封+清单+内容摘要）
 //	deliveries/counter.json            交付记录序号计数
+//	evidence/                         已清理版本的签名信封与公钥环，供异地归档补收
 //
 // 纪律：一切落盘走临时文件+原子改名；损坏可读性问题显式失败。
 package store
@@ -394,6 +395,34 @@ func (s *Store) SetVersionState(project, channel, version string, st model.Versi
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return atomicWriteJSON(s.versionPath(project, channel, version), rec)
+}
+
+// PreserveVersionEvidence keeps the signed metadata available for the offsite
+// collector even when its last successful sync predates the removal grace.
+// No artifact bytes or unsigned storage state are copied.
+func (s *Store) PreserveVersionEvidence(rec *VersionRecord) error {
+	if rec.Envelope == nil || rec.Manifest == nil {
+		return fmt.Errorf("version is missing signed evidence")
+	}
+	keyring := s.Keyring()
+	if keyring == nil {
+		return fmt.Errorf("keyring is unavailable")
+	}
+	var keys model.KeyringPayload
+	if err := json.Unmarshal(keyring.Payload, &keys); err != nil {
+		return fmt.Errorf("read evidence keyring: %w", err)
+	}
+	m := rec.Manifest
+	if keys.Projects[m.Project].KeyID != rec.Envelope.Signature.KeyID {
+		return fmt.Errorf("keyring does not contain the signing key for %s", m.Project)
+	}
+	ringName := fmt.Sprintf("%x.json", sha256.Sum256(keyring.Payload))
+	versionName := fmt.Sprintf("%x.json", sha256.Sum256(rec.Envelope.Payload))
+	dir := filepath.Join(s.dataDir, "evidence")
+	if err := atomicWriteJSON(filepath.Join(dir, "keyrings", ringName), keyring); err != nil {
+		return err
+	}
+	return atomicWriteJSON(filepath.Join(dir, "versions", m.Project, m.Channel, m.Version, versionName), rec.Envelope)
 }
 
 // DeleteVersion 物理删除版本记录（宽限期满后的移除）。

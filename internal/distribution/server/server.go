@@ -347,6 +347,9 @@ func (s *Server) SweepExpiredGrace() error {
 			return err
 		}
 		if rec != nil {
+			if err := s.store.PreserveVersionEvidence(rec); err != nil {
+				return fmt.Errorf("preserve evidence for %s/%s/%s: %w", g.Project, g.Channel, g.Version, err)
+			}
 			for _, resource := range rec.Manifest.Resources {
 				retiredDigests[resource.Digest] = true
 			}
