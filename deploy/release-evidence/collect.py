@@ -13,6 +13,7 @@ import tempfile
 # signed payload's ordering, escaping, number spellings and string contents.
 JSON_TOKEN = re.compile(rb'"(?:[^"\\]|\\.)*"|[ \t\r\n]+')
 SAFE_PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+DELIVERY_ID = re.compile(r"[A-Za-z0-9._-]{1,128}\Z")
 ED25519_SPKI = bytes.fromhex("302a300506032b6570032100")
 
 
@@ -86,8 +87,8 @@ def write(path, data, *, immutable=True):
             temporary.unlink(missing_ok=True)
 
 
-def part(value):
-    if not SAFE_PART.fullmatch(value):
+def part(value, pattern=SAFE_PART):
+    if not pattern.fullmatch(value):
         raise ValueError(f"invalid archive path component {value!r}")
     return value
 
@@ -170,7 +171,7 @@ def archive(origin, deployment, root_key, output, runs=None):
             continue
         document = envelope(path.read_bytes())
         verify(document, roots[document[3]["key_id"]])
-        delivery = part(document[2]["delivery_id"])
+        delivery = part(document[2]["delivery_id"], DELIVERY_ID)
         write(output / "grail/deliveries" / f"{delivery}.json", document[0])
         deliveries.add(delivery)
 
@@ -186,7 +187,7 @@ def archive(origin, deployment, root_key, output, runs=None):
     deployments = 0
     for path in sorted(deployment.glob("*.json")):
         record = result(read(path))
-        delivery = part(record["delivery_id"])
+        delivery = part(record["delivery_id"], DELIVERY_ID)
         write(output / "cupbearer/deployments" / f"{delivery}.json", encoded(record), immutable=False)
         deployments += 1
 
