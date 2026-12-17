@@ -112,7 +112,23 @@ def result(record):
     return output
 
 
-def archive(origin, deployment, root_key, output):
+def run_result(record):
+    output = pick(record, "id", "type", "state", "started_at", "finished_at")
+    output["dry_run"] = bool((record.get("options") or {}).get("dry_run"))
+    output["results"] = {}
+    for project, entry in (record.get("results") or {}).items():
+        entry = entry or {}
+        item = pick(entry, "outcome", "declared_version", "active_version", "active_image_id",
+                    "started_at", "finished_at", "detail_code")
+        item["artifacts"] = [
+            pick(artifact, "service", "unit", "source", "version", "channel", "platform", "digest")
+            for artifact in entry.get("artifacts") or []
+        ]
+        output["results"][project] = item
+    return output
+
+
+def archive(origin, deployment, root_key, output, runs=None):
     if not (origin / "journal.jsonl").is_file() or not deployment.is_dir():
         raise ValueError("expected Grail journal and Cupbearer records directory")
     root = root_key.read_text().strip()
@@ -173,7 +189,18 @@ def archive(origin, deployment, root_key, output):
         delivery = part(record["delivery_id"])
         write(output / "cupbearer/deployments" / f"{delivery}.json", encoded(record), immutable=False)
         deployments += 1
-    print(f"Verified {len(versions)} versions and {len(deliveries)} deliveries, collected {deployments} deployment results")
+
+    run_count = 0
+    if runs is not None:
+        if not runs.is_dir():
+            raise ValueError("expected Cupbearer runs directory")
+        for path in sorted(runs.glob("*.json")):
+            record = run_result(read(path))
+            run_id = part(record["id"])
+            write(output / "cupbearer/runs" / f"{run_id}.json", encoded(record), immutable=False)
+            run_count += 1
+    print(f"Verified {len(versions)} versions and {len(deliveries)} deliveries, "
+          f"collected {deployments} delivery outcomes and {run_count} runs")
 
 
 def main():
@@ -182,6 +209,7 @@ def main():
     parser.add_argument("deployment", type=Path)
     parser.add_argument("root_key", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--runs", type=Path, help="Cupbearer orchestration run history")
     archive(**vars(parser.parse_args()))
 
 
