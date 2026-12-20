@@ -1,0 +1,41 @@
+{
+  "id": "ha-cupbearer",
+  "name": "Cupbearer",
+  "version": "2.0.0",
+  "updated": "2026-12-20",
+  "canonicalPath": "maintanance/Cupbearer/brand/",
+  "canvas": 1000,
+  "grid": 10,
+  "colors": {
+    "primary": "#8A5A2B",
+    "ink": "#16181C",
+    "paper": "#FFFFFF",
+    "accent": null
+  },
+  "variants": [
+    "primary-color",
+    "mono-black",
+    "reverse-white"
+  ],
+  "symbol": {
+    "source": "source/symbol.svg"
+  },
+  "wordmark": {
+    "source": "source/wordmark.svg",
+    "outlined": true,
+    "height": 400
+  },
+  "minSize": {
+    "symbol": 16,
+    "horizontal": 96,
+    "stacked": 64,
+    "favicon": 16
+  },
+  "owners": {
+    "product": "Armorial Cupbearer",
+    "design": "Logo construction session (2026-12-02)",
+    "brand": "Armorial brand owner (pending)",
+    "legal": "Pending trademark and font review"
+  },
+  "deprecated": false
+}

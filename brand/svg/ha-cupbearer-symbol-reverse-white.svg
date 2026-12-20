@@ -1,8 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="Armorial Cupbearer">
-<title>Armorial Cupbearer symbol</title>
-<g id="ha-cupbearer-symbol" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
-  <path id="ha-cupbearer-spout" d="M 720 180 H 580 A 60 60 0 0 0 520 240 V 280"/>
-</g>
-<path id="ha-cupbearer-level" d="M 180 780 H 820 V 860 H 180 Z" fill="#FFFFFF"/>
-<path id="ha-cupbearer-drop" d="M 520 360 C 580 440 640 500 640 600 A 120 120 0 1 1 400 600 C 400 500 460 440 520 360 Z" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img"><title>Cupbearer</title>
+<g transform="scale(10)"><path fill="#FFFFFF" fill-rule="evenodd" d="M30 20 52 7 74 20 52 33Z M30 28 48 39V59L30 48Z M74 28 56 39V59L74 48Z M6 48 24 59 46 68H65L88 51Q98 51 94 62L67 88H37L6 74Z"/></g>
 </svg>

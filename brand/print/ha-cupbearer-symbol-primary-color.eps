@@ -1,19 +1,13 @@
 %!PS-Adobe-3.0 EPSF-3.0
-%%BoundingBox: 0 0 113 113
 %%Creator: cairo 1.18.6 (https://cairographics.org)
-%%CreationDate: Wed Dec  2 03:19:46 2026
+%%CreationDate: 2026-12-20
 %%Pages: 1
 %%DocumentData: Clean7Bit
 %%LanguageLevel: 2
-%%DocumentMedia: 40x40mm 113 113 0 () ()
-%%BoundingBox: 20 16 93 98
+%%BoundingBox: 45 90 714 698
 %%EndComments
 %%BeginProlog
-/languagelevel where
-{ pop languagelevel } { 1 } ifelse
-2 lt { /Helvetica findfont 12 scalefont setfont 50 500 moveto
-  (This print job requires a PostScript Language Level 2 printer.) show
-  showpage quit } if
+50 dict begin
 /q { gsave } bind def
 /Q { grestore } bind def
 /cm { 6 array astore concat } bind def
@@ -68,62 +62,24 @@
 /cairo_flush_ascii85_file { cairo_ascii85_file status { cairo_ascii85_file flushfile } if } def
 /cairo_image { image cairo_flush_ascii85_file } def
 /cairo_imagemask { imagemask cairo_flush_ascii85_file } def
-/cairo_set_page_size {
-  % Change paper size, but only if different from previous paper size otherwise
-  % duplex fails. PLRM specifies a tolerance of 5 pts when matching paper size
-  % so we use the same when checking if the size changes.
-  /setpagedevice where {
-    pop currentpagedevice
-    /PageSize known {
-      2 copy
-      currentpagedevice /PageSize get aload pop
-      exch 4 1 roll
-      sub abs 5 gt
-      3 1 roll
-      sub abs 5 gt
-      or
-    } {
-      true
-    } ifelse
-    {
-      2 array astore
-      2 dict begin
-        /PageSize exch def
-        /ImagingBBox null def
-      currentdict end
-      setpagedevice
-    } {
-      pop pop
-    } ifelse
-  } {
-    pop
-  } ifelse
-} def
 %%EndProlog
 %%BeginSetup
 %%EndSetup
 %%Page: 1 1
 %%BeginPageSetup
-%%PageMedia: 40x40mm
-%%PageBoundingBox: 20 16 93 98
-114 114 cairo_set_page_size
+%%PageBoundingBox: 45 90 714 698
 %%EndPageSetup
-q 20 16 73 82 rectclip
-1 0 0 -1 0 114 cm q
-0.541176 0.352941 0.168627 rg
-7.256693 w
-1 J
-1 j
-[] 0.0 d
-4 M q 1 0 0 1 0 0 cm
-81.637 20.41 m 65.766 20.41 l 62.008 20.41 58.961 23.457 58.961 27.211 
-c 58.961 31.746 l S Q
-20.41 88.441 72.566 9.07 re f
-58.961 40.82 m 65.766 49.891 72.566 56.691 72.566 68.031 c 72.566 75.547
- 66.477 81.637 58.961 81.637 c 51.445 81.637 45.355 75.547 45.355 68.031
- c 45.355 56.691 52.156 49.891 58.961 40.82 c h
-58.961 40.82 m f
+q 45 90 669 608 rectclip
+1 0 0 -1 0 750 cm q
+0.000000 0.347826 0.688406 0.458824 setcmykcolor
+225 150 m 390 52.5 l 555 150 l 390 247.5 l h
+225 210 m 360 292.5 l 360 442.5 l 225 360 l h
+555 210 m 420 292.5 l 420 442.5 l 555 360 l h
+45 360 m 180 442.5 l 345 510 l 487.5 510 l 660 382.5 l 710 382.5 725 410
+ 705 465 c 502.5 660 l 277.5 660 l 45 555 l h
+45 360 m f*
 Q Q
 showpage
 %%Trailer
+end
 %%EOF
